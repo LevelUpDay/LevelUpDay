@@ -70,6 +70,8 @@
   <link rel="stylesheet" href="mobile.css">
   <link rel="stylesheet" href="pomo-scene.css">
   <link rel="stylesheet" href="task-wheel.css">
+  <link rel="stylesheet" href="layout2.css">
+  <script src="layout2.js"></script>
 </head>
 <body>
 
@@ -77,7 +79,7 @@
 <div id="guest-save-banner" class="guest-save-banner" style="display:none">
   <span class="guest-save-banner-icon">💾</span>
   <span class="guest-save-banner-text" data-i18n="guest_banner_text">Create an account or log in to save your progress</span>
-  <button type="button" class="guest-save-banner-login-btn" onclick="showWelcomeSurvey()" data-i18n="guest_banner_login_btn">Log in</button>
+  <button type="button" class="guest-save-banner-login-btn" onclick="S.welcomeSurveyDone ? openAccountLinkModal() : showWelcomeSurvey()" data-i18n="guest_banner_login_btn">Log in</button>
   <button type="button" class="guest-save-banner-close" onclick="dismissGuestBanner()" aria-label="Close">&times;</button>
 </div>
 <div class="wrapper">
@@ -250,7 +252,7 @@
     <div id="chest-inline-result" style="display:none;border-radius:var(--radius-md);padding:14px 16px;margin-bottom:8px;animation:slideIn 0.25s ease"></div>
     <div id="daily-section"><div class="section-title" data-i18n="section_today">Bugungi vazifalar</div><div class="task-list" id="daily-list"></div></div>
     <div id="once-section"><div class="section-title" data-i18n="section_once">Bir martalik</div><div class="task-list" id="once-list"></div></div>
-    <div id="future-section" style="display:none"><div class="section-title" style="color:rgba(124,92,252,0.85)" data-i18n="section_future">🔮 Kelajakdagi vazifalar</div><div class="task-list" id="future-list"></div></div>
+    <div id="future-section" style="display:none"><div class="section-title" style="color:color-mix(in srgb, var(--accent) 85%, transparent)" data-i18n="section_future">🔮 Kelajakdagi vazifalar</div><div class="task-list" id="future-list"></div></div>
     <div class="empty" id="empty-msg" style="display:none"><div class="empty-icon">📝</div><span data-i18n-html="task_empty_msg">Hali vazifa yo'q.<br>Yuqoridagi tugma bilan boshlang!</span></div>
     <div id="tb-timeline" class="tb-timeline" style="display:none"></div>
   </div>
@@ -326,7 +328,7 @@
   <div id="view-goals" style="display:none;padding:4px 0">
 
     <!-- Notification ruxsat so'rash banneri -->
-    <div id="notif-request-bar" style="display:none;align-items:center;justify-content:space-between;gap:10px;background:rgba(124,92,252,0.1);border:1px solid rgba(124,92,252,0.3);border-radius:var(--radius-md);padding:10px 14px;margin-bottom:12px">
+    <div id="notif-request-bar" style="display:none;align-items:center;justify-content:space-between;gap:10px;background:color-mix(in srgb, var(--accent) 10%, transparent);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);border-radius:var(--radius-md);padding:10px 14px;margin-bottom:12px">
       <div style="font-size:var(--fs-sm);color:var(--text-muted)" data-i18n="notif_bar_text">🔔 Eslatmalarni yoqish uchun ruxsat bering</div>
       <button onclick="requestNotifPermission()" style="padding:6px 14px;border-radius:var(--radius-sm);border:none;background:var(--accent);color:#fff;font-size:var(--fs-xs);font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0" data-i18n="notif_bar_btn">Yoqish</button>
     </div>
@@ -363,7 +365,7 @@
     <!-- Simmetrik "Perfect Split" layout: chiziq qoq markazda, har bir blok o'z 50% hududining markazida -->
     <div id="profile-header-row" style="position:relative;display:flex;flex-direction:column;align-items:center;width:100%;padding:22px 12px 18px;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:14px">
       <div id="profile-header-info" style="text-align:center;flex-shrink:0">
-        <div id="profile-avatar" style="width:88px;height:88px;aspect-ratio:1/1;border-radius:50%;background:var(--accent);margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:var(--fs-5xl);cursor:pointer;border:3px solid rgba(124,92,252,0.4);transition:border-color 0.2s;box-shadow:0 0 24px rgba(124,92,252,0.2);overflow:hidden" onclick="viewProfilePhoto()" title="Rasmni ko'rish" data-i18n-title="profile_view_photo_title"></div>
+        <div id="profile-avatar" style="width:88px;height:88px;aspect-ratio:1/1;border-radius:50%;background:var(--accent);margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:var(--fs-5xl);cursor:pointer;border:3px solid color-mix(in srgb, var(--accent) 40%, transparent);transition:border-color 0.2s;box-shadow:0 0 24px color-mix(in srgb, var(--accent) 20%, transparent);overflow:hidden" onclick="viewProfilePhoto()" title="Rasmni ko'rish" data-i18n-title="profile_view_photo_title"></div>
         <div id="profile-header-text">
           <div id="profile-name-big" style="font-family:Syne,sans-serif;font-size:var(--fs-xl);font-weight:700;color:var(--text);margin-bottom:2px">Profile</div>
           <div id="profile-country-big" style="font-size:var(--fs-sm);color:var(--text-muted);margin-top:2px"></div>
@@ -521,11 +523,11 @@
     </div>
 
     <!-- Exam Deadline Countdown (IELTS) -->
-    <div id="ielts-countdown-card" style="background:linear-gradient(135deg,rgba(124,92,252,0.15),rgba(180,142,255,0.08));border:1px solid rgba(124,92,252,0.35);border-radius:var(--radius-lg);padding:16px 18px;margin-bottom:12px;position:relative;overflow:hidden">
+    <div id="ielts-countdown-card" style="background:linear-gradient(135deg,color-mix(in srgb, var(--accent) 15%, transparent),rgba(180,142,255,0.08));border:1px solid color-mix(in srgb, var(--accent) 35%, transparent);border-radius:var(--radius-lg);padding:16px 18px;margin-bottom:12px;position:relative;overflow:hidden">
       <div style="position:absolute;top:-30px;right:-20px;font-size:var(--fs-8xl);opacity:0.06;pointer-events:none" id="exam-bg-emoji">📝</div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
         <div style="font-size:var(--fs-2xs);color:#B48EFF;letter-spacing:0.06em;text-transform:uppercase;font-weight:600" id="exam-card-title" data-i18n="ielts_exam_title">📝 IELTS Imtihon</div>
-        <button onclick="openIeltsModal('ielts')" id="exam-edit-date-btn" style="display:none;padding:5px 12px;border-radius:var(--radius-full);border:1px solid rgba(124,92,252,0.4);background:rgba(124,92,252,0.12);color:#B48EFF;font-size:var(--fs-xs);cursor:pointer;font-family:'DM Sans',sans-serif" data-i18n="ielts_edit_date_btn">✏️ Sana</button>
+        <button onclick="openIeltsModal('ielts')" id="exam-edit-date-btn" style="display:none;padding:5px 12px;border-radius:var(--radius-full);border:1px solid color-mix(in srgb, var(--accent) 40%, transparent);background:color-mix(in srgb, var(--accent) 12%, transparent);color:#B48EFF;font-size:var(--fs-xs);cursor:pointer;font-family:'DM Sans',sans-serif" data-i18n="ielts_edit_date_btn">✏️ Sana</button>
       </div>
 
       <!-- Exam type endi Profilni tahrirlash oynasidan boshqariladi -->
@@ -539,15 +541,15 @@
           <div style="font-size:var(--fs-md);color:var(--text-muted);margin-bottom:10px" data-i18n="ielts_days_left">kun qoldi</div>
         </div>
         <div id="ielts-date-label" style="font-size:var(--fs-sm);color:var(--text-muted);margin-bottom:10px">—</div>
-        <div style="height:5px;background:rgba(124,92,252,0.15);border-radius:var(--radius-full);overflow:hidden;margin-bottom:8px">
-          <div id="ielts-progress-fill" style="height:100%;background:linear-gradient(90deg,#7C5CFC,#B48EFF);border-radius:var(--radius-full);transition:width 0.6s ease;width:0%"></div>
+        <div style="height:5px;background:color-mix(in srgb, var(--accent) 15%, transparent);border-radius:var(--radius-full);overflow:hidden;margin-bottom:8px">
+          <div id="ielts-progress-fill" style="height:100%;background:linear-gradient(90deg,var(--accent),color-mix(in srgb, var(--accent) 65%, #fff));border-radius:var(--radius-full);transition:width 0.6s ease;width:0%"></div>
         </div>
         <div style="display:flex;justify-content:space-between">
           <div id="ielts-start-label" style="font-size:var(--fs-2xs);color:var(--text-dim)" data-i18n="ielts_today">Bugun</div>
           <div id="ielts-pct-label" style="font-size:var(--fs-2xs);color:#B48EFF;font-weight:600">0%</div>
           <div id="ielts-end-label" style="font-size:var(--fs-2xs);color:var(--text-dim)" data-i18n="ielts_exam_label">Imtihon</div>
         </div>
-        <div id="ielts-motivation" style="margin-top:10px;padding:8px 12px;background:rgba(124,92,252,0.1);border-radius:var(--radius-sm);font-size:var(--fs-xs);color:#B48EFF;text-align:center;line-height:1.4"></div>
+        <div id="ielts-motivation" style="margin-top:10px;padding:8px 12px;background:color-mix(in srgb, var(--accent) 10%, transparent);border-radius:var(--radius-sm);font-size:var(--fs-xs);color:#B48EFF;text-align:center;line-height:1.4"></div>
       </div>
     </div>
 
@@ -555,11 +557,11 @@
          ID'lari "-sat" bilan tugaydi. Ikkalasi ham (IELTS va SAT)
          tanlangan bo'lsa, ikkala karta alohida-alohida to'g'ri sana/
          maqsad bilan ko'rsatiladi (qarang: renderIeltsCountdown). -->
-    <div id="ielts-countdown-card-sat" style="display:none;background:linear-gradient(135deg,rgba(124,92,252,0.15),rgba(180,142,255,0.08));border:1px solid rgba(124,92,252,0.35);border-radius:var(--radius-lg);padding:16px 18px;margin-bottom:12px;position:relative;overflow:hidden">
+    <div id="ielts-countdown-card-sat" style="display:none;background:linear-gradient(135deg,color-mix(in srgb, var(--accent) 15%, transparent),rgba(180,142,255,0.08));border:1px solid color-mix(in srgb, var(--accent) 35%, transparent);border-radius:var(--radius-lg);padding:16px 18px;margin-bottom:12px;position:relative;overflow:hidden">
       <div style="position:absolute;top:-30px;right:-20px;font-size:var(--fs-8xl);opacity:0.06;pointer-events:none" id="exam-bg-emoji-sat">📝</div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-        <div style="font-size:var(--fs-2xs);color:#B48EFF;letter-spacing:0.06em;text-transform:uppercase;font-weight:600" id="exam-card-title-sat">📐 SAT Imtihon</div>
-        <button onclick="openIeltsModal('sat')" id="exam-edit-date-btn-sat" style="display:none;padding:5px 12px;border-radius:var(--radius-full);border:1px solid rgba(124,92,252,0.4);background:rgba(124,92,252,0.12);color:#B48EFF;font-size:var(--fs-xs);cursor:pointer;font-family:'DM Sans',sans-serif" data-i18n="ielts_edit_date_btn">✏️ Sana</button>
+        <div style="font-size:var(--fs-2xs);color:#B48EFF;letter-spacing:0.06em;text-transform:uppercase;font-weight:600" id="exam-card-title-sat" data-l3="📐 SAT Imtihon|📐 SAT exam|📐 Экзамен SAT">📐 SAT Imtihon</div>
+        <button onclick="openIeltsModal('sat')" id="exam-edit-date-btn-sat" style="display:none;padding:5px 12px;border-radius:var(--radius-full);border:1px solid color-mix(in srgb, var(--accent) 40%, transparent);background:color-mix(in srgb, var(--accent) 12%, transparent);color:#B48EFF;font-size:var(--fs-xs);cursor:pointer;font-family:'DM Sans',sans-serif" data-i18n="ielts_edit_date_btn">✏️ Sana</button>
       </div>
 
       <div id="ielts-no-date-sat" style="font-size:var(--fs-sm);color:var(--text-muted);text-align:center;padding:8px 0;display:none" data-i18n="ielts_no_date">
@@ -571,15 +573,15 @@
           <div style="font-size:var(--fs-md);color:var(--text-muted);margin-bottom:10px" data-i18n="ielts_days_left">kun qoldi</div>
         </div>
         <div id="ielts-date-label-sat" style="font-size:var(--fs-sm);color:var(--text-muted);margin-bottom:10px">—</div>
-        <div style="height:5px;background:rgba(124,92,252,0.15);border-radius:var(--radius-full);overflow:hidden;margin-bottom:8px">
-          <div id="ielts-progress-fill-sat" style="height:100%;background:linear-gradient(90deg,#7C5CFC,#B48EFF);border-radius:var(--radius-full);transition:width 0.6s ease;width:0%"></div>
+        <div style="height:5px;background:color-mix(in srgb, var(--accent) 15%, transparent);border-radius:var(--radius-full);overflow:hidden;margin-bottom:8px">
+          <div id="ielts-progress-fill-sat" style="height:100%;background:linear-gradient(90deg,var(--accent),color-mix(in srgb, var(--accent) 65%, #fff));border-radius:var(--radius-full);transition:width 0.6s ease;width:0%"></div>
         </div>
         <div style="display:flex;justify-content:space-between">
           <div id="ielts-start-label-sat" style="font-size:var(--fs-2xs);color:var(--text-dim)" data-i18n="ielts_today">Bugun</div>
           <div id="ielts-pct-label-sat" style="font-size:var(--fs-2xs);color:#B48EFF;font-weight:600">0%</div>
           <div id="ielts-end-label-sat" style="font-size:var(--fs-2xs);color:var(--text-dim)" data-i18n="ielts_exam_label">Imtihon</div>
         </div>
-        <div id="ielts-motivation-sat" style="margin-top:10px;padding:8px 12px;background:rgba(124,92,252,0.1);border-radius:var(--radius-sm);font-size:var(--fs-xs);color:#B48EFF;text-align:center;line-height:1.4"></div>
+        <div id="ielts-motivation-sat" style="margin-top:10px;padding:8px 12px;background:color-mix(in srgb, var(--accent) 10%, transparent);border-radius:var(--radius-sm);font-size:var(--fs-xs);color:#B48EFF;text-align:center;line-height:1.4"></div>
       </div>
     </div>
 
@@ -588,11 +590,11 @@
          tayyorlanyapsiz?" ro'yxatida CEFR'ni tanlagan bo'lsa ko'rinadi
          (qarang: renderIeltsCountdown). Maqsad — bu yerda ball emas,
          CEFR DARAJA (A1-C2) sifatida saqlanadi. -->
-    <div id="ielts-countdown-card-cefr" style="display:none;background:linear-gradient(135deg,rgba(124,92,252,0.15),rgba(180,142,255,0.08));border:1px solid rgba(124,92,252,0.35);border-radius:var(--radius-lg);padding:16px 18px;margin-bottom:12px;position:relative;overflow:hidden">
+    <div id="ielts-countdown-card-cefr" style="display:none;background:linear-gradient(135deg,color-mix(in srgb, var(--accent) 15%, transparent),rgba(180,142,255,0.08));border:1px solid color-mix(in srgb, var(--accent) 35%, transparent);border-radius:var(--radius-lg);padding:16px 18px;margin-bottom:12px;position:relative;overflow:hidden">
       <div style="position:absolute;top:-30px;right:-20px;font-size:var(--fs-8xl);opacity:0.06;pointer-events:none" id="exam-bg-emoji-cefr">📘</div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-        <div style="font-size:var(--fs-2xs);color:#B48EFF;letter-spacing:0.06em;text-transform:uppercase;font-weight:600" id="exam-card-title-cefr">📘 CEFR Imtihon</div>
-        <button onclick="openIeltsModal('cefr')" id="exam-edit-date-btn-cefr" style="display:none;padding:5px 12px;border-radius:var(--radius-full);border:1px solid rgba(124,92,252,0.4);background:rgba(124,92,252,0.12);color:#B48EFF;font-size:var(--fs-xs);cursor:pointer;font-family:'DM Sans',sans-serif" data-i18n="ielts_edit_date_btn">✏️ Sana</button>
+        <div style="font-size:var(--fs-2xs);color:#B48EFF;letter-spacing:0.06em;text-transform:uppercase;font-weight:600" id="exam-card-title-cefr" data-l3="📘 CEFR Imtihon|📘 CEFR exam|📘 Экзамен CEFR">📘 CEFR Imtihon</div>
+        <button onclick="openIeltsModal('cefr')" id="exam-edit-date-btn-cefr" style="display:none;padding:5px 12px;border-radius:var(--radius-full);border:1px solid color-mix(in srgb, var(--accent) 40%, transparent);background:color-mix(in srgb, var(--accent) 12%, transparent);color:#B48EFF;font-size:var(--fs-xs);cursor:pointer;font-family:'DM Sans',sans-serif" data-i18n="ielts_edit_date_btn">✏️ Sana</button>
       </div>
 
       <div id="ielts-no-date-cefr" style="font-size:var(--fs-sm);color:var(--text-muted);text-align:center;padding:8px 0;display:none" data-i18n="ielts_no_date">
@@ -604,15 +606,15 @@
           <div style="font-size:var(--fs-md);color:var(--text-muted);margin-bottom:10px" data-i18n="ielts_days_left">kun qoldi</div>
         </div>
         <div id="ielts-date-label-cefr" style="font-size:var(--fs-sm);color:var(--text-muted);margin-bottom:10px">—</div>
-        <div style="height:5px;background:rgba(124,92,252,0.15);border-radius:var(--radius-full);overflow:hidden;margin-bottom:8px">
-          <div id="ielts-progress-fill-cefr" style="height:100%;background:linear-gradient(90deg,#7C5CFC,#B48EFF);border-radius:var(--radius-full);transition:width 0.6s ease;width:0%"></div>
+        <div style="height:5px;background:color-mix(in srgb, var(--accent) 15%, transparent);border-radius:var(--radius-full);overflow:hidden;margin-bottom:8px">
+          <div id="ielts-progress-fill-cefr" style="height:100%;background:linear-gradient(90deg,var(--accent),color-mix(in srgb, var(--accent) 65%, #fff));border-radius:var(--radius-full);transition:width 0.6s ease;width:0%"></div>
         </div>
         <div style="display:flex;justify-content:space-between">
           <div id="ielts-start-label-cefr" style="font-size:var(--fs-2xs);color:var(--text-dim)" data-i18n="ielts_today">Bugun</div>
           <div id="ielts-pct-label-cefr" style="font-size:var(--fs-2xs);color:#B48EFF;font-weight:600">0%</div>
           <div id="ielts-end-label-cefr" style="font-size:var(--fs-2xs);color:var(--text-dim)" data-i18n="ielts_exam_label">Imtihon</div>
         </div>
-        <div id="ielts-motivation-cefr" style="margin-top:10px;padding:8px 12px;background:rgba(124,92,252,0.1);border-radius:var(--radius-sm);font-size:var(--fs-xs);color:#B48EFF;text-align:center;line-height:1.4"></div>
+        <div id="ielts-motivation-cefr" style="margin-top:10px;padding:8px 12px;background:color-mix(in srgb, var(--accent) 10%, transparent);border-radius:var(--radius-sm);font-size:var(--fs-xs);color:#B48EFF;text-align:center;line-height:1.4"></div>
       </div>
     </div>
 
@@ -652,7 +654,7 @@
 
     <div class="xst-reports">
       <button type="button" class="wr-open-btn" onclick="showWeeklyReport()">📅 <span data-i18n="weekly_report_btn">Haftalik hisobot</span></button>
-      <button type="button" class="wr-open-btn" onclick="xOpenWrap()">🗓 <span class="xst-wrap-lbl">Oylik yakun</span></button>
+      <button type="button" class="wr-open-btn" onclick="xOpenWrap()">🗓 <span class="xst-wrap-lbl" data-l3="Oylik yakun|Monthly wrap|Итоги месяца">Oylik yakun</span></button>
     </div>
     <!-- 2. Bu hafta statistika -->
     <div class="pf-kpis" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
@@ -660,7 +662,7 @@
         <div style="font-size:var(--fs-2xs);color:#34D399;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:6px" data-i18n="week_done_label">Bu hafta bajarildi</div>
         <div id="stats-week-done" style="font-size:var(--fs-3xl);font-weight:700;color:#34D399;font-family:Syne,sans-serif">0</div>
       </div>
-      <div style="background:rgba(124,92,252,0.1);border:1px solid rgba(124,92,252,0.25);border-radius:var(--radius-md);padding:14px 16px">
+      <div style="background:color-mix(in srgb, var(--accent) 10%, transparent);border:1px solid color-mix(in srgb, var(--accent) 25%, transparent);border-radius:var(--radius-md);padding:14px 16px">
         <div style="font-size:var(--fs-2xs);color:#B48EFF;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:6px" data-i18n="week_coins_label">Bu hafta tanga</div>
         <div id="stats-week-coins" style="font-size:var(--fs-3xl);font-weight:700;color:#B48EFF;font-family:Syne,sans-serif">0</div>
       </div>
@@ -723,7 +725,7 @@
     <div id="exam-trend-card" style="display:none;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
         <div id="exam-trend-title" style="font-size:var(--fs-xs);color:var(--text-muted);letter-spacing:0.05em;text-transform:uppercase" data-i18n="exam_trend_title">📈 Ball trendi</div>
-        <div id="exam-trend-goal-badge" style="display:none;font-size:var(--fs-2xs);font-weight:700;color:#B48EFF;background:rgba(124,92,252,0.12);border:1px solid rgba(124,92,252,0.3);border-radius:var(--radius-full);padding:3px 10px"></div>
+        <div id="exam-trend-goal-badge" style="display:none;font-size:var(--fs-2xs);font-weight:700;color:#B48EFF;background:color-mix(in srgb, var(--accent) 12%, transparent);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);border-radius:var(--radius-full);padding:3px 10px"></div>
       </div>
       <canvas id="exam-trend-chart" height="110" style="width:100%;display:block"></canvas>
       <div id="exam-trend-labels" style="display:flex;justify-content:space-between;margin-top:6px;padding:0 2px"></div>
@@ -869,7 +871,7 @@
 
       <!-- 🔒 Personal Check — sozlamalar panelining eng yuqorisida, eng ko'zga
            tashlanadigan joyda (xavfsizlik bilan bog'liq muhim sozlama bo'lgani uchun) -->
-      <div id="pc-section-card" style="background:var(--surface);border:1px solid rgba(124,92,252,0.35);border-radius:var(--radius-lg);padding:18px;margin-bottom:20px">
+      <div id="pc-section-card" style="background:var(--surface);border:1px solid color-mix(in srgb, var(--accent) 35%, transparent);border-radius:var(--radius-lg);padding:18px;margin-bottom:20px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
           <div style="display:flex;align-items:center;gap:12px;min-width:0">
             <span class="settings-sub-icon" style="font-size:var(--fs-lg)">🔒</span>
@@ -898,7 +900,7 @@
               <div id="pc-pin-toggle-knob" style="position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--text-dim);transition:left 0.2s ease,background 0.2s"></div>
             </div>
           </div>
-          <button id="pc-change-pin-btn" onclick="openChangePinModal()" style="display:none;width:100%;margin-top:12px;padding:11px;border-radius:var(--radius-md);border:1px solid rgba(124,92,252,0.3);background:rgba(124,92,252,0.08);color:var(--accent);font-size:var(--fs-sm);cursor:pointer;font-family:DM Sans,sans-serif" data-i18n="sec_change_pin_btn">🔑 PIN ni o'zgartirish</button>
+          <button id="pc-change-pin-btn" onclick="openChangePinModal()" style="display:none;width:100%;margin-top:12px;padding:11px;border-radius:var(--radius-md);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);background:color-mix(in srgb, var(--accent) 8%, transparent);color:var(--accent);font-size:var(--fs-sm);cursor:pointer;font-family:DM Sans,sans-serif" data-i18n="sec_change_pin_btn">🔑 PIN ni o'zgartirish</button>
         </div>
         <!-- 👁️ "Tezkor kirish" panelidagi tugmadan yashirish — Personal Check
              yoqilgan bo'lsagina ko'rinadi. Yoqilsa, faqat sana logotipiga 5
@@ -988,7 +990,7 @@
           <!-- 🤖 Avtomatik aniqlangan holatda ko'rinadigan belgi — foydalanuvchi
                hali qo'lda tanlamagan bo'lsa, rejim ekran o'lchamiga qarab
                dinamik ekanini bildiradi (qarang: updateLayoutSettingUI). -->
-          <div id="layout-auto-badge" style="display:none;font-size:var(--fs-2xs);color:var(--accent);background:rgba(124,92,252,0.1);border:1px solid rgba(124,92,252,0.3);border-radius:var(--radius-sm);padding:6px 10px;margin-bottom:10px" data-i18n="layout_auto_badge">🤖 Avtomatik aniqlangan — ekran o'lchamiga qarab o'zgaradi</div>
+          <div id="layout-auto-badge" style="display:none;font-size:var(--fs-2xs);color:var(--accent);background:color-mix(in srgb, var(--accent) 10%, transparent);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);border-radius:var(--radius-sm);padding:6px 10px;margin-bottom:10px" data-i18n="layout_auto_badge">🤖 Avtomatik aniqlangan — ekran o'lchamiga qarab o'zgaradi</div>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
             <button type="button" id="layout-opt-compact" class="layout-opt-btn" onclick="changeAppLayout('mobile')" style="flex:1;min-width:130px;padding:14px 12px;border-radius:var(--radius-md);border:1px solid var(--border-hover);background:var(--surface2);color:var(--text);font-family:'DM Sans',sans-serif;cursor:pointer;text-align:center">
               <div style="font-size:var(--fs-xl);margin-bottom:4px">📱</div>
@@ -1063,7 +1065,7 @@
           <div class="settings-sub-divider"></div>
 
           <!-- Test Sound (button) -->
-          <button onclick="testSoundEffect()" style="width:100%;padding:11px;border-radius:var(--radius-md);border:1px solid rgba(124,92,252,0.3);background:rgba(124,92,252,0.08);color:var(--accent);font-size:var(--fs-base);font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif" data-i18n="test_sound_btn">▶️ Test ovozini eshitish</button>
+          <button onclick="testSoundEffect()" style="width:100%;padding:11px;border-radius:var(--radius-md);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);background:color-mix(in srgb, var(--accent) 8%, transparent);color:var(--accent);font-size:var(--fs-base);font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif" data-i18n="test_sound_btn">▶️ Test ovozini eshitish</button>
 
         </div>
       </div>
@@ -1262,7 +1264,7 @@
             <span class="settings-sub-icon">🔒</span>
             <span style="min-width:0">
               <span class="settings-sub-title">Focusgate</span>
-              <span class="settings-sub-subtitle fg-set-sub">Ekran vaqti, limitlar va bloklash</span>
+              <span class="settings-sub-subtitle fg-set-sub" data-l3="Ekran vaqti, limitlar va bloklash|Screen time, limits and blocking|Экранное время, лимиты и блокировка">Ekran vaqti, limitlar va bloklash</span>
             </span>
           </span>
           <span class="settings-sub-arrow-wrap"><span class="settings-sub-arrow">▾</span></span>
@@ -1338,7 +1340,7 @@
           <div class="settings-info-card-desc" data-i18n="data_backup_desc">Barcha vazifalar va statistikangizni faylga saqlab, boshqa qurilmada tiklashingiz mumkin.</div>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
             <button onclick="exportAppData()" style="flex:1;min-width:140px;padding:12px;border-radius:var(--radius-md);border:1px solid rgba(52,211,153,0.4);background:rgba(52,211,153,0.08);color:#34D399;font-size:var(--fs-base);font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif" data-i18n="data_export_btn">⬇️ Eksport qilish</button>
-            <button onclick="triggerImportAppData()" style="flex:1;min-width:140px;padding:12px;border-radius:var(--radius-md);border:1px solid rgba(124,92,252,0.4);background:rgba(124,92,252,0.08);color:#B48EFF;font-size:var(--fs-base);font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif" data-i18n="data_import_btn">⬆️ Import qilish</button>
+            <button onclick="triggerImportAppData()" style="flex:1;min-width:140px;padding:12px;border-radius:var(--radius-md);border:1px solid color-mix(in srgb, var(--accent) 40%, transparent);background:color-mix(in srgb, var(--accent) 8%, transparent);color:#B48EFF;font-size:var(--fs-base);font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif" data-i18n="data_import_btn">⬆️ Import qilish</button>
           </div>
           <div id="auto-snapshots" class="auto-snapshots"></div>
           <input type="file" id="data-import-input" accept="application/json,.json" style="display:none" onchange="importAppData(event)" />
@@ -1399,7 +1401,7 @@
 
   <!-- REYTING — "Sening o'rning" — Fixed Bottom Sticky Panel (faqat Reyting tabida ko'rinadi) -->
   <div id="reyting-myrank-panel" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:640px;box-sizing:border-box;padding:10px 14px;z-index:150">
-    <div onclick="jumpToMyReytingRank()" style="display:flex;align-items:center;gap:10px;background:#1C1C25;border:1px solid rgba(124,92,252,0.5);border-radius:var(--radius-lg);padding:10px 12px;box-shadow:0 -6px 24px rgba(0,0,0,0.45);cursor:pointer">
+    <div onclick="jumpToMyReytingRank()" style="display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid color-mix(in srgb, var(--accent) 50%, transparent);border-radius:var(--radius-lg);padding:10px 12px;box-shadow:0 -6px 24px rgba(0,0,0,0.45);cursor:pointer">
       <div id="reyting-myrank-avatar" style="width:38px;height:38px;border-radius:50%;background:var(--accent);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:var(--fs-md);font-weight:700;color:#fff;font-family:'Syne',sans-serif;overflow:hidden">?</div>
       <div style="flex:1;min-width:0">
         <div style="display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:700;color:var(--text)">
@@ -1417,7 +1419,7 @@
   <div id="view-ielts" style="display:none;padding:4px 0">
 
     <!-- Overall average card -->
-    <div id="ielts-overall-card" onclick="onIeltsOverallCardClick()" style="background:linear-gradient(135deg,rgba(124,92,252,0.18),rgba(180,142,255,0.08));border:1px solid rgba(124,92,252,0.4);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:14px;text-align:center;display:none;transition:transform 0.15s,border-color 0.15s" onmouseover="this.style.borderColor='rgba(124,92,252,0.7)'" onmouseout="this.style.borderColor='rgba(124,92,252,0.4)'">
+    <div id="ielts-overall-card" onclick="onIeltsOverallCardClick()" style="background:linear-gradient(135deg,color-mix(in srgb, var(--accent) 18%, transparent),rgba(180,142,255,0.08));border:1px solid color-mix(in srgb, var(--accent) 40%, transparent);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:14px;text-align:center;display:none;transition:transform 0.15s,border-color 0.15s" onmouseover="this.style.borderColor='color-mix(in srgb, var(--accent) 70%, transparent)'" onmouseout="this.style.borderColor='color-mix(in srgb, var(--accent) 40%, transparent)'">
       <div id="ielts-overall-label" style="font-size:var(--fs-2xs);color:#B48EFF;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:6px" data-i18n="ielts_overall_avg">📊 O'rtacha Overall</div>
       <div id="ielts-overall-val" style="font-family:Syne,sans-serif;font-size:var(--fs-6xl);font-weight:700;color:#B48EFF;line-height:1">—</div>
       <div id="ielts-overall-sub" style="font-size:var(--fs-xs);color:var(--text-muted);margin-top:4px"></div>
@@ -1427,7 +1429,7 @@
 
     <!-- Add result + Filter buttons -->
     <div style="display:flex;gap:8px;margin-bottom:16px">
-      <button onclick="openIeltsResultModal()" style="flex:1;padding:13px;border-radius:var(--radius-md);border:2px dashed rgba(124,92,252,0.4);background:rgba(124,92,252,0.06);color:#B48EFF;font-size:var(--fs-base);font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif;transition:all 0.2s" onmouseover="this.style.borderColor='rgba(124,92,252,0.8)'" onmouseout="this.style.borderColor='rgba(124,92,252,0.4)'" data-i18n="ielts_add_result_btn">
+      <button onclick="openIeltsResultModal()" style="flex:1;padding:13px;border-radius:var(--radius-md);border:2px dashed color-mix(in srgb, var(--accent) 40%, transparent);background:color-mix(in srgb, var(--accent) 6%, transparent);color:#B48EFF;font-size:var(--fs-base);font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif;transition:all 0.2s" onmouseover="this.style.borderColor='color-mix(in srgb, var(--accent) 80%, transparent)'" onmouseout="this.style.borderColor='color-mix(in srgb, var(--accent) 40%, transparent)'" data-i18n="ielts_add_result_btn">
         + Yangi natija qo'shish
       </button>
       <button onclick="openIeltsFilterModal()" style="position:relative;padding:13px 16px;border-radius:var(--radius-md);border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:var(--fs-base);font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif;transition:all 0.2s;white-space:nowrap" onmouseover="this.style.borderColor='var(--border-hover)'" onmouseout="this.style.borderColor='var(--border)'">
@@ -1449,7 +1451,7 @@
   <div id="view-sat" style="display:none;padding:4px 0">
 
     <!-- Overall average card -->
-    <div id="sat-overall-card" onclick="onSatOverallCardClick()" style="background:linear-gradient(135deg,rgba(124,92,252,0.18),rgba(180,142,255,0.08));border:1px solid rgba(124,92,252,0.4);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:14px;text-align:center;display:none;transition:transform 0.15s,border-color 0.15s" onmouseover="this.style.borderColor='rgba(124,92,252,0.7)'" onmouseout="this.style.borderColor='rgba(124,92,252,0.4)'">
+    <div id="sat-overall-card" onclick="onSatOverallCardClick()" style="background:linear-gradient(135deg,color-mix(in srgb, var(--accent) 18%, transparent),rgba(180,142,255,0.08));border:1px solid color-mix(in srgb, var(--accent) 40%, transparent);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:14px;text-align:center;display:none;transition:transform 0.15s,border-color 0.15s" onmouseover="this.style.borderColor='color-mix(in srgb, var(--accent) 70%, transparent)'" onmouseout="this.style.borderColor='color-mix(in srgb, var(--accent) 40%, transparent)'">
       <div id="sat-overall-label" style="font-size:var(--fs-2xs);color:#B48EFF;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:6px" data-i18n="sat_overall_label">📊 O'rtacha SAT Ball</div>
       <div id="sat-overall-val" style="font-family:Syne,sans-serif;font-size:var(--fs-6xl);font-weight:700;color:#B48EFF;line-height:1">—</div>
       <div id="sat-overall-sub" style="font-size:var(--fs-xs);color:var(--text-muted);margin-top:4px"></div>
@@ -1459,7 +1461,7 @@
 
     <!-- Add result button -->
     <div style="display:flex;gap:8px;margin-bottom:16px">
-      <button onclick="openSatResultModal()" style="flex:1;padding:13px;border-radius:var(--radius-md);border:2px dashed rgba(124,92,252,0.4);background:rgba(124,92,252,0.06);color:#B48EFF;font-size:var(--fs-base);font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif;transition:all 0.2s" onmouseover="this.style.borderColor='rgba(124,92,252,0.8)'" onmouseout="this.style.borderColor='rgba(124,92,252,0.4)'" data-i18n="ielts_add_result_btn">
+      <button onclick="openSatResultModal()" style="flex:1;padding:13px;border-radius:var(--radius-md);border:2px dashed color-mix(in srgb, var(--accent) 40%, transparent);background:color-mix(in srgb, var(--accent) 6%, transparent);color:#B48EFF;font-size:var(--fs-base);font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif;transition:all 0.2s" onmouseover="this.style.borderColor='color-mix(in srgb, var(--accent) 80%, transparent)'" onmouseout="this.style.borderColor='color-mix(in srgb, var(--accent) 40%, transparent)'" data-i18n="ielts_add_result_btn">
         + Yangi natija qo'shish
       </button>
     </div>
@@ -1477,7 +1479,7 @@
   <div id="view-cefr" style="display:none;padding:4px 0">
 
     <!-- Overall average card -->
-    <div id="cefr-overall-card" onclick="onCefrOverallCardClick()" style="background:linear-gradient(135deg,rgba(124,92,252,0.18),rgba(180,142,255,0.08));border:1px solid rgba(124,92,252,0.4);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:14px;text-align:center;display:none;transition:transform 0.15s,border-color 0.15s;cursor:pointer" onmouseover="this.style.borderColor='rgba(124,92,252,0.7)'" onmouseout="this.style.borderColor='rgba(124,92,252,0.4)'">
+    <div id="cefr-overall-card" onclick="onCefrOverallCardClick()" style="background:linear-gradient(135deg,color-mix(in srgb, var(--accent) 18%, transparent),rgba(180,142,255,0.08));border:1px solid color-mix(in srgb, var(--accent) 40%, transparent);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:14px;text-align:center;display:none;transition:transform 0.15s,border-color 0.15s;cursor:pointer" onmouseover="this.style.borderColor='color-mix(in srgb, var(--accent) 70%, transparent)'" onmouseout="this.style.borderColor='color-mix(in srgb, var(--accent) 40%, transparent)'">
       <div id="cefr-overall-label" style="font-size:var(--fs-2xs);color:#B48EFF;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:6px" data-i18n="cefr_overall_avg">🇪🇺 O'rtacha CEFR Overall</div>
       <div id="cefr-overall-val" style="font-family:Syne,sans-serif;font-size:var(--fs-6xl);font-weight:700;color:#B48EFF;line-height:1">—</div>
       <div id="cefr-overall-sub" style="font-size:var(--fs-xs);color:var(--text-muted);margin-top:4px;display:none"></div>
@@ -1486,7 +1488,7 @@
 
     <!-- Add result + Filter buttons -->
     <div style="display:flex;gap:8px;margin-bottom:16px">
-      <button onclick="openCefrResultModal()" style="flex:1;padding:13px;border-radius:var(--radius-md);border:2px dashed rgba(124,92,252,0.4);background:rgba(124,92,252,0.06);color:#B48EFF;font-size:var(--fs-base);font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.2s" onmouseover="this.style.borderColor='rgba(124,92,252,0.8)'" onmouseout="this.style.borderColor='rgba(124,92,252,0.4)'" data-i18n="ielts_add_result_btn">
+      <button onclick="openCefrResultModal()" style="flex:1;padding:13px;border-radius:var(--radius-md);border:2px dashed color-mix(in srgb, var(--accent) 40%, transparent);background:color-mix(in srgb, var(--accent) 6%, transparent);color:#B48EFF;font-size:var(--fs-base);font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.2s" onmouseover="this.style.borderColor='color-mix(in srgb, var(--accent) 80%, transparent)'" onmouseout="this.style.borderColor='color-mix(in srgb, var(--accent) 40%, transparent)'" data-i18n="ielts_add_result_btn">
         + Yangi natija qo'shish
       </button>
       <button onclick="openCefrFilterModal()" style="position:relative;padding:13px 16px;border-radius:var(--radius-md);border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:var(--fs-base);font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.2s;white-space:nowrap" onmouseover="this.style.borderColor='var(--border-hover)'" onmouseout="this.style.borderColor='var(--border)'">
@@ -1581,7 +1583,7 @@
     <div style="background:var(--surface);border:1px solid var(--border-hover);border-radius:var(--radius-xl);padding:24px;width:100%;max-width:380px;animation:modalIn 0.2s ease">
       <div style="font-family:Syne,sans-serif;font-size:var(--fs-lg);font-weight:700;margin-bottom:14px;color:var(--text)" data-i18n="pc_info_title">🕵️‍♂️ Personal Check haqida</div>
       <div style="font-size:var(--fs-sm);color:var(--text-muted);line-height:1.7;margin-bottom:16px" data-i18n-html="pc_info_body">Personal Check — bu sizning shaxsiy odatlaringiz va intizomingizni xavfsiz kuzatib borish uchun mo'ljallangan maxsus sirli bo'limdir.</div>
-      <div style="font-size:var(--fs-xs);color:var(--accent);background:rgba(124,92,252,0.08);border:1px solid rgba(124,92,252,0.25);border-radius:var(--radius-md);padding:10px 12px;margin-bottom:18px;line-height:1.6" data-i18n="pc_info_access">🔑 Kirish: asosiy ekrandagi logotip belgisi ustiga ketma-ket 5 marta bosing.</div>
+      <div style="font-size:var(--fs-xs);color:var(--accent);background:color-mix(in srgb, var(--accent) 8%, transparent);border:1px solid color-mix(in srgb, var(--accent) 25%, transparent);border-radius:var(--radius-md);padding:10px 12px;margin-bottom:18px;line-height:1.6" data-i18n="pc_info_access">🔑 Kirish: asosiy ekrandagi logotip belgisi ustiga ketma-ket 5 marta bosing.</div>
       <div style="font-size:var(--fs-2xs);color:var(--text-dim);text-align:center;margin-bottom:12px" data-i18n="pc_info_footer">Davom etish uchun Enter tugmasini bosing</div>
       <button onclick="confirmPcInfoModal()" style="width:100%;padding:12px;border-radius:var(--radius-md);border:none;background:var(--accent);color:#fff;font-size:var(--fs-base);font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;margin-bottom:8px" data-i18n="pc_info_ok_btn">Tushunarli, davom etish</button>
       <button onclick="closePcInfoModal()" style="width:100%;padding:11px;border-radius:var(--radius-md);border:1px solid var(--border);background:transparent;color:var(--text-muted);font-size:var(--fs-base);cursor:pointer;font-family:DM Sans,sans-serif" data-i18n="btn_cancel_full">Bekor qilish</button>
@@ -1747,7 +1749,7 @@
         <summary class="pc-card-t" data-i18n="sec_history_title">📋 Tarix</summary>
         <div id="secret-history-list" class="pc-hist-list"></div>
       </details>
-      <button type="button" class="pc-off-btn" onclick="xPcTurnOff()">⏻ <span data-i18n="pc_turn_off_btn">Bo'limni o'chirish</span></button>
+      <button type="button" class="pc-off-btn" onclick="xPcTurnOff()">⏻ <span data-l3="Bo'limni o'chirish|Turn this section off|Отключить раздел">Bo'limni o'chirish</span></button>
     </div>
   </div>
 
@@ -1758,7 +1760,7 @@
         <div class="rw-hero-label" id="rw-hero-label">Balans</div>
         <div class="rw-hero-coins"><span id="rw-hero-coins">0</span> <span class="rw-hero-coin-icon">🪙</span></div>
         <div class="rw-hero-sub" data-i18n="rewards_intro">Vazifalarni bajarsangiz tanga topasiz. Tangalarni mukofotlarga almashtirasiz!</div>
-        <button type="button" class="tier-guide-link" style="margin-top:6px;font-size:var(--fs-2xs)" onclick="openEconomyGuide()">💰 Tanga qoidalari</button>
+        <button type="button" class="tier-guide-link" style="margin-top:6px;font-size:var(--fs-2xs)" onclick="openEconomyGuide()" data-l3="💰 Tanga qoidalari|💰 Coin rules|💰 Правила монет">💰 Tanga qoidalari</button>
       </div>
       <button type="button" class="rw-hero-add" id="rw-hero-add" onclick="openAddRewardForm()">+</button>
     </div>
@@ -1897,13 +1899,13 @@
     <div class="modal-field" id="st-field-custom-days" style="display:none">
       <label data-i18n="task_which_days_label">Qaysi kunlarda?</label>
       <div class="day-picker">
-        <button class="day-btn" data-d="1" onclick="stToggleDay(1)">Du</button>
-        <button class="day-btn" data-d="2" onclick="stToggleDay(2)">Se</button>
-        <button class="day-btn" data-d="3" onclick="stToggleDay(3)">Ch</button>
-        <button class="day-btn" data-d="4" onclick="stToggleDay(4)">Pa</button>
-        <button class="day-btn" data-d="5" onclick="stToggleDay(5)">Ju</button>
-        <button class="day-btn" data-d="6" onclick="stToggleDay(6)">Sh</button>
-        <button class="day-btn" data-d="0" onclick="stToggleDay(0)">Ya</button>
+        <button class="day-btn" data-d="1" data-dow="1" onclick="stToggleDay(1)">Du</button>
+        <button class="day-btn" data-d="2" data-dow="2" onclick="stToggleDay(2)">Se</button>
+        <button class="day-btn" data-d="3" data-dow="3" onclick="stToggleDay(3)">Ch</button>
+        <button class="day-btn" data-d="4" data-dow="4" onclick="stToggleDay(4)">Pa</button>
+        <button class="day-btn" data-d="5" data-dow="5" onclick="stToggleDay(5)">Ju</button>
+        <button class="day-btn" data-d="6" data-dow="6" onclick="stToggleDay(6)">Sh</button>
+        <button class="day-btn" data-d="0" data-dow="0" onclick="stToggleDay(0)">Ya</button>
       </div>
     </div>
 
@@ -2026,13 +2028,13 @@
     <div class="modal-field" id="field-custom-days" style="display:none">
       <label data-i18n="task_which_days_label">Qaysi kunlarda?</label>
       <div class="day-picker">
-        <button class="day-btn" data-d="1" onclick="toggleDay(1)">Du</button>
-        <button class="day-btn" data-d="2" onclick="toggleDay(2)">Se</button>
-        <button class="day-btn" data-d="3" onclick="toggleDay(3)">Ch</button>
-        <button class="day-btn" data-d="4" onclick="toggleDay(4)">Pa</button>
-        <button class="day-btn" data-d="5" onclick="toggleDay(5)">Ju</button>
-        <button class="day-btn" data-d="6" onclick="toggleDay(6)">Sh</button>
-        <button class="day-btn" data-d="0" onclick="toggleDay(0)">Ya</button>
+        <button class="day-btn" data-d="1" data-dow="1" onclick="toggleDay(1)">Du</button>
+        <button class="day-btn" data-d="2" data-dow="2" onclick="toggleDay(2)">Se</button>
+        <button class="day-btn" data-d="3" data-dow="3" onclick="toggleDay(3)">Ch</button>
+        <button class="day-btn" data-d="4" data-dow="4" onclick="toggleDay(4)">Pa</button>
+        <button class="day-btn" data-d="5" data-dow="5" onclick="toggleDay(5)">Ju</button>
+        <button class="day-btn" data-d="6" data-dow="6" onclick="toggleDay(6)">Sh</button>
+        <button class="day-btn" data-d="0" data-dow="0" onclick="toggleDay(0)">Ya</button>
       </div>
     </div>
 
@@ -2425,7 +2427,7 @@
     <!-- 🔥 Produktivlik tahlili — hafta kuni, soat va kun qismi bo'yicha
          taqsimot, barchasi bir vaqtning o'zida ko'rinadi (tab yo'q) -->
     <div class="pomo-stats-section">
-      <div class="pomo-stats-section-title">🔥 Produktivlik tahlili</div>
+      <div class="pomo-stats-section-title" data-l3="🔥 Produktivlik tahlili|🔥 Productivity analysis|🔥 Анализ продуктивности">🔥 Produktivlik tahlili</div>
       <div class="pomo-stats-chart-box">
         <div class="pomo-stats-subtitle" data-i18n="pomo_st_weekday">📅 Haftaning qaysi kunida eng faol</div>
         <div id="pomo-stats-weekday-box"></div>
@@ -2556,13 +2558,13 @@
     <div class="modal-field" id="gm-field-custom-days" style="display:none">
       <label data-i18n="task_which_days_label">Qaysi kunlarda?</label>
       <div class="day-picker">
-        <button class="day-btn" data-d="1" onclick="gmToggleDay(1)">Du</button>
-        <button class="day-btn" data-d="2" onclick="gmToggleDay(2)">Se</button>
-        <button class="day-btn" data-d="3" onclick="gmToggleDay(3)">Ch</button>
-        <button class="day-btn" data-d="4" onclick="gmToggleDay(4)">Pa</button>
-        <button class="day-btn" data-d="5" onclick="gmToggleDay(5)">Ju</button>
-        <button class="day-btn" data-d="6" onclick="gmToggleDay(6)">Sh</button>
-        <button class="day-btn" data-d="0" onclick="gmToggleDay(0)">Ya</button>
+        <button class="day-btn" data-d="1" data-dow="1" onclick="gmToggleDay(1)">Du</button>
+        <button class="day-btn" data-d="2" data-dow="2" onclick="gmToggleDay(2)">Se</button>
+        <button class="day-btn" data-d="3" data-dow="3" onclick="gmToggleDay(3)">Ch</button>
+        <button class="day-btn" data-d="4" data-dow="4" onclick="gmToggleDay(4)">Pa</button>
+        <button class="day-btn" data-d="5" data-dow="5" onclick="gmToggleDay(5)">Ju</button>
+        <button class="day-btn" data-d="6" data-dow="6" onclick="gmToggleDay(6)">Sh</button>
+        <button class="day-btn" data-d="0" data-dow="0" onclick="gmToggleDay(0)">Ya</button>
       </div>
     </div>
     <div class="modal-field" id="gm-field-interval" style="display:none">
@@ -2683,13 +2685,13 @@
         <button onclick="ttCalNextMonth()" style="width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:var(--fs-base);cursor:pointer;display:flex;align-items:center;justify-content:center">›</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:3px">
-        <div style="text-align:center;font-size:var(--fs-3xs);color:var(--text-dim);padding:2px 0">Du</div>
-        <div style="text-align:center;font-size:var(--fs-3xs);color:var(--text-dim);padding:2px 0">Se</div>
-        <div style="text-align:center;font-size:var(--fs-3xs);color:var(--text-dim);padding:2px 0">Ch</div>
-        <div style="text-align:center;font-size:var(--fs-3xs);color:var(--text-dim);padding:2px 0">Pa</div>
-        <div style="text-align:center;font-size:var(--fs-3xs);color:var(--text-dim);padding:2px 0">Ju</div>
-        <div style="text-align:center;font-size:var(--fs-3xs);color:var(--text-dim);padding:2px 0">Sh</div>
-        <div style="text-align:center;font-size:var(--fs-3xs);color:var(--accent);padding:2px 0">Ya</div>
+        <div data-dow="1" style="text-align:center;font-size:var(--fs-3xs);color:var(--text-dim);padding:2px 0">Du</div>
+        <div data-dow="2" style="text-align:center;font-size:var(--fs-3xs);color:var(--text-dim);padding:2px 0">Se</div>
+        <div data-dow="3" style="text-align:center;font-size:var(--fs-3xs);color:var(--text-dim);padding:2px 0">Ch</div>
+        <div data-dow="4" style="text-align:center;font-size:var(--fs-3xs);color:var(--text-dim);padding:2px 0">Pa</div>
+        <div data-dow="5" style="text-align:center;font-size:var(--fs-3xs);color:var(--text-dim);padding:2px 0">Ju</div>
+        <div data-dow="6" style="text-align:center;font-size:var(--fs-3xs);color:var(--text-dim);padding:2px 0">Sh</div>
+        <div data-dow="0" style="text-align:center;font-size:var(--fs-3xs);color:var(--accent);padding:2px 0">Ya</div>
       </div>
       <div id="tt-cal-grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;user-select:none;-webkit-user-select:none;touch-action:none"></div>
       <div style="display:flex;gap:8px;margin-top:12px">
@@ -2760,7 +2762,7 @@
   <span id="focus-mini-icon" style="flex-shrink:0;width:36px;height:36px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:var(--fs-md)">🎶</span>
   <span id="focus-mini-label" style="font-size:var(--fs-xs);font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Gentle Rain</span>
   <button id="focus-mini-toggle" onclick="event.stopPropagation();toggleFocusPlayback()" title="Play/Pause" style="flex-shrink:0;width:30px;height:30px;border-radius:50%;border:none;background:var(--surface2);color:var(--text);font-size:var(--fs-sm);cursor:pointer;display:flex;align-items:center;justify-content:center">⏸️</button>
-  <button id="focus-mini-close" onclick="event.stopPropagation();hideFocusMiniPlayerTemporarily()" title="Yopish" style="flex-shrink:0;width:20px;height:20px;border-radius:50%;border:none;background:transparent;color:var(--text-dim);font-size:var(--fs-base);line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-left:-2px">×</button>
+  <button id="focus-mini-close" onclick="event.stopPropagation();hideFocusMiniPlayerTemporarily()" title="Yopish" data-l3-title="Yopish|Close|Закрыть" style="flex-shrink:0;width:20px;height:20px;border-radius:50%;border:none;background:transparent;color:var(--text-dim);font-size:var(--fs-base);line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-left:-2px">×</button>
 </div>
 
 <!-- Full Focus Player modal -->
@@ -3197,7 +3199,7 @@
           <button id="ielts-sec-w" onclick="selectIeltsSection('writing')"   style="padding:10px;border-radius:var(--radius-sm);border:2px solid rgba(245,166,35,0.3);background:rgba(245,166,35,0.06);color:#F5A623;font-size:var(--fs-sm);font-weight:600;cursor:pointer;transition:all 0.2s" data-i18n="ielts_sec_writing">✍️ Writing</button>
           <button id="ielts-sec-s" onclick="selectIeltsSection('speaking')"  style="padding:10px;border-radius:var(--radius-sm);border:2px solid rgba(248,113,113,0.3);background:rgba(248,113,113,0.06);color:#F87171;font-size:var(--fs-sm);font-weight:600;cursor:pointer;transition:all 0.2s" data-i18n="ielts_sec_speaking">🗣️ Speaking</button>
         </div>
-        <button id="ielts-sec-f" data-i18n="ielts_full_mock_btn" onclick="selectIeltsFull()" style="width:100%;margin-top:8px;padding:10px;border-radius:var(--radius-sm);border:2px solid rgba(124,92,252,0.3);background:rgba(124,92,252,0.06);color:#B48EFF;font-size:var(--fs-sm);font-weight:600;cursor:pointer;transition:all 0.2s">🧩 Full Mock (hammasi bir yo'la)</button>
+        <button id="ielts-sec-f" data-i18n="ielts_full_mock_btn" onclick="selectIeltsFull()" style="width:100%;margin-top:8px;padding:10px;border-radius:var(--radius-sm);border:2px solid color-mix(in srgb, var(--accent) 30%, transparent);background:color-mix(in srgb, var(--accent) 6%, transparent);color:#B48EFF;font-size:var(--fs-sm);font-weight:600;cursor:pointer;transition:all 0.2s">🧩 Full Mock (hammasi bir yo'la)</button>
       </div>
 
 
@@ -3276,7 +3278,7 @@
 
   <!-- IELTS Detailed Analysis Modal -->
   <div id="ielts-detail-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:300;align-items:flex-end;justify-content:center;padding:0" onclick="if(event.target===this)closeIeltsDetailModal()">
-    <div style="background:var(--surface);border:1px solid rgba(124,92,252,0.3);border-radius:var(--radius-xl) 24px 0 0;padding:0;width:100%;max-width:560px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;animation:slideUp 0.25s ease">
+    <div style="background:var(--surface);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);border-radius:var(--radius-xl) 24px 0 0;padding:0;width:100%;max-width:560px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;animation:slideUp 0.25s ease">
       <!-- Handle -->
       <div style="display:flex;justify-content:center;padding:12px 0 0;flex-shrink:0">
         <div style="width:40px;height:4px;border-radius:var(--radius-full);background:var(--border-hover)"></div>
@@ -3312,7 +3314,7 @@
 
   <!-- SAT Detailed Analysis Modal -->
   <div id="sat-detail-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:300;align-items:flex-end;justify-content:center;padding:0" onclick="if(event.target===this)closeSatDetailModal()">
-    <div style="background:var(--surface);border:1px solid rgba(124,92,252,0.3);border-radius:var(--radius-xl) 24px 0 0;padding:0;width:100%;max-width:560px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;animation:slideUp 0.25s ease">
+    <div style="background:var(--surface);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);border-radius:var(--radius-xl) 24px 0 0;padding:0;width:100%;max-width:560px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;animation:slideUp 0.25s ease">
       <!-- Handle -->
       <div style="display:flex;justify-content:center;padding:12px 0 0;flex-shrink:0">
         <div style="width:40px;height:4px;border-radius:var(--radius-full);background:var(--border-hover)"></div>
@@ -3351,7 +3353,7 @@
       <div style="margin-bottom:16px">
         <label style="font-size:var(--fs-xs);color:var(--text-muted);display:block;margin-bottom:8px" data-i18n="sat_select_section">Section tanlang</label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <button id="sat-sec-rw" onclick="selectSatSection('rw')" style="padding:16px 10px;border-radius:var(--radius-md);border:2px solid rgba(124,92,252,0.3);background:rgba(124,92,252,0.06);color:#B48EFF;font-size:var(--fs-sm);font-weight:600;cursor:pointer;transition:all 0.2s;display:flex;flex-direction:column;align-items:center;gap:6px">
+          <button id="sat-sec-rw" onclick="selectSatSection('rw')" style="padding:16px 10px;border-radius:var(--radius-md);border:2px solid color-mix(in srgb, var(--accent) 30%, transparent);background:color-mix(in srgb, var(--accent) 6%, transparent);color:#B48EFF;font-size:var(--fs-sm);font-weight:600;cursor:pointer;transition:all 0.2s;display:flex;flex-direction:column;align-items:center;gap:6px">
             <span style="font-size:var(--fs-xl)">📚</span>
             <span data-i18n="sat_sec_rw">Reading &amp; Writing</span>
           </button>
@@ -3404,7 +3406,7 @@
           <button id="cefr-sec-writing" onclick="selectCefrSection('writing')" style="padding:10px;border-radius:var(--radius-sm);border:2px solid rgba(245,166,35,0.3);background:rgba(245,166,35,0.06);color:#F5A623;font-size:var(--fs-sm);font-weight:600;cursor:pointer;transition:all 0.2s" data-i18n="ielts_sec_writing">✍️ Writing</button>
           <button id="cefr-sec-speaking" onclick="selectCefrSection('speaking')" style="padding:10px;border-radius:var(--radius-sm);border:2px solid rgba(248,113,113,0.3);background:rgba(248,113,113,0.06);color:#F87171;font-size:var(--fs-sm);font-weight:600;cursor:pointer;transition:all 0.2s" data-i18n="ielts_sec_speaking">🗣️ Speaking</button>
         </div>
-        <button id="cefr-sec-full" data-i18n="cefr_full_mock_btn" onclick="selectCefrSection('full')" style="width:100%;margin-top:8px;padding:10px;border-radius:var(--radius-sm);border:2px solid rgba(124,92,252,0.3);background:rgba(124,92,252,0.06);color:#B48EFF;font-size:var(--fs-sm);font-weight:600;cursor:pointer;transition:all 0.2s">🧩 Full Mock (to'liq test)</button>
+        <button id="cefr-sec-full" data-i18n="cefr_full_mock_btn" onclick="selectCefrSection('full')" style="width:100%;margin-top:8px;padding:10px;border-radius:var(--radius-sm);border:2px solid color-mix(in srgb, var(--accent) 30%, transparent);background:color-mix(in srgb, var(--accent) 6%, transparent);color:#B48EFF;font-size:var(--fs-sm);font-weight:600;cursor:pointer;transition:all 0.2s">🧩 Full Mock (to'liq test)</button>
       </div>
 
       <!-- Sana -->
@@ -3470,7 +3472,7 @@
 
   <!-- CEFR Detailed Analysis Modal (2-bosqich) -->
   <div id="cefr-detail-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:300;align-items:flex-end;justify-content:center;padding:0" onclick="if(event.target===this)closeCefrDetailModal()">
-    <div style="background:var(--surface);border:1px solid rgba(124,92,252,0.3);border-radius:var(--radius-xl) 24px 0 0;padding:0;width:100%;max-width:560px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;animation:slideUp 0.25s ease">
+    <div style="background:var(--surface);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);border-radius:var(--radius-xl) 24px 0 0;padding:0;width:100%;max-width:560px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;animation:slideUp 0.25s ease">
       <!-- Handle -->
       <div style="display:flex;justify-content:center;padding:12px 0 0;flex-shrink:0">
         <div style="width:40px;height:4px;border-radius:var(--radius-full);background:var(--border-hover)"></div>
@@ -3478,7 +3480,7 @@
       <!-- Header -->
       <div style="padding:16px 22px 16px;display:flex;align-items:flex-start;justify-content:space-between;flex-shrink:0;border-bottom:1px solid var(--border)">
         <div>
-          <div style="font-family:Syne,sans-serif;font-size:var(--fs-lg);font-weight:700;color:var(--text)">🇪🇺 CEFR — Chuqur tahlil</div>
+          <div style="font-family:Syne,sans-serif;font-size:var(--fs-lg);font-weight:700;color:var(--text)" data-l3="🇪🇺 CEFR — Chuqur tahlil|🇪🇺 CEFR — Deep analysis|🇪🇺 CEFR — Подробный анализ">🇪🇺 CEFR — Chuqur tahlil</div>
           <div id="cefr-detail-overall-sub" style="font-size:var(--fs-sm);color:var(--text-muted);margin-top:5px"></div>
         </div>
         <button onclick="closeCefrDetailModal()" style="background:var(--surface2);border:none;width:34px;height:34px;border-radius:50%;color:var(--text-muted);font-size:var(--fs-md);cursor:pointer;flex-shrink:0">✕</button>
@@ -3493,11 +3495,11 @@
       </div>
       <!-- Window-size filter -->
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 22px 0;flex-shrink:0">
-        <label for="cefr-detail-window-select" style="font-size:var(--fs-xs);color:var(--text-muted);flex:1">Oxirgi nechta urinish hisoblansin?</label>
+        <label for="cefr-detail-window-select" style="font-size:var(--fs-xs);color:var(--text-muted);flex:1" data-l3="Oxirgi nechta urinish hisoblansin?|How many recent attempts to count?|Сколько последних попыток учитывать?">Oxirgi nechta urinish hisoblansin?</label>
         <select id="cefr-detail-window-select" onchange="onCefrDetailWindowChange(this.value)" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:var(--fs-sm);font-weight:600;padding:8px 10px;font-family:'DM Sans',sans-serif;cursor:pointer"></select>
       </div>
       <!-- Hint -->
-      <div style="padding:12px 22px 0;font-size:var(--fs-xs);color:var(--text-dim);line-height:1.5">Joriy daraja va dinamika tanlangan filtrdagi oxirgi urinishlar asosida hisoblanadi.</div>
+      <div style="padding:12px 22px 0;font-size:var(--fs-xs);color:var(--text-dim);line-height:1.5" data-l3="Joriy daraja va dinamika tanlangan filtrdagi oxirgi urinishlar asosida hisoblanadi.|Current level and trend are based on the latest attempts in the selected filter.|Текущий уровень и динамика считаются по последним попыткам выбранного фильтра.">Joriy daraja va dinamika tanlangan filtrdagi oxirgi urinishlar asosida hisoblanadi.</div>
       <!-- Content -->
       <div id="cefr-detail-content" style="flex:1;overflow-y:auto;padding:18px 22px 30px"></div>
     </div>
@@ -3562,6 +3564,7 @@
   <script src="script.js"></script>
   <script src="widgets.js"></script>
   <script src="effects.js"></script>
+<script src="card-tags.js"></script>
   <script src="extras.js"></script>
   <script src="task-wheel.js"></script>
   <script src="blocks.js"></script>

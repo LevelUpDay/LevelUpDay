@@ -175,9 +175,9 @@ html.design-nogl[data-design="prism"], html.design-fx:not(.design-live)[data-des
 .dz-prev-in { position: absolute; inset: 0; }
 .dz-check { position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
 
-.dz-prev-default { background: radial-gradient(circle at 18% 22%, rgba(124,92,252,.45), transparent 45%), radial-gradient(circle at 85% 90%, rgba(245,166,35,.28), transparent 45%), #0E0E12; }
+.dz-prev-default { background: radial-gradient(circle at 18% 22%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 45%), radial-gradient(circle at 85% 90%, rgba(245,166,35,.28), transparent 45%), #0E0E12; }
 .dz-prev-default .dz-prev-in { background: linear-gradient(#18181F, #18181F) 12px 36px / 46% 9px no-repeat, linear-gradient(#22222C, #22222C) 12px 18px / 30% 9px no-repeat; border-radius: 4px; }
-body.light .dz-prev-default { background: radial-gradient(circle at 18% 22%, rgba(124,92,252,.25), transparent 45%), #F4F3FF; }
+body.light .dz-prev-default { background: radial-gradient(circle at 18% 22%, color-mix(in srgb, var(--accent) 25%, transparent), transparent 45%), #F4F3FF; }
 body.light .dz-prev-default .dz-prev-in { background: linear-gradient(#fff, #fff) 12px 36px / 46% 9px no-repeat, linear-gradient(#E3E2F4, #E3E2F4) 12px 18px / 30% 9px no-repeat; }
 
 .dz-prev-rings { background: radial-gradient(circle at 50% 50%, rgba(168,85,247,.35), transparent 55%), #07050f; }

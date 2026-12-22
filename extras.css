@@ -195,7 +195,7 @@ textarea.x-in { width: 100%; resize: vertical; }
 
 /* ---------- 📅 oylik yakun ---------- */
 .x-wrap-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 36px 12px; color: var(--text); }
-.x-wrap-card { position: relative; overflow: hidden; border-radius: 22px; padding: 22px 20px 18px; color: #fff; background: linear-gradient(150deg, #2b1a6b 0%, #7c5cfc 55%, #f472b6 100%); box-shadow: 0 14px 40px rgba(124,92,252,.35); }
+.x-wrap-card { position: relative; overflow: hidden; border-radius: 22px; padding: 22px 20px 18px; color: #fff; background: linear-gradient(150deg, #2b1a6b 0%, #7c5cfc 55%, #f472b6 100%); box-shadow: 0 14px 40px color-mix(in srgb, var(--accent) 35%, transparent); }
 .x-wrap-card::before { content: ''; position: absolute; width: 240px; height: 240px; border-radius: 50%; background: rgba(255,255,255,.08); top: -80px; right: -60px; }
 .x-wrap-top { position: relative; display: flex; justify-content: space-between; font-size: 13px; opacity: .9; }
 .x-wrap-hero { position: relative; margin: 10px 0 14px; font-size: 15px; font-weight: 600; }
@@ -1332,38 +1332,38 @@ html.design-fx .xs-foot { background: #15141c; }
    🧩 Interfeys uslublari (do'kon: S.shop.uistyle → html[data-x-ui])
    ============================================================ */
 /* Glass — xira shisha */
-html[data-x-ui="glass"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .add-task-btn, .x-tchip, #level-panel) {
+html[data-x-ui="glass"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .lu-card:not(.lu-cardg), .add-task-btn, .x-tchip, #level-panel) {
   background: color-mix(in srgb, var(--surface) 50%, transparent) !important;
   -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
   border-color: rgba(255,255,255,.14) !important; }
-html[data-x-ui="glass"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it) { box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 8px 24px -14px rgba(0,0,0,.55); }
+html[data-x-ui="glass"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .lu-card) { box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 8px 24px -14px rgba(0,0,0,.55); }
 html[data-x-ui="glass"] .task-card.has-label { box-shadow: inset 4px 0 0 var(--tk-label), inset 0 1px 0 rgba(255,255,255,.10), 0 8px 24px -14px rgba(0,0,0,.55); }
-html[data-x-ui="glass"] body.light :is(.task-card, .stat, .x-card, .x-sec) { border-color: rgba(0,0,0,.08) !important; }
+html[data-x-ui="glass"] body.light :is(.task-card, .stat, .x-card, .x-sec, .lu-card) { border-color: rgba(0,0,0,.08) !important; }
 
 /* Soft — yumshoq soya, yumaloq */
 html[data-x-ui="soft"] { --radius-md: 18px; --radius-lg: 22px; --radius-sm: 12px; }
-html[data-x-ui="soft"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .add-task-btn) {
+html[data-x-ui="soft"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .lu-card, .add-task-btn) {
   border-color: transparent !important; border-radius: 18px !important;
   box-shadow: 7px 7px 16px rgba(0,0,0,.45), -5px -5px 14px rgba(255,255,255,.035); }
 html[data-x-ui="soft"] .task-card.has-label { box-shadow: inset 4px 0 0 var(--tk-label), 7px 7px 16px rgba(0,0,0,.45), -5px -5px 14px rgba(255,255,255,.035); }
-html[data-x-ui="soft"] body.light :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .add-task-btn) { box-shadow: 6px 6px 14px rgba(80,70,140,.16), -6px -6px 14px rgba(255,255,255,.9); }
-html[data-x-ui="soft"] .x-btn, html[data-x-ui="soft"] .tab { border-radius: 14px; }
+html[data-x-ui="soft"] body.light :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .lu-card, .add-task-btn) { box-shadow: 6px 6px 14px rgba(80,70,140,.16), -6px -6px 14px rgba(255,255,255,.9); }
+html[data-x-ui="soft"] .lu-pri, html[data-x-ui="soft"] .x-btn, html[data-x-ui="soft"] .tab { border-radius: 14px; }
 
 /* Minimal — to'g'ri burchak, tekis */
 html[data-x-ui="sharp"] { --radius-2xs: 1px; --radius-sm: 3px; --radius-md: 4px; --radius-lg: 5px; --radius-xl: 6px; }
-html[data-x-ui="sharp"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .add-task-btn, .x-btn, .x-tchip, .tab, .fd-auto, .th-hero, #level-panel, .lvp-step) {
+html[data-x-ui="sharp"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .lu-card, .add-task-btn, .x-btn, .lu-pri, .x-tchip, .tab, .fd-auto, .th-hero, #level-panel, .lvp-step) {
   border-radius: 3px !important; }
-html[data-x-ui="sharp"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it) { box-shadow: none; }
+html[data-x-ui="sharp"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .lu-card) { box-shadow: none; }
 html[data-x-ui="sharp"] .task-card.has-label { box-shadow: inset 3px 0 0 var(--tk-label); }
 
 /* Bubbly — juda yumaloq */
 html[data-x-ui="bubble"] { --radius-sm: 16px; --radius-md: 24px; --radius-lg: 28px; --radius-xl: 32px; }
-html[data-x-ui="bubble"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .add-task-btn) { border-radius: 26px !important; border-width: 2px !important; }
-html[data-x-ui="bubble"] :is(.x-btn, .tab, .x-tchip, .th-back, .th-clear, .fd-ref) { border-radius: 999px !important; }
+html[data-x-ui="bubble"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .lu-card, .add-task-btn) { border-radius: 26px !important; border-width: 2px !important; }
+html[data-x-ui="bubble"] :is(.x-btn, .lu-pri, .tab, .x-tchip, .th-back, .th-clear, .fd-ref) { border-radius: 999px !important; }
 html[data-x-ui="bubble"] .task-card { padding-left: 18px; }
 
 /* Neon — porlovchi chegara */
-html[data-x-ui="neon"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it) {
+html[data-x-ui="neon"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .lu-card) {
   border-color: color-mix(in srgb, var(--accent) 55%, transparent) !important;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent), 0 0 16px -3px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 18px -10px color-mix(in srgb, var(--accent) 70%, transparent); }
 html[data-x-ui="neon"] .task-card.has-label { box-shadow: inset 4px 0 0 var(--tk-label), 0 0 16px -3px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 18px -10px color-mix(in srgb, var(--accent) 70%, transparent); }
@@ -1371,16 +1371,16 @@ html[data-x-ui="neon"] .add-task-btn { border: 1px dashed color-mix(in srgb, var
 html[data-x-ui="neon"] :is(.stat-val, .lvp-name) { text-shadow: 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent); }
 
 /* Retro — qalin chegara, qattiq soya */
-html[data-x-ui="retro"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .add-task-btn) {
+html[data-x-ui="retro"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .lu-card, .add-task-btn) {
   border: 2px solid color-mix(in srgb, var(--text) 75%, transparent) !important; border-radius: 6px !important;
   box-shadow: 4px 4px 0 color-mix(in srgb, var(--accent) 85%, #000); }
 html[data-x-ui="retro"] .task-card.has-label { box-shadow: inset 5px 0 0 var(--tk-label), 4px 4px 0 color-mix(in srgb, var(--accent) 85%, #000); }
-html[data-x-ui="retro"] :is(.x-btn, .tab.active, .btn-save) { border: 2px solid color-mix(in srgb, var(--text) 75%, transparent) !important; border-radius: 6px !important; box-shadow: 3px 3px 0 #000; }
+html[data-x-ui="retro"] :is(.x-btn, .tab.active, .btn-save, .lu-pri) { border: 2px solid color-mix(in srgb, var(--text) 75%, transparent) !important; border-radius: 6px !important; box-shadow: 3px 3px 0 #000; }
 html[data-x-ui="retro"] :is(.task-card, .x-card, .x-sec, .x-shop-it):active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 color-mix(in srgb, var(--accent) 85%, #000); }
 html[data-x-ui="retro"] :is(.stat-label, .x-sec-t, .th-day, .lvp-t) { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: .1em; }
 
 /* Gradient — yumshoq rangli gradient */
-html[data-x-ui="aurora"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it) {
+html[data-x-ui="aurora"] :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .lu-card:not(.lu-cardg)) {
   background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 16%, var(--surface)) 0%, var(--surface) 50%, color-mix(in srgb, var(--gold) 9%, var(--surface)) 100%) !important;
   border-color: color-mix(in srgb, var(--accent) 24%, var(--border)) !important; }
 html[data-x-ui="aurora"] .add-task-btn { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, var(--surface)), color-mix(in srgb, var(--gold) 10%, var(--surface))) !important; }
@@ -1721,7 +1721,7 @@ html.x-dragging body { touch-action: none; overscroll-behavior: none; }
 .chx-duel-h { margin-top: 4px; }
 .chx-pick { max-width: 560px; }
 .chx-h { margin: 0 0 12px; font-family: Syne, sans-serif; font-size: var(--fs-md); }
-.chx-fp-btn { width: 100%; margin: 4px 0 10px; padding: 10px; border-radius: var(--radius-md); border: 1px solid var(--accent); background: var(--accent-glow, rgba(124,92,252,.15)); color: var(--text); font-weight: 700; font-size: var(--fs-sm); cursor: pointer; }
+.chx-fp-btn { width: 100%; margin: 4px 0 10px; padding: 10px; border-radius: var(--radius-md); border: 1px solid var(--accent); background: var(--accent-glow, color-mix(in srgb, var(--accent) 15%, transparent)); color: var(--text); font-weight: 700; font-size: var(--fs-sm); cursor: pointer; }
 .chx-fp-btn:hover { background: var(--accent); color: #fff; }
 @media (max-width: 520px) { .chx-types { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
@@ -1747,7 +1747,7 @@ html.x-dragging body { touch-action: none; overscroll-behavior: none; }
 
 /* 👀 Studiya: sotib olmasdan sinab ko'rish */
 .xs-try { width: 100%; margin-top: 8px; padding: 11px; border-radius: var(--radius-md); border: 1px dashed var(--accent); background: transparent; color: var(--text); font-weight: 700; font-size: var(--fs-sm); cursor: pointer; }
-.xs-try:hover { background: var(--accent-glow, rgba(124,92,252,.15)); }
+.xs-try:hover { background: var(--accent-glow, color-mix(in srgb, var(--accent) 15%, transparent)); }
 .xs-trybar { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 10070; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--accent); box-shadow: 0 10px 30px rgba(0,0,0,.45); font-size: var(--fs-sm); color: var(--text); white-space: nowrap; }
 .xs-trybar button { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-weight: 700; font-size: var(--fs-xs); cursor: pointer; }
 .xs-trybar button[data-tr="buy"] { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -1854,3 +1854,8 @@ html.x-dragging body { touch-action: none; overscroll-behavior: none; }
 .ib3-date { padding: 5px 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); }
 .ib3-empty { padding: 24px; text-align: center; color: var(--text-dim); border: 1px dashed var(--border); border-radius: var(--radius-md); }
 @media (max-width: 520px) { .ib3-bar { flex-wrap: wrap; } .ib3-q { flex-basis: 100%; } }
+
+/* 🏆 Telefon: "mening o'rnim" paneli pastki menyu ostida qolmasin */
+html.layout-mobile #reyting-myrank-panel { bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important; }
+/* 📅 Tor telefonda taqvim kartasi ichidagi qatorlar sig'may chiqib ketmasin */
+@media (max-width: 420px) { #calendar-section > div, #goals-calendar-section > div { flex-wrap: wrap; min-width: 0; } }

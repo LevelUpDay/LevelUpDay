@@ -458,7 +458,7 @@
   // ---------------------------------------------------------
   // 📣 Xabarlar: e'lonlar va ommaviy yuborish
   // ---------------------------------------------------------
-  var KIND = { banner: '🏷 Banner', modal: '🪟 ' + L('Oyna', 'Popup', 'Окно'), changelog: '✨ ' + L('Yangi nima bor', 'What\'s new', 'Что нового') };
+  var KIND; luOnLang(function () { KIND = { banner: '🏷 Banner', modal: '🪟 ' + L('Oyna', 'Popup', 'Окно'), changelog: '✨ ' + L('Yangi nima bor', 'What\'s new', 'Что нового') }; });
   function filterFields(v) {
     v = v || {};
     return [

@@ -167,7 +167,7 @@
   // =========================================================
   // 2) Magnet — padding 100, magnetStrength 2 (faqat sichqoncha; offset yumshoq chegaralangan)
   // =========================================================
-  var MAG_SEL = '.add-task-btn, .btn-save, .ct-btn-save, #ds-sidebar .tab, #ds-sidebar button.ds-nav-item, .tabs > .tab, .x-hub-nav button, [data-magnet]';
+  var MAG_SEL = '.add-task-btn, .btn-save, .ct-btn-save, #ds-sidebar .tab, #ds-sidebar button.ds-nav-item, .tabs > .tab, .x-hub-nav button, .lu-pri, .x-btn:not(.sm), [data-magnet]';
   var MG = { on: false, list: [], listT: 0, raf: 0, x: 0, y: 0, active: [], pad: 100, strength: 2, max: 14 };
   function mgList(now) {
     if (now - MG.listT < 1000) return MG.list;
@@ -460,7 +460,7 @@
   // =========================================================
   // 8) Spotlight — hover qilingan karta ustiga bitta fixed qatlam: radial yorug'lik + chegara nuri
   // =========================================================
-  var SPOT_SEL = '.task-card, .settings-sub-card, .settings-info-card, .pc-card, .xst-card, .x-card, .quests-card, #calendar-section, #goals-calendar-section, [data-spot]';
+  var SPOT_SEL = '.task-card, .settings-sub-card, .settings-info-card, .pc-card, .xst-card, .x-card, .quests-card, #calendar-section, #goals-calendar-section, .lu-card, .x-sec, .x-shop-it, .stat, .th-it, .fd-card, [data-spot]';
   var SL = { on: false, el: null, card: null, x: 0, y: 0, raf: 0 };
   function slBuild() {
     if (SL.el) return SL.el;
@@ -607,7 +607,7 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) p2Kick(); });
 
   // --- Ripple: tugma ustida "siyoh" to'lqini (alohida fixed qatlam — tugma ichiga hech narsa qo'shilmaydi)
-  var RP_SEL = 'button, .tab, [role="button"], .x-sec, .task-card, .x-shop-it, .x-tchip';
+  var RP_SEL = 'button, .tab, [role="button"], .x-sec, .task-card, .x-shop-it, .x-tchip, .lu-card';
   var RP = { on: false };
   document.addEventListener('pointerdown', function (e) {
     if (!RP.on || e.button > 0 || !motionOK()) return;
@@ -624,14 +624,14 @@
   }, { capture: true, passive: true });
 
   // --- 3D Tilt: kartalar kursor tomonga egiladi (faqat sichqoncha)
-  var TILT_SEL = '.task-card, .x-card, .x-sec, .stat, .x-shop-it, .fd-card, .th-it, .dz-card, .badge-card';
+  var TILT_SEL = '.task-card, .x-card, .x-sec, .stat, .x-shop-it, .fd-card, .th-it, .dz-card, .badge-card, .lu-card';
   var TL = { on: false, el: null, raf: 0, x: 0, y: 0 };
   function tlReset(el) { if (!el) return; el.classList.remove('lu-tilt'); el.style.removeProperty('--tx'); el.style.removeProperty('--ty'); el.style.removeProperty('--tgx'); el.style.removeProperty('--tgy'); }
   function tlTick() {
     TL.raf = 0; var el = TL.el; if (!el) return;
     var r = el.getBoundingClientRect(); if (!r.width) return;
     var px = (TL.x - r.left) / r.width - .5, py = (TL.y - r.top) / r.height - .5;
-    var k = r.width > 500 ? 3 : 8;
+    var k = Math.max(1.2, Math.min(8, 2600 / Math.max(r.width, r.height))); // katta karta — kamroq egiladi
     el.style.setProperty('--tx', (-py * k).toFixed(2) + 'deg'); el.style.setProperty('--ty', (px * k).toFixed(2) + 'deg');
     el.style.setProperty('--tgx', ((px + .5) * 100).toFixed(1) + '%'); el.style.setProperty('--tgy', ((py + .5) * 100).toFixed(1) + '%');
     el.classList.add('lu-tilt');
@@ -677,6 +677,13 @@
       setTimeout(function () { v.classList.remove('lu-fade-in'); }, 500);
     }).observe(root, { attributes: true, attributeFilter: ['data-tab'] });
   } catch (e) {}
+
+  document.addEventListener('click', function (e) {
+    var b = FD.on && motionOK() && e.target.closest && e.target.closest('.profile-subtab-btn'); if (!b) return;
+    var v = document.getElementById('profile-subtab-' + b.getAttribute('data-subtab')); if (!v) return;
+    v.classList.remove('lu-fade-in'); void v.offsetWidth; v.classList.add('lu-fade-in');
+    setTimeout(function () { v.classList.remove('lu-fade-in'); }, 500);
+  });
 
   // =========================================================
   // Holatni qo'llash

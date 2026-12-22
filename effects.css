@@ -43,10 +43,10 @@ html.lu-still #lu-fx-cross .lu-ch-box { transition: opacity .12s; }
 @property --lu-sb-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 html { --lu-sb-c: #fff; --lu-sb-t: #fff; }
 body.light { --lu-sb-c: var(--accent); --lu-sb-t: var(--accent); }
-html.lu-fx-star :is(.add-task-btn, .btn-save, .ct-btn-save, #reyting-me-card),
+html.lu-fx-star :is(.add-task-btn, .btn-save, .ct-btn-save, .lu-pri, #reyting-me-card),
 .lu-sb-demo { position: relative; }
-html.lu-fx-star :is(.add-task-btn, .btn-save, .ct-btn-save, #reyting-me-card)::after,
-html.lu-fx-star :is(.add-task-btn, .btn-save, .ct-btn-save, #reyting-me-card)::before,
+html.lu-fx-star :is(.add-task-btn, .btn-save, .ct-btn-save, .lu-pri, #reyting-me-card)::after,
+html.lu-fx-star :is(.add-task-btn, .btn-save, .ct-btn-save, .lu-pri, #reyting-me-card)::before,
 .lu-sb-demo::after, .lu-sb-demo::before {
   content: ''; position: absolute; pointer-events: none; border-radius: inherit;
   /* trailLength .3: dumning uzunligi aylanishning 30% i; yulduz boshi — eng yorqin */
@@ -61,20 +61,20 @@ html.lu-fx-star :is(.add-task-btn, .btn-save, .ct-btn-save, #reyting-me-card)::b
   animation: lu-sb-spin 4s linear infinite; /* clockwise, duration 4s */
 }
 /* chegara chizig'i: thickness 1 */
-html.lu-fx-star :is(.add-task-btn, .btn-save, .ct-btn-save, #reyting-me-card)::after, .lu-sb-demo::after { inset: 0; padding: 1px; }
+html.lu-fx-star :is(.add-task-btn, .btn-save, .ct-btn-save, .lu-pri, #reyting-me-card)::after, .lu-sb-demo::after { inset: 0; padding: 1px; }
 /* glow .6 — tashqariga yumshoq nur (mask filtrdan keyin, shuning uchun alohida qatlam) */
-html.lu-fx-star :is(.add-task-btn, .btn-save, .ct-btn-save, #reyting-me-card)::before, .lu-sb-demo::before { inset: -4px; padding: 4px; filter: blur(3px); opacity: .6; }
+html.lu-fx-star :is(.add-task-btn, .btn-save, .ct-btn-save, .lu-pri, #reyting-me-card)::before, .lu-sb-demo::before { inset: -4px; padding: 4px; filter: blur(3px); opacity: .6; }
 @keyframes lu-sb-spin { to { --lu-sb-a: 360deg; } }
 /* clickPulse */
 .lu-sb-pulse { animation: lu-sb-pulse .65s ease-out; }
 @keyframes lu-sb-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--lu-sb-c) 55%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
 /* Harakatsiz rejim: yulduz bir joyda to'xtaydi */
-html.lu-still :is(.add-task-btn, .btn-save, .ct-btn-save, #reyting-me-card, .lu-sb-demo)::after,
-html.lu-still :is(.add-task-btn, .btn-save, .ct-btn-save, #reyting-me-card, .lu-sb-demo)::before { animation-play-state: paused; }
+html.lu-still :is(.add-task-btn, .btn-save, .ct-btn-save, .lu-pri, #reyting-me-card, .lu-sb-demo)::after,
+html.lu-still :is(.add-task-btn, .btn-save, .ct-btn-save, .lu-pri, #reyting-me-card, .lu-sb-demo)::before { animation-play-state: paused; }
 html.lu-still .lu-sb-pulse { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  :is(.add-task-btn, .btn-save, .ct-btn-save, #reyting-me-card, .lu-sb-demo)::after,
-  :is(.add-task-btn, .btn-save, .ct-btn-save, #reyting-me-card, .lu-sb-demo)::before { animation-play-state: paused !important; }
+  :is(.add-task-btn, .btn-save, .ct-btn-save, .lu-pri, #reyting-me-card, .lu-sb-demo)::after,
+  :is(.add-task-btn, .btn-save, .ct-btn-save, .lu-pri, #reyting-me-card, .lu-sb-demo)::before { animation-play-state: paused !important; }
   .lu-sb-pulse { animation: none !important; }
 }
 
@@ -177,18 +177,18 @@ html.lu-fx-tc input:not([type="range"]):not([type="checkbox"]):not([type="radio"
 body.light .lu-rp i { background: radial-gradient(circle, color-mix(in srgb, var(--accent) 30%, transparent) 0 45%, transparent 70%); }
 @keyframes lu-rp { to { transform: scale(1); opacity: 0; } }
 /* 3D tilt */
-html.lu-fx-tilt :is(.task-card, .x-card, .x-sec, .stat, .x-shop-it, .fd-card, .th-it, .dz-card, .badge-card) { transition: transform .35s cubic-bezier(.2,.8,.3,1); }
+html.lu-fx-tilt :is(.task-card, .x-card, .x-sec, .stat, .x-shop-it, .fd-card, .th-it, .dz-card, .badge-card, .lu-card) { transition: transform .35s cubic-bezier(.2,.8,.3,1); }
 html.lu-fx-tilt .lu-tilt { transform: perspective(800px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)) scale(1.012) !important; transition: transform .08s linear !important; position: relative; }
 html.lu-fx-tilt .lu-tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: radial-gradient(220px circle at var(--tgx, 50%) var(--tgy, 50%), rgba(255,255,255,.10), transparent 60%); }
 /* Neon tugmalar */
-html.lu-fx-neon :is(.add-task-btn, .btn-save, .ct-btn-save, .pe-btn.main, .x-btn:not(.ghost):not(.sm), #header-spin-btn, .xs-pay) {
+html.lu-fx-neon :is(.add-task-btn, .btn-save, .ct-btn-save, .lu-pri, .pe-btn.main, .x-btn:not(.ghost):not(.sm), #header-spin-btn, .xs-pay) {
   animation: lu-neon 2.4s ease-in-out infinite; border-color: color-mix(in srgb, var(--accent) 70%, transparent) !important; }
 @keyframes lu-neon {
   0%, 100% { box-shadow: 0 0 4px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 10px color-mix(in srgb, var(--accent) 25%, transparent); }
   50% { box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 90%, transparent), 0 0 22px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 40px color-mix(in srgb, var(--accent) 25%, transparent); }
 }
-html.lu-still.lu-fx-neon :is(.add-task-btn, .btn-save, .ct-btn-save, .pe-btn.main, .x-btn, #header-spin-btn) { animation: none; }
+html.lu-still.lu-fx-neon :is(.add-task-btn, .btn-save, .ct-btn-save, .lu-pri, .pe-btn.main, .x-btn, #header-spin-btn) { animation: none; }
 @media (prefers-reduced-motion: reduce) { html.lu-fx-neon * { animation-name: none; } html.lu-fx-tilt .lu-tilt { transform: none !important; } }
 
 /* --- Preview'lar --- */
@@ -237,13 +237,13 @@ html.lu-still.lu-fx-neon :is(.add-task-btn, .btn-save, .ct-btn-save, .pe-btn.mai
 /* ============================================================
    🪞 Yaltiroq tugmalar · 🌫️ Silliq o'tishlar · ✅ Bajarildi! · 📶 Progress nuri
    ============================================================ */
-html.lu-fx-shine :is(.add-task-btn, .btn-save, .ct-btn-save) { position: relative; overflow: hidden; isolation: isolate; }
-html.lu-fx-shine :is(.add-task-btn, .btn-save, .ct-btn-save)::after, .fxp-shine .fxp-btn::after {
+html.lu-fx-shine :is(.add-task-btn, .btn-save, .ct-btn-save, .lu-pri) { position: relative; overflow: hidden; isolation: isolate; }
+html.lu-fx-shine :is(.add-task-btn, .btn-save, .ct-btn-save, .lu-pri)::after, .fxp-shine .fxp-btn::after {
   content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; pointer-events: none; z-index: 1;
   background: linear-gradient(105deg, transparent, rgba(255,255,255,.28) 50%, transparent);
   transform: skewX(-18deg); animation: lu-shine 4.2s ease-in-out infinite;
 }
-html.lu-fx-shine :is(.add-task-btn, .btn-save, .ct-btn-save):hover::after { animation-duration: 1.2s; }
+html.lu-fx-shine :is(.add-task-btn, .btn-save, .ct-btn-save, .lu-pri):hover::after { animation-duration: 1.2s; }
 @keyframes lu-shine { 0%, 62% { left: -60%; } 100% { left: 130%; } }
 
 .lu-fade-in { animation: lu-fade-in .38s cubic-bezier(.2,.8,.2,1) both; }
@@ -257,8 +257,8 @@ html.lu-fx-shine :is(.add-task-btn, .btn-save, .ct-btn-save):hover::after { anim
 @keyframes lu-done-chk { 0% { transform: scale(.2) translateY(0); opacity: 0; } 40% { transform: scale(1.25) translateY(-8px); opacity: 1; } 100% { transform: scale(1) translateY(-22px); opacity: 0; } }
 @keyframes lu-done-dot { from { transform: rotate(var(--a)) translateY(-6px); opacity: 1; } to { transform: rotate(var(--a)) translateY(-26px); opacity: 0; } }
 
-html.lu-fx-shimmer :is(.progress-fill, .lvp-fill, .chest-progress-fill, .party-progress-fill, .duel-progress-fill, .rw-need-fill, .wr-bar-fill) { position: relative; overflow: hidden; }
-html.lu-fx-shimmer :is(.progress-fill, .lvp-fill, .chest-progress-fill, .party-progress-fill, .duel-progress-fill, .rw-need-fill, .wr-bar-fill)::after, .fxp-bar i::after {
+html.lu-fx-shimmer :is(.progress-fill, .lvp-fill, .chest-progress-fill, .party-progress-fill, .duel-progress-fill, .rw-need-fill, .wr-bar-fill, [id*="progress-fill"], .fg-bar > i, .gx-bar > i, .xs-bar > i, .xp-bar > i) { position: relative; overflow: hidden; }
+html.lu-fx-shimmer :is(.progress-fill, .lvp-fill, .chest-progress-fill, .party-progress-fill, .duel-progress-fill, .rw-need-fill, .wr-bar-fill, [id*="progress-fill"], .fg-bar > i, .gx-bar > i, .xs-bar > i, .xp-bar > i)::after, .fxp-bar i::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); background-size: 50% 100%; background-repeat: no-repeat;
   animation: lu-shim 2.2s linear infinite;
@@ -283,6 +283,6 @@ html.lu-fx-shimmer :is(.progress-fill, .lvp-fill, .chest-progress-fill, .party-p
 .fxp-bar i { position: relative; display: block; height: 100%; width: 72%; border-radius: 6px; background: var(--accent); overflow: hidden; }
 .fxp-bar.s i { width: 45%; background: var(--green, #34D399); }
 @media (prefers-reduced-motion: reduce) {
-  html.lu-fx-shine :is(.add-task-btn, .btn-save, .ct-btn-save)::after, html.lu-fx-shimmer :is(.progress-fill, .lvp-fill)::after, .lu-fade-in, .lu-done-burst { animation: none !important; display: none; }
+  html.lu-fx-shine :is(.add-task-btn, .btn-save, .ct-btn-save, .lu-pri)::after, html.lu-fx-shimmer :is(.progress-fill, .lvp-fill)::after, .lu-fade-in, .lu-done-burst { animation: none !important; display: none; }
 }
-html.lu-still :is(.add-task-btn, .btn-save, .ct-btn-save)::after, html.lu-still :is(.progress-fill, .lvp-fill, .chest-progress-fill)::after { animation-play-state: paused; }
+html.lu-still :is(.add-task-btn, .btn-save, .ct-btn-save, .lu-pri)::after, html.lu-still :is(.progress-fill, .lvp-fill, .chest-progress-fill)::after { animation-play-state: paused; }

@@ -2600,9 +2600,9 @@
     }).join('');
   }
   var notSet = function () { return '<span class="ad-dim">— ' + L('ko\'rsatilmagan', 'not set', 'не указано') + '</span>'; };
-  var REF = { ai: '🤖 AI', youtube: '▶️ YouTube', instagram: '📸 Instagram', friend: '👥 ' + L('Do\'st / oila', 'Friend / family', 'Друг / семья'), other: '✍️ ' + L('Boshqa', 'Other', 'Другое') };
-  var SUBJ = { ielts: '🗣 IELTS', sat: '🎯 SAT', cefr: '📘 CEFR', other: '✨ ' + L('Boshqa', 'Other', 'Другое') };
-  var DEV = { mobile: '📱 ' + L('Telefon', 'Phone', 'Телефон'), tablet: '📲 ' + L('Planshet', 'Tablet', 'Планшет'), desktop: '💻 ' + L('Kompyuter', 'Computer', 'Компьютер') };
+  var REF; luOnLang(function () { REF = { ai: '🤖 AI', youtube: '▶️ YouTube', instagram: '📸 Instagram', friend: '👥 ' + L('Do\'st / oila', 'Friend / family', 'Друг / семья'), other: '✍️ ' + L('Boshqa', 'Other', 'Другое') }; });
+  var SUBJ; luOnLang(function () { SUBJ = { ielts: '🗣 IELTS', sat: '🎯 SAT', cefr: '📘 CEFR', other: '✨ ' + L('Boshqa', 'Other', 'Другое') }; });
+  var DEV; luOnLang(function () { DEV = { mobile: '📱 ' + L('Telefon', 'Phone', 'Телефон'), tablet: '📲 ' + L('Planshet', 'Tablet', 'Планшет'), desktop: '💻 ' + L('Kompyuter', 'Computer', 'Компьютер') }; });
   var LANG = { uz: '🇺🇿 O\'zbek', en: '🇬🇧 English', ru: '🇷🇺 Русский' };
   function adCountry(k) { if (!k) return notSet(); try { return countryFlagImg(k, 14) + ' ' + H(countryName(k) || k); } catch (e) { return H(k); } }
   function adCard(title, body, cls) { return '<div class="ad-card ' + (cls || '') + '"><div class="ad-card-t">' + title + '</div>' + body + '</div>'; }
@@ -3164,6 +3164,7 @@
     card.querySelectorAll('[data-pp]').forEach(function (c) { c.onchange = async function () { pushPrefs()[c.dataset.pp] = c.checked; save(); var sub = await pushCurrentSub(); if (sub) { try { await pushSave(sub); } catch (e) {} } }; });
   }
   window.xRenderPushSettings = safe(renderPushSettings);
+  luOnLang(function () { if (document.getElementById('x-push-card')) renderPushSettings(); renderBottomNav(); });
 
   // =========================================================
   // ✈️ TELEGRAM ESLATMALARI — @LevelUpDayLoginBot (telegram_links jadvali)
@@ -5661,7 +5662,7 @@
   };
 
   // ---------- 4/5. Sessiya izohi, baho, chalg'ish sababi ----------
-  var REASONS = [['phone', '📱', L('Telefon', 'Phone', 'Телефон')], ['people', '🗣', L('Odam', 'People', 'Люди')], ['tired', '😴', L('Charchoq', 'Tired', 'Усталость')], ['food', '🍽', L('Ovqat', 'Food', 'Еда')], ['other', '…', L('Boshqa', 'Other', 'Другое')]];
+  var REASONS; luOnLang(function () { REASONS = [['phone', '📱', L('Telefon', 'Phone', 'Телефон')], ['people', '🗣', L('Odam', 'People', 'Люди')], ['tired', '😴', L('Charchoq', 'Tired', 'Усталость')], ['food', '🍽', L('Ovqat', 'Food', 'Еда')], ['other', '…', L('Boshqa', 'Other', 'Другое')]]; });
   function reasonLbl(k) { var r = REASONS.filter(function (x) { return x[0] === k; })[0]; return r ? r[1] + ' ' + r[2] : k; }
   window.xPomoOnSession = function (plog, act) {
     setTimeout(function () { checkGoal(); checkAch(); renderBar(); }, 0);
@@ -5767,7 +5768,7 @@
   }
 
   // ---------- 8. Yutuqlar ----------
-  var ACH = [
+  var ACH; luOnLang(function () { ACH = [
     ['h10', '⏱', L('10 soat fokus', '10 focus hours', '10 часов фокуса'), 15],
     ['h50', '🔥', L('50 soat fokus', '50 focus hours', '50 часов фокуса'), 40],
     ['h100', '💎', L('100 soat fokus', '100 focus hours', '100 часов фокуса'), 80],
@@ -5775,7 +5776,7 @@
     ['s30', '🏆', L('30 kun ketma-ket', '30-day streak', '30 дней подряд'), 60],
     ['early', '🌅', L('Erta qush (07:00 dan oldin)', 'Early bird (before 7:00)', 'Ранняя пташка (до 7:00)'), 10],
     ['deep', '🧠', L('2 soatlik uzluksiz sessiya', '2h unbroken session', 'Сессия 2 часа без перерыва'), 15]
-  ];
+  ]; });
   function achStats() {
     var tot = 0, days = {}, early = false, deep = false;
     logs().forEach(function (l) {
@@ -5889,7 +5890,7 @@
   }
 
   // ---------- 11. Tanaffus mashqlari ----------
-  var EX = [
+  var EX; luOnLang(function () { EX = [
     ['🧘', L('Nafas: 4 s olib, 4 s ushlab, 4 s chiqaring', 'Breathe: in 4s, hold 4s, out 4s', 'Дыхание: вдох 4с, пауза 4с, выдох 4с'), 1],
     ['🙆', L('Yelka va bo\'yinni aylantiring (10 marta)', 'Roll shoulders and neck (10×)', 'Вращайте плечами и шеей (10×)')],
     ['👀', L('20-20-20: 20 s davomida 6 m uzoqqa qarang', '20-20-20: look 6 m away for 20 s', '20-20-20: смотрите вдаль 20 с')],
@@ -5897,7 +5898,7 @@
     ['🚶', L('Turib, 1-2 daqiqa yuring', 'Stand up and walk 1–2 min', 'Встаньте и пройдитесь 1–2 мин')],
     ['🤸', L('10 ta o\'tirib-turish', '10 squats', '10 приседаний')],
     ['✋', L('Bilak va barmoqlarni cho\'zing', 'Stretch wrists and fingers', 'Растяните запястья и пальцы')]
-  ];
+  ]; });
   var _exIdx = -1;
   function syncBreak() {
     var hero = document.getElementById('pomo-hero'); if (!hero) return;
@@ -6339,8 +6340,8 @@
   var H = function (s) { return esc(s == null ? '' : String(s)); };
   function td() { try { return today(); } catch (e) { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); } }
   function cfg() { var c = S.xCheckin; if (!c || typeof c !== 'object') c = S.xCheckin = { on: false, sleep: true, mood: true, energy: true }; return c; }
-  var MOODS = [['😇', L('Tinch', 'Calm', 'Спокойно'), 'tinch'], ['🙂', L('Yaxshi', 'Good', 'Хорошо'), 'yaxshi'], ['😑', L('Beparvo', 'Meh', 'Так себе'), 'beparvo'], ['🥵', L('Qiyin', 'Hard', 'Тяжело'), 'qiyin'],
-    ['🤯', L('Stressda', 'Stressed', 'Стресс'), 'boshim ot'], ['😭', L('Yig\'lab', 'Crying', 'Плачу'), 'yig\'lab'], ['😡', L('G\'azab', 'Angry', 'Злюсь'), 'g\'azab'], ['🤮', L('Yomon', 'Awful', 'Плохо'), 'yomon']];
+  var MOODS; luOnLang(function () { MOODS = [['😇', L('Tinch', 'Calm', 'Спокойно'), 'tinch'], ['🙂', L('Yaxshi', 'Good', 'Хорошо'), 'yaxshi'], ['😑', L('Beparvo', 'Meh', 'Так себе'), 'beparvo'], ['🥵', L('Qiyin', 'Hard', 'Тяжело'), 'qiyin'],
+    ['🤯', L('Stressda', 'Stressed', 'Стресс'), 'boshim ot'], ['😭', L('Yig\'lab', 'Crying', 'Плачу'), 'yig\'lab'], ['😡', L('G\'azab', 'Angry', 'Злюсь'), 'g\'azab'], ['🤮', L('Yomon', 'Awful', 'Плохо'), 'yomon']]; });
   var ENERGY = [['🪫', 1], ['😴', 2], ['🙂', 3], ['⚡', 4], ['🚀', 5]];
   // 📅 "Kecha bo'yicha kuzatish" yoqilgan bo'lsa — savollar kechagi kun haqida (S.useYesterdayMode)
   function ydMode() { try { return typeof isYesterdayMode === 'function' ? !!isYesterdayMode() : S.useYesterdayMode !== false; } catch (e) { return false; } }
@@ -6679,7 +6680,7 @@
     '#xst-bar button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px;border:0;border-radius:12px;background:transparent;color:var(--text-muted);font-family:inherit;font-size:12px;line-height:1.2;cursor:pointer;transition:background .2s,color .2s}' +
     '#xst-bar button span{font-size:18px;line-height:1}' +
     '#xst-bar button b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}' +
-    '#xst-bar button.on{background:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(124,92,252,.35)}' +
+    '#xst-bar button.on{background:var(--accent);color:#fff;box-shadow:0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent)}' +
     '#xst-bar button:not(.on):hover{background:var(--surface2);color:var(--text)}' +
     '#profile-subtab-settings .settings-eyebrow,#profile-subtab-settings .luw-bm,#pc-section-card,#focusgate-settings-card,#settings-accordion-btn{display:none!important}' +
     '#profile-subtab-settings #settings-panel{display:block!important}' +

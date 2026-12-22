@@ -10,7 +10,7 @@
 // MUHIM: har safar index.html/styles.css/script.js (yoki boshqa kod)ni
 // yangilab qayta joylashtirganingizda, bu raqamni oshiring (v19 -> v20 -> ...).
 // Shunda eski kesh butunlay o'chiriladi va yangi fayllar qayta yuklanadi.
-const CACHE_VERSION = 'v166';
+const CACHE_VERSION = 'v167';
 const CACHE_NAME = `todolist-cache-${CACHE_VERSION}`;
 // Fon tovushlari (sounds/*.mp3, ~0.8 MB) — alohida, versiyalar o'rtasida o'chirilmaydigan kesh
 const SOUND_CACHE = 'lud-sounds-v2';
@@ -46,6 +46,9 @@ const PRECACHE_URLS = [
   './blocks.css',
   './404.html',
   './effects.js',
+  './card-tags.js',
+  './layout2.js',
+  './layout2.css',
   './effects.css',
   './exam-prep.js',
   './exam-prep.css',
@@ -96,7 +99,9 @@ self.addEventListener('install', (event) => {
       await Promise.allSettled(
         PRECACHE_URLS.map(async (url) => {
           try {
-            const request = new Request(url, { cache: 'reload' });
+            // ?v= — CDN eski nusxani berib yubormasin (keshga oddiy manzil bilan yoziladi); boshqa domenlarga qo'shilmaydi
+            const same = new URL(url, self.location.href).origin === self.location.origin;
+            const request = new Request(same ? url + (url.includes('?') ? '&' : '?') + 'v=' + CACHE_VERSION : url, { cache: 'reload' });
             const response = await fetch(request);
             if (response && (response.ok || response.type === 'opaque')) {
               await cache.put(url, response);

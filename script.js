@@ -31,8 +31,13 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     var _swHad = !!navigator.serviceWorker.controller, _swAt = Date.now();
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       try {
-        if (!_swHad || Date.now() - _swAt > 20000 || sessionStorage.getItem('ludSwReload')) return;
-        sessionStorage.setItem('ludSwReload', '1'); location.reload();
+        if (!_swHad) return;
+        if (Date.now() - _swAt <= 20000 && !sessionStorage.getItem('ludSwReload')) { sessionStorage.setItem('ludSwReload', '1'); location.reload(); return; }
+        // Ilova anchadan beri ochiq — o'zi yangilanmaydi, foydalanuvchiga tugma bilan aytamiz (aks holda eski ko'rinish qolib ketadi)
+        if (window.LUWidgets && LUWidgets.toast) LUWidgets.toast({
+          title: '✨ ' + _cl('Yangi versiya tayyor', 'A new version is ready', 'Доступна новая версия'), duration: 15000,
+          actionLabel: _cl('Yangilash', 'Refresh', 'Обновить'), onAction: function () { try { save(); } catch (e) {} location.reload(); }
+        });
       } catch (e) {}
     });
   });
@@ -308,6 +313,9 @@ var _ludWithLock = function(fn) {
 
 var bootSharedApp = async function() {
   try { await _ludWithLock(function() { return loadUserDataAndInit(); }); } finally { window._appBooted = true; }
+  // Tanlangan til menyu va tugmalarga ilova ochilishi bilan qo'llansin (avval faqat bulut yuklangach qo'llanardi — mehmonda hech qachon)
+  var _applyLang0 = function() { try { applyLanguage(); } catch (e) {} };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _applyLang0); else _applyLang0();
 };
 
 var pushRewardLogToCloud = async function(kind, reward, extra) {
@@ -1872,6 +1880,13 @@ var I18N = {
     settings_sub_sound_desc: 'Balandlik va effektlarni sinash',
     settings_sub_game_desc: 'Qiyinchilik, jarima va bonuslar',
     layout_opt_compact: 'Kompakt',
+    ielts_select_section_toast: "❗ Bo'limni tanlang!",
+    ielts_enter_raw_toast: "❗ Xom ballni kiriting (0-40)!",
+    ielts_enter_band_toast: "❗ Band ballni kiriting (0-9)!",
+    ielts_result_saved_toast: "✅ Natija saqlandi!",
+    focus_stream_error: "⚠️ Oqim yuklanmadi, boshqa manba sinab ko'rilmoqda…",
+    focus_installing_status: "⬇️ Birinchi marta yuklanmoqda… biroz kuting",
+    focus_install_fail_status: "⚠️ Yuklab bo'lmadi, internetni tekshirib qayta urinib ko'ring",
     layout_opt_desktop: 'Notebook',
     layout_auto_badge: "🤖 Avtomatik aniqlangan — ekran o'lchamiga qarab o'zgaradi",
     layout_reset_auto_btn: '↺ Avtomatik rejimga qaytarish',
@@ -5113,6 +5128,10 @@ var I18N = {
     settings_sub_sound_desc: 'Громкость и тест эффектов',
     settings_sub_game_desc: 'Сложность, штрафы и бонусы',
     layout_opt_compact: 'Компактный',
+    ielts_select_section_toast: "❗ Выберите раздел!",
+    ielts_enter_raw_toast: "❗ Введите сырой балл (0-40)!",
+    ielts_enter_band_toast: "❗ Введите балл (0-9)!",
+    ielts_result_saved_toast: "✅ Результат сохранён!",
     layout_opt_desktop: 'Ноутбук',
     layout_auto_badge: '🤖 Определено автоматически — меняется по размеру экрана',
     layout_reset_auto_btn: '↺ Вернуть автоматический режим',
@@ -7440,8 +7459,17 @@ function tr(key) { return t(key); }
 // tarjima topilmasa LEVELS massividagi standart (o'zbekcha) nomga qaytadi).
 function levelName(lvObj) { return lvObj ? t('level_name_' + lvObj.level) : ''; }
 
+// Yuklanish paytida tuzilgan tarjima ro'yxatlari (MOODS va h.k.) til almashganda qayta tuzilsin
+var _luLangFns = _luLangFns || [];
+function luOnLang(f) { (_luLangFns = _luLangFns || []).push(f); try { f(); } catch (e) {} }
 function applyLanguage() {
   document.documentElement.lang = getLang();
+  _luLangFns.forEach(function(f) { try { f(); } catch (e) {} });
+  // data-l3="uz|en|ru" -> textContent; data-l3-title -> title; data-dow="0..6" (0 = yakshanba) -> qisqa kun nomi
+  var _li = { uz: 0, en: 1, ru: 2 }[getLang()] || 0;
+  document.querySelectorAll('[data-l3]').forEach(function(el) { el.textContent = el.getAttribute('data-l3').split('|')[_li]; });
+  document.querySelectorAll('[data-l3-title]').forEach(function(el) { el.title = el.getAttribute('data-l3-title').split('|')[_li]; el.setAttribute('aria-label', el.title); });
+  document.querySelectorAll('[data-dow]').forEach(function(el) { el.textContent = getShortDaysArr()[+el.getAttribute('data-dow')]; });
   // data-i18n="key" -> textContent
   document.querySelectorAll('[data-i18n]').forEach(function(el) {
     el.textContent = t(el.getAttribute('data-i18n'));
@@ -9035,7 +9063,7 @@ function showExportSelectModal() {
   });
 }
 
-var EXPORT_TYPE_LABELS = { ielts: 'IELTS/SAT', stats: 'Statistika', tasks: 'Vazifalar', rewards: 'Mukofotlar', settings: 'Sozlamalar', focusgate: 'Focusgate', all: 'Barchasi' };
+var EXPORT_TYPE_LABELS; luOnLang(function () { EXPORT_TYPE_LABELS = { ielts: 'IELTS/SAT', stats: _cl('Statistika', 'Stats', 'Статистика'), tasks: _cl('Vazifalar', 'Tasks', 'Задачи'), rewards: _cl('Mukofotlar', 'Rewards', 'Награды'), settings: _cl('Sozlamalar', 'Settings', 'Настройки'), focusgate: 'Focusgate', all: _cl('Barchasi', 'All', 'Все') }; });
 // 'todolist_' prefiksisiz, lekin foydalanuvchiga tegishli kalitlar (qurilmaga xos — auth, navbat, kesh — kirmaydi)
 var EXPORT_LS_GROUPS = {
   stats: ['pomoLogs', 'pomoBreakStats'],
@@ -9085,7 +9113,7 @@ function openExportPinPrompt(chosen) {
   var ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:600;display:flex;align-items:center;justify-content:center;padding:20px';
   var box = document.createElement('div');
-  box.style.cssText = 'background:#1C1C25;border:2px solid rgba(124,92,252,0.4);border-radius:var(--radius-xl);padding:28px 24px;width:100%;max-width:340px;text-align:center';
+  box.style.cssText = 'background:#1C1C25;border:2px solid color-mix(in srgb, var(--accent) 40%, transparent);border-radius:var(--radius-xl);padding:28px 24px;width:100%;max-width:340px;text-align:center';
   box.innerHTML =
     '<div style="font-size:var(--fs-5xl);margin-bottom:12px">🔐</div>' +
     '<h3 style="font-family:Syne,sans-serif;font-size:var(--fs-lg);font-weight:700;color:#B48EFF;margin-bottom:10px">' + t('export_pin_title') + '</h3>' +
@@ -9094,7 +9122,7 @@ function openExportPinPrompt(chosen) {
     '<div id="export-pin-error" style="color:#F87171;font-size:var(--fs-xs);min-height:18px;margin-bottom:10px"></div>' +
     '<div style="display:flex;gap:10px">' +
       '<button id="export-pin-cancel" style="flex:1;padding:12px;border-radius:var(--radius-md);border:1px solid var(--border);background:transparent;color:var(--text-muted);font-size:var(--fs-base);cursor:pointer">' + t('btn_cancel') + '</button>' +
-      '<button id="export-pin-confirm" style="flex:2;padding:12px;border-radius:var(--radius-md);border:none;background:linear-gradient(135deg,#7C5CFC,#5B3FD4);color:#fff;font-size:var(--fs-base);font-weight:700;cursor:pointer">' + t('btn_confirm') + '</button>' +
+      '<button id="export-pin-confirm" style="flex:2;padding:12px;border-radius:var(--radius-md);border:none;background:linear-gradient(135deg,var(--accent),color-mix(in srgb, var(--accent) 72%, #000));color:#fff;font-size:var(--fs-base);font-weight:700;cursor:pointer">' + t('btn_confirm') + '</button>' +
     '</div>';
   ov.appendChild(box);
   document.body.appendChild(ov);
@@ -9254,7 +9282,7 @@ function showImportConfirmModal(backup) {
   var ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px';
   var box = document.createElement('div');
-  box.style.cssText = 'background:#1C1C25;border:2px solid rgba(124,92,252,0.4);border-radius:var(--radius-xl);padding:28px 24px;width:100%;max-width:340px;text-align:center';
+  box.style.cssText = 'background:#1C1C25;border:2px solid color-mix(in srgb, var(--accent) 40%, transparent);border-radius:var(--radius-xl);padding:28px 24px;width:100%;max-width:340px;text-align:center';
   box.innerHTML =
     '<div style="font-size:var(--fs-5xl);margin-bottom:12px">💾</div>' +
     '<h3 style="font-family:Syne,sans-serif;font-size:var(--fs-lg);font-weight:700;color:#B48EFF;margin-bottom:10px">' + t('data_import_confirm_title') + '</h3>' +
@@ -9270,7 +9298,7 @@ function showImportConfirmModal(backup) {
     '<p style="font-size:var(--fs-xs);color:#F5A623;margin-bottom:20px;line-height:1.6">' + t('data_import_confirm_warn') + '</p>' +
     '<div style="display:flex;gap:10px">' +
       '<button id="import-cancel" style="flex:1;padding:12px;border-radius:var(--radius-md);border:1px solid var(--border);background:transparent;color:var(--text-muted);font-size:var(--fs-base);cursor:pointer">' + t('btn_cancel') + '</button>' +
-      '<button id="import-confirm" style="flex:2;padding:12px;border-radius:var(--radius-md);border:none;background:linear-gradient(135deg,#7C5CFC,#5B3FD4);color:#fff;font-size:var(--fs-base);font-weight:700;cursor:pointer">' + t('data_import_confirm_btn') + '</button>' +
+      '<button id="import-confirm" style="flex:2;padding:12px;border-radius:var(--radius-md);border:none;background:linear-gradient(135deg,var(--accent),color-mix(in srgb, var(--accent) 72%, #000));color:#fff;font-size:var(--fs-base);font-weight:700;cursor:pointer">' + t('data_import_confirm_btn') + '</button>' +
     '</div>';
   ov.appendChild(box);
   document.body.appendChild(ov);
@@ -9415,7 +9443,7 @@ function promptImportDecryptPin(enc, onSuccess, onSkip) {
   var ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:600;display:flex;align-items:center;justify-content:center;padding:20px';
   var box = document.createElement('div');
-  box.style.cssText = 'background:#1C1C25;border:2px solid rgba(124,92,252,0.4);border-radius:var(--radius-xl);padding:28px 24px;width:100%;max-width:340px;text-align:center';
+  box.style.cssText = 'background:#1C1C25;border:2px solid color-mix(in srgb, var(--accent) 40%, transparent);border-radius:var(--radius-xl);padding:28px 24px;width:100%;max-width:340px;text-align:center';
   box.innerHTML =
     '<div style="font-size:var(--fs-5xl);margin-bottom:12px">🔐</div>' +
     '<h3 style="font-family:Syne,sans-serif;font-size:var(--fs-lg);font-weight:700;color:#B48EFF;margin-bottom:10px">' + t('import_pin_title') + '</h3>' +
@@ -9424,7 +9452,7 @@ function promptImportDecryptPin(enc, onSuccess, onSkip) {
     '<div id="import-pin-error" style="color:#F87171;font-size:var(--fs-xs);min-height:18px;margin-bottom:10px"></div>' +
     '<div style="display:flex;gap:10px">' +
       '<button id="import-pin-skip" style="flex:1;padding:12px;border-radius:var(--radius-md);border:1px solid var(--border);background:transparent;color:var(--text-muted);font-size:var(--fs-2xs);cursor:pointer">' + t('import_pin_skip_btn') + '</button>' +
-      '<button id="import-pin-confirm" style="flex:2;padding:12px;border-radius:var(--radius-md);border:none;background:linear-gradient(135deg,#7C5CFC,#5B3FD4);color:#fff;font-size:var(--fs-base);font-weight:700;cursor:pointer">' + t('btn_confirm') + '</button>' +
+      '<button id="import-pin-confirm" style="flex:2;padding:12px;border-radius:var(--radius-md);border:none;background:linear-gradient(135deg,var(--accent),color-mix(in srgb, var(--accent) 72%, #000));color:#fff;font-size:var(--fs-base);font-weight:700;cursor:pointer">' + t('btn_confirm') + '</button>' +
     '</div>';
   ov.appendChild(box);
   document.body.appendChild(ov);
@@ -10740,13 +10768,13 @@ function askMarkSubtasksDoneModal(tsk, callback) {
   var ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:650;display:flex;align-items:center;justify-content:center;padding:20px';
   var box = document.createElement('div');
-  box.style.cssText = "background:#1C1C25;border:2px solid rgba(124,92,252,0.4);border-radius:var(--radius-xl);padding:26px 22px;width:100%;max-width:320px;text-align:center;font-family:'DM Sans',sans-serif";
+  box.style.cssText = "background:#1C1C25;border:2px solid color-mix(in srgb, var(--accent) 40%, transparent);border-radius:var(--radius-xl);padding:26px 22px;width:100%;max-width:320px;text-align:center;font-family:'DM Sans',sans-serif";
   box.innerHTML =
     '<div style="font-size:34px;margin-bottom:10px">🧩</div>' +
     '<div style="color:var(--text);font-size:var(--fs-sm);line-height:1.6;margin-bottom:20px">' + esc(t('subtask_ask_confirm_text')) + '</div>' +
     '<div style="display:flex;gap:10px">' +
       '<button id="smd-no" style="flex:1;padding:11px;border-radius:var(--radius-md);border:1px solid var(--border);background:transparent;color:var(--text-muted);font-weight:600;cursor:pointer;font-size:13px">' + t('subtask_ask_confirm_no') + '</button>' +
-      '<button id="smd-yes" style="flex:1;padding:11px;border-radius:var(--radius-md);border:none;background:linear-gradient(135deg,#7C5CFC,#5B3FD4);color:#fff;font-weight:700;cursor:pointer;font-size:13px">' + t('subtask_ask_confirm_yes') + '</button>' +
+      '<button id="smd-yes" style="flex:1;padding:11px;border-radius:var(--radius-md);border:none;background:linear-gradient(135deg,var(--accent),color-mix(in srgb, var(--accent) 72%, #000));color:#fff;font-weight:700;cursor:pointer;font-size:13px">' + t('subtask_ask_confirm_yes') + '</button>' +
     '</div>';
   ov.appendChild(box);
   document.body.appendChild(ov);
@@ -10762,13 +10790,13 @@ function askMarkParentDoneModal(tsk, callback) {
   var ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:650;display:flex;align-items:center;justify-content:center;padding:20px';
   var box = document.createElement('div');
-  box.style.cssText = "background:#1C1C25;border:2px solid rgba(124,92,252,0.4);border-radius:var(--radius-xl);padding:26px 22px;width:100%;max-width:320px;text-align:center;font-family:'DM Sans',sans-serif";
+  box.style.cssText = "background:#1C1C25;border:2px solid color-mix(in srgb, var(--accent) 40%, transparent);border-radius:var(--radius-xl);padding:26px 22px;width:100%;max-width:320px;text-align:center;font-family:'DM Sans',sans-serif";
   box.innerHTML =
     '<div style="font-size:34px;margin-bottom:10px">✅</div>' +
     '<div style="color:var(--text);font-size:var(--fs-sm);line-height:1.6;margin-bottom:20px">' + esc(t('subtask_ask_parent_confirm_text').replace('{name}', tsk.name)) + '</div>' +
     '<div style="display:flex;gap:10px">' +
       '<button id="pmd-no" style="flex:1;padding:11px;border-radius:var(--radius-md);border:1px solid var(--border);background:transparent;color:var(--text-muted);font-weight:600;cursor:pointer;font-size:13px">' + t('subtask_ask_confirm_no') + '</button>' +
-      '<button id="pmd-yes" style="flex:1;padding:11px;border-radius:var(--radius-md);border:none;background:linear-gradient(135deg,#7C5CFC,#5B3FD4);color:#fff;font-weight:700;cursor:pointer;font-size:13px">' + t('subtask_ask_parent_confirm_yes') + '</button>' +
+      '<button id="pmd-yes" style="flex:1;padding:11px;border-radius:var(--radius-md);border:none;background:linear-gradient(135deg,var(--accent),color-mix(in srgb, var(--accent) 72%, #000));color:#fff;font-weight:700;cursor:pointer;font-size:13px">' + t('subtask_ask_parent_confirm_yes') + '</button>' +
     '</div>';
   ov.appendChild(box);
   document.body.appendChild(ov);
@@ -15338,7 +15366,7 @@ function render() {
     const done = curStreak >= m;
     const next = !done && allMilestones.filter(x=>x>curStreak)[0]===m;
     const el = document.createElement('div');
-    el.style.cssText=`padding:5px 10px;border-radius:var(--radius-full);font-size:var(--fs-xs);border:1px solid ${done?'rgba(245,166,35,0.4)':next?'rgba(124,92,252,0.4)':'var(--border)'};background:${done?'var(--gold-dim)':next?'rgba(124,92,252,0.1)':'transparent'};color:${done?'var(--gold)':next?'#B48EFF':'var(--text-dim)'};white-space:nowrap`;
+    el.style.cssText=`padding:5px 10px;border-radius:var(--radius-full);font-size:var(--fs-xs);border:1px solid ${done?'rgba(245,166,35,0.4)':next?'color-mix(in srgb, var(--accent) 40%, transparent)':'var(--border)'};background:${done?'var(--gold-dim)':next?'color-mix(in srgb, var(--accent) 10%, transparent)':'transparent'};color:${done?'var(--gold)':next?'#B48EFF':'var(--text-dim)'};white-space:nowrap`;
     el.textContent = (done?'✓ ':'')+(next?'→ ':'')+m+' '+t('goal_days_unit')+' +'+bonus+' 💎';
     mList.appendChild(el);
   });
@@ -16951,7 +16979,7 @@ function openPhotoCropModal(srcDataUrl, onDone) {
     box.innerHTML =
       '<h3 style="font-family:Syne,sans-serif;font-size:var(--fs-base);font-weight:700;color:var(--text);margin-bottom:10px">' + _cl("Rasmni moslashtiring", "Adjust photo", "Настройте фото") + '</h3>' +
       '<div style="font-size:var(--fs-2xs);color:var(--text-muted);margin-bottom:14px">' + _cl("Surish uchun ushlab torting, kattalashtirish uchun g'ildirak / ikki barmoq", "Drag to move, scroll wheel / pinch to zoom", "Перетащите для сдвига, колесо / два пальца для масштаба") + '</div>' +
-      '<div id="pcm-frame-wrap" style="position:relative;width:' + FRAME + 'px;height:' + FRAME + 'px;margin:0 auto 16px;border-radius:50%;overflow:hidden;background:#000;box-shadow:0 0 0 3px var(--accent),0 0 24px rgba(124,92,252,0.35);touch-action:none;cursor:grab">' +
+      '<div id="pcm-frame-wrap" style="position:relative;width:' + FRAME + 'px;height:' + FRAME + 'px;margin:0 auto 16px;border-radius:50%;overflow:hidden;background:#000;box-shadow:0 0 0 3px var(--accent),0 0 24px color-mix(in srgb, var(--accent) 35%, transparent);touch-action:none;cursor:grab">' +
         '<canvas id="pcm-canvas" width="' + FRAME + '" height="' + FRAME + '" style="display:block;width:' + FRAME + 'px;height:' + FRAME + 'px"></canvas>' +
       '</div>' +
       '<div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">' +
@@ -16960,7 +16988,7 @@ function openPhotoCropModal(srcDataUrl, onDone) {
       '</div>' +
       '<div style="display:flex;gap:10px">' +
         '<button id="pcm-cancel" style="flex:1;padding:9px;border-radius:var(--radius-md);border:1px solid var(--border);background:transparent;color:var(--text-muted);font-size:var(--fs-sm);cursor:pointer">' + t('btn_cancel') + '</button>' +
-        '<button id="pcm-save" style="flex:2;padding:9px;border-radius:var(--radius-md);border:none;background:var(--accent);color:#fff;font-size:var(--fs-sm);font-weight:600;cursor:pointer">Saqlash</button>' +
+        '<button id="pcm-save" style="flex:2;padding:9px;border-radius:var(--radius-md);border:none;background:var(--accent);color:#fff;font-size:var(--fs-sm);font-weight:600;cursor:pointer">' + _cl('Saqlash', 'Save', 'Сохранить') + '</button>' +
       '</div>';
 
     overlay.appendChild(box);
@@ -17104,7 +17132,7 @@ function _buildProfileGoalBox(examType) {
     etaHtml = '<div style="font-size:var(--fs-2xs);color:var(--text-dim);margin-top:4px">' + esc(t('exam_forecast_low_data')) + '</div>';
   }
 
-  return '<div style="background:linear-gradient(135deg,rgba(124,92,252,0.14),rgba(180,142,255,0.05));border:1px solid rgba(124,92,252,0.3);border-radius:var(--radius-md);padding:10px 16px;text-align:center;min-width:150px;flex:1">' +
+  return '<div style="background:linear-gradient(135deg,color-mix(in srgb, var(--accent) 14%, transparent),rgba(180,142,255,0.05));border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);border-radius:var(--radius-md);padding:10px 16px;text-align:center;min-width:150px;flex:1">' +
       '<div style="font-size:var(--fs-3xs);color:#B48EFF;letter-spacing:0.05em;text-transform:uppercase">' + label + ' · ' + _cl("O'rtacha", "Average", "Среднее") + '</div>' +
       '<div style="font-family:Syne,sans-serif;font-size:var(--fs-3xl);font-weight:700;color:#B48EFF;line-height:1.15;margin-top:2px">' + current + (goal !== null ? '<span style="font-size:var(--fs-xs);color:var(--text-dim);font-weight:500"> / ' + goal + '</span>' : '') + '</div>' +
       etaHtml +
@@ -17127,11 +17155,11 @@ function _buildCefrProfileGoalBox() {
     var nowDate = new Date(); nowDate.setHours(0,0,0,0);
     var diffDays = Math.round((examDate - nowDate) / 86400000);
     etaHtml = diffDays >= 0
-      ? '<div style="font-size:var(--fs-2xs);color:var(--gold);margin-top:4px">🔮 Imtihongacha <b>' + diffDays + ' kun</b></div>'
+      ? '<div style="font-size:var(--fs-2xs);color:var(--gold);margin-top:4px">🔮 ' + _cl('Imtihongacha', 'Until the exam:', 'До экзамена:') + ' <b>' + diffDays + ' ' + _cl('kun', 'd', 'дн.') + '</b></div>'
       : '';
   }
 
-  return '<div style="background:linear-gradient(135deg,rgba(124,92,252,0.14),rgba(180,142,255,0.05));border:1px solid rgba(124,92,252,0.3);border-radius:var(--radius-md);padding:10px 16px;text-align:center;min-width:150px;flex:1">' +
+  return '<div style="background:linear-gradient(135deg,color-mix(in srgb, var(--accent) 14%, transparent),rgba(180,142,255,0.05));border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);border-radius:var(--radius-md);padding:10px 16px;text-align:center;min-width:150px;flex:1">' +
       '<div style="font-size:var(--fs-3xs);color:#B48EFF;letter-spacing:0.05em;text-transform:uppercase">CEFR · Overall</div>' +
       '<div style="font-family:Syne,sans-serif;font-size:var(--fs-3xl);font-weight:700;color:#B48EFF;line-height:1.15;margin-top:2px">' + overall.level + (goal ? '<span style="font-size:var(--fs-xs);color:var(--text-dim);font-weight:500"> / ' + goal + '</span>' : '') + '</div>' +
       etaHtml +
@@ -17444,7 +17472,7 @@ function openCountryPickerModal(currentCode, onSelect) {
     }
     listEl.innerHTML = items.map(function(c){
       var sel = c.c === currentCode;
-      return '<button type="button" class="cp-item" data-code="'+c.c+'" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;border-radius:var(--radius-sm);border:1px solid '+(sel?'var(--accent)':'transparent')+';background:'+(sel?'rgba(124,92,252,0.12)':'transparent')+';color:var(--text);font-size:var(--fs-base);cursor:pointer;font-family:\'DM Sans\',sans-serif">'+countryFlagImg(c.c,18)+'<span>'+esc(c.n)+'</span></button>';
+      return '<button type="button" class="cp-item" data-code="'+c.c+'" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;border-radius:var(--radius-sm);border:1px solid '+(sel?'var(--accent)':'transparent')+';background:'+(sel?'color-mix(in srgb, var(--accent) 12%, transparent)':'transparent')+';color:var(--text);font-size:var(--fs-base);cursor:pointer;font-family:\'DM Sans\',sans-serif">'+countryFlagImg(c.c,18)+'<span>'+esc(c.n)+'</span></button>';
     }).join('');
     listEl.querySelectorAll('.cp-item').forEach(function(btn){
       btn.onclick = function(){
@@ -17782,7 +17810,7 @@ function renderReytingCard(p, metric) {
       '<div class="'+_cosFrame(p)+'" style="width:40px;height:40px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden">'+avatarHtml+'</div>'+
       '<div style="flex:1;min-width:0">'+
         '<div style="display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+
-          '<span>'+_cosName(esc(p.name||'?'), p)+'</span>'+(p.isMe?'<span style="font-size:var(--fs-3xs);font-weight:700;color:var(--accent);background:rgba(124,92,252,0.15);border-radius:var(--radius-full);padding:1px 7px">'+t('reyting_you_badge')+'</span>':'')+
+          '<span>'+_cosName(esc(p.name||'?'), p)+'</span>'+(p.isMe?'<span style="font-size:var(--fs-3xs);font-weight:700;color:var(--accent);background:color-mix(in srgb, var(--accent) 15%, transparent);border-radius:var(--radius-full);padding:1px 7px">'+t('reyting_you_badge')+'</span>':'')+
         '</div>'+
         '<div style="font-size:var(--fs-2xs);color:var(--text-muted);margin-top:2px">'+flag+' '+(p.country?esc(countryName(p.country)):t('pe_country_none'))+'</div>'+
       '</div>'+
@@ -18247,6 +18275,8 @@ function getSpinPrizes() {
   ];
 }
 var SPIN_PRIZES = getSpinPrizes();
+// Til almashganda faqat yozuvlar yangilanadi (obyektlar o'sha-o'sha — aylanayotgan spin buzilmaydi)
+luOnLang(function () { getSpinPrizes().forEach(function (p, i) { if (SPIN_PRIZES[i]) SPIN_PRIZES[i].label = p.label; }); });
 
 // Sovrin noyobligi (karta chegarasi va natija oynasi uchun)
 function spinRarity(p) {
@@ -18301,7 +18331,7 @@ function getNextSpinCountdown() {
   var diff = tomorrow - now;
   var h = Math.floor(diff / 3600000);
   var m = Math.floor((diff % 3600000) / 60000);
-  return h + ' soat ' + m + ' daqiqa';
+  return h + _cl(' soat ', ' h ', ' ч ') + m + _cl(' daqiqa', ' min', ' мин');
 }
 // 🔥 Kunlik spin seriyasi: har 7-kun "Oltin spin" (omadsizlik yo'q)
 function spinStreakInfo() {
@@ -18889,7 +18919,7 @@ function renderTarixChart() {
 
   var segW = (W - pad*2) / Math.max(1, vals.length-1);
   ctx.beginPath();
-  ctx.strokeStyle='#7C5CFC'; ctx.lineWidth=2;
+  ctx.strokeStyle=(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#7C5CFC'); ctx.lineWidth=2;
   vals.forEach(function(v,i){
     var x = vals.length>1 ? pad+i*segW : W/2;
     var y = zeroY - (v/maxAbs)*(zeroY-pad);
@@ -21015,7 +21045,7 @@ function renderGoalsDayDetailContent(dateStr) {
     var coins = checked ? ('+' + g.coins + ' 🪙') : '';
 
     html +=
-      '<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;background:rgba(124,92,252,0.08);border:1px solid rgba(124,92,252,0.25);border-radius:var(--radius-sm)">' +
+      '<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;background:color-mix(in srgb, var(--accent) 8%, transparent);border:1px solid color-mix(in srgb, var(--accent) 25%, transparent);border-radius:var(--radius-sm)">' +
         '<button onclick="gcalToggleGoal(' + g.id + ',\'' + dateStr + '\')" title="' + esc(t('goal_check_done_today')) + '" ' +
           'style="background:none;border:none;padding:0;margin:0;cursor:pointer;font-size:var(--fs-md);flex-shrink:0;line-height:1">' + icon + '</button>' +
         '<span style="flex:1;font-size:var(--fs-sm);color:var(--text)">' + esc(g.emoji||'🎯') + ' ' + esc(g.name) + '</span>' +
@@ -21702,7 +21732,7 @@ function renderStats() {
       // Container 80px, label 18px => bar area = 62px
       var BAR_AREA = 62;
       var barPx = val === 0 ? 2 : Math.max(4, Math.round(pct / 100 * BAR_AREA));
-      var barColor = isToday ? 'var(--accent)' : 'rgba(124,92,252,0.75)';
+      var barColor = isToday ? 'var(--accent)' : 'color-mix(in srgb, var(--accent) 75%, transparent)';
       var numColor = (val === 0 || !isSingleDayBucket) ? 'transparent' : 'var(--text-muted)';
       var bar = document.createElement('div');
       bar.style.cssText = 'flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:80px;';
@@ -21793,7 +21823,7 @@ function renderStats() {
 
     // Line
     ctx.beginPath();
-    ctx.strokeStyle='#7C5CFC'; ctx.lineWidth=2;
+    ctx.strokeStyle=(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#7C5CFC'); ctx.lineWidth=2;
     coinVals.forEach(function(v,i){
       var x=pad+i*segW, y=pad+(1-v/maxC)*(80-pad*2);
       if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
@@ -21953,7 +21983,7 @@ function renderStats() {
         var bar = document.createElement('div');
         bar.title = h + ':00 — ' + cnt + ' ' + t('stat_unit_tasks');
         bar.style.cssText = 'flex:1;max-width:14px;height:' + barH + 'px;border-radius:var(--radius-2xs) 3px 0 0;' +
-          'background:' + (isBest ? 'var(--accent)' : 'rgba(124,92,252,0.35)') + ';' +
+          'background:' + (isBest ? 'var(--accent)' : 'color-mix(in srgb, var(--accent) 35%, transparent)') + ';' +
           'min-height:3px;transition:height 0.4s ease;cursor:default;';
         barsEl.appendChild(bar);
       });
@@ -22557,7 +22587,7 @@ function renderHourStatsList() {
   rows.forEach(function(r, idx) {
     var pct = maxCount > 0 ? Math.round(r.count / maxCount * 100) : 0;
     var isTop = idx === 0 && r.count > 0;
-    var barColor = isTop ? 'var(--accent)' : 'rgba(124,92,252,0.45)';
+    var barColor = isTop ? 'var(--accent)' : 'color-mix(in srgb, var(--accent) 45%, transparent)';
     var countColor = r.count > 0 ? 'var(--text)' : 'var(--text-dim)';
     var labelColor = isTop ? 'var(--accent)' : 'var(--text-muted)';
     html +=
@@ -23119,13 +23149,13 @@ function showConfirmModal(message, onConfirm, opts) {
   var ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:650;display:flex;align-items:center;justify-content:center;padding:20px';
   var box = document.createElement('div');
-  box.style.cssText = "background:#1C1C25;border:2px solid rgba(124,92,252,0.4);border-radius:var(--radius-xl);padding:26px 22px;width:100%;max-width:320px;text-align:center;font-family:'DM Sans',sans-serif";
+  box.style.cssText = "background:#1C1C25;border:2px solid color-mix(in srgb, var(--accent) 40%, transparent);border-radius:var(--radius-xl);padding:26px 22px;width:100%;max-width:320px;text-align:center;font-family:'DM Sans',sans-serif";
   box.innerHTML =
     (opts.icon ? '<div style="font-size:34px;margin-bottom:10px">' + opts.icon + '</div>' : '') +
     '<div style="color:var(--text);font-size:var(--fs-sm);line-height:1.6;margin-bottom:20px">' + message + '</div>' +
     '<div style="display:flex;gap:10px">' +
       '<button id="scm-cancel" style="flex:1;padding:11px;border-radius:var(--radius-md);border:1px solid var(--border);background:transparent;color:var(--text-muted);font-weight:600;cursor:pointer;font-size:13px">' + t('btn_cancel') + '</button>' +
-      '<button id="scm-confirm" style="flex:1;padding:11px;border-radius:var(--radius-md);border:none;background:linear-gradient(135deg,#7C5CFC,#5B3FD4);color:#fff;font-weight:700;cursor:pointer;font-size:13px">' + (opts.confirmLabel || t('btn_confirm')) + '</button>' +
+      '<button id="scm-confirm" style="flex:1;padding:11px;border-radius:var(--radius-md);border:none;background:linear-gradient(135deg,var(--accent),color-mix(in srgb, var(--accent) 72%, #000));color:#fff;font-weight:700;cursor:pointer;font-size:13px">' + (opts.confirmLabel || t('btn_confirm')) + '</button>' +
     '</div>';
   ov.appendChild(box);
   document.body.appendChild(ov);
@@ -23159,14 +23189,14 @@ function showPromptModal(message, defaultValue, onConfirm, opts) {
   var ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:650;display:flex;align-items:center;justify-content:center;padding:20px';
   var box = document.createElement('div');
-  box.style.cssText = "background:#1C1C25;border:2px solid rgba(124,92,252,0.4);border-radius:var(--radius-xl);padding:26px 22px;width:100%;max-width:320px;text-align:center;font-family:'DM Sans',sans-serif";
+  box.style.cssText = "background:#1C1C25;border:2px solid color-mix(in srgb, var(--accent) 40%, transparent);border-radius:var(--radius-xl);padding:26px 22px;width:100%;max-width:320px;text-align:center;font-family:'DM Sans',sans-serif";
   box.innerHTML =
     (opts.icon ? '<div style="font-size:34px;margin-bottom:10px">' + opts.icon + '</div>' : '') +
     '<div style="color:var(--text);font-size:var(--fs-sm);line-height:1.6;margin-bottom:14px">' + message + '</div>' +
     '<input id="spm-input" type="' + (opts.inputType || 'number') + '" value="' + (defaultValue !== undefined && defaultValue !== null ? defaultValue : '') + '" style="width:100%;box-sizing:border-box;padding:11px;border-radius:var(--radius-md);border:1px solid var(--border);background:var(--surface2,#22222e);color:var(--text);font-size:var(--fs-base);text-align:center;margin-bottom:18px;font-family:inherit" />' +
     '<div style="display:flex;gap:10px">' +
       '<button id="spm-cancel" style="flex:1;padding:11px;border-radius:var(--radius-md);border:1px solid var(--border);background:transparent;color:var(--text-muted);font-weight:600;cursor:pointer;font-size:13px">' + t('btn_cancel') + '</button>' +
-      '<button id="spm-confirm" style="flex:1;padding:11px;border-radius:var(--radius-md);border:none;background:linear-gradient(135deg,#7C5CFC,#5B3FD4);color:#fff;font-weight:700;cursor:pointer;font-size:13px">' + (opts.confirmLabel || t('btn_confirm')) + '</button>' +
+      '<button id="spm-confirm" style="flex:1;padding:11px;border-radius:var(--radius-md);border:none;background:linear-gradient(135deg,var(--accent),color-mix(in srgb, var(--accent) 72%, #000));color:#fff;font-weight:700;cursor:pointer;font-size:13px">' + (opts.confirmLabel || t('btn_confirm')) + '</button>' +
     '</div>';
   ov.appendChild(box);
   document.body.appendChild(ov);
@@ -23549,7 +23579,7 @@ function buildDesktopShell() {
   brand.innerHTML = '<img src="icons/icon-192.png" alt="" class="ds-brand-ic"><span>LevelUpDay</span>';
   // Logotip — bosh sahifaga (Vazifalar) olib boradi
   brand.setAttribute('role', 'button'); brand.tabIndex = 0;
-  brand.title = _cl('Bosh sahifa', 'Home', 'Главная');
+  brand.title = _cl('Bosh sahifa', 'Home', 'Главная'); brand.setAttribute('data-l3-title', 'Bosh sahifa|Home|Главная');
   var goHome = function () { try { showTab('tasks'); } catch (e) {} try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); } };
   brand.onclick = goHome;
   brand.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); } };
@@ -23563,6 +23593,7 @@ function buildDesktopShell() {
 
   var shortcutsTitle = document.createElement('div');
   shortcutsTitle.id = 'ds-aside-title';
+  shortcutsTitle.setAttribute('data-l3', 'Tezkor kirish|Quick access|Быстрый доступ');
   shortcutsTitle.textContent = _cl("Tezkor kirish", "Quick access", "Быстрый доступ");
   aside.appendChild(shortcutsTitle);
 
@@ -23581,7 +23612,7 @@ function buildDesktopShell() {
   sidebarResizer.id = 'ds-sidebar-resizer';
   sidebarResizer.setAttribute('role', 'separator');
   sidebarResizer.setAttribute('aria-orientation', 'vertical');
-  sidebarResizer.setAttribute('aria-label', 'Chap panelni kengaytirish/torraytirish');
+  sidebarResizer.setAttribute('aria-label', _cl('Chap panelni kengaytirish/toraytirish', 'Resize the left panel', 'Изменить ширину левой панели'));
   var asideResizer = document.createElement('div');
   asideResizer.id = 'ds-aside-resizer';
   asideResizer.setAttribute('role', 'separator');
@@ -23600,8 +23631,10 @@ function buildDesktopShell() {
 
   document.body.classList.add('layout-shell-ready');
   initDsSidebarResize();
+  try { if (window.LULayout2) LULayout2.mount(); } catch (e) {}
 }
 function teardownDesktopShell() {
+  try { if (window.LULayout2) LULayout2.unmount(); } catch (e) {} // 2-dizayn ko'chirgan elementlar avval o'z joyiga qaytadi
   for (var i = _dsMoved.length - 1; i >= 0; i--) {
     var item = _dsMoved[i];
     if (item.marker && item.marker.parentNode) {
@@ -23920,7 +23953,7 @@ function renderCalMonthYearModal() {
   for (var i = 0; i < months.length; i++) {
     var isCurrent = (i === _calMonth && _calMYYear === _calYear);
     html += '<button type="button" onclick="calMYSelectMonth(' + i + ')" style="padding:10px 4px;border-radius:var(--radius-sm);border:1px solid ' +
-      (isCurrent ? 'var(--accent)' : 'var(--border)') + ';background:' + (isCurrent ? 'rgba(124,92,252,0.15)' : 'var(--surface2)') +
+      (isCurrent ? 'var(--accent)' : 'var(--border)') + ';background:' + (isCurrent ? 'color-mix(in srgb, var(--accent) 15%, transparent)' : 'var(--surface2)') +
       ';color:var(--text);font-size:var(--fs-xs);cursor:pointer;font-family:\'DM Sans\',sans-serif">' + esc(months[i]) + '</button>';
   }
   wrap.innerHTML = html;
@@ -25218,7 +25251,7 @@ function selCtDiff(d) {
   document.querySelectorAll('.ct-diff-btn').forEach(function(b) {
     var sel = parseInt(b.dataset.d) === d;
     b.style.borderColor = sel ? 'var(--accent)' : 'var(--border)';
-    b.style.background = sel ? 'rgba(124,92,252,0.1)' : 'transparent';
+    b.style.background = sel ? 'color-mix(in srgb, var(--accent) 10%, transparent)' : 'transparent';
     b.style.color = sel ? 'var(--text)' : 'var(--text-muted)';
   });
 }
@@ -26486,8 +26519,8 @@ function selectIeltsSection(sec) {
       btnsEl.innerHTML = cfg.items.map(function(item) {
         var isAll = item.key === 'all';
         return '<button id="ielts-sub-' + item.key + '" onclick="selectIeltsSubSection(\'' + item.key + '\')" style="' +
-          'padding:7px 12px;border-radius:var(--radius-full);border:1px solid ' + (isAll ? 'rgba(124,92,252,0.35)' : 'var(--border)') + ';' +
-          'background:' + (isAll ? 'rgba(124,92,252,0.06)' : 'var(--surface2)') + ';' +
+          'padding:7px 12px;border-radius:var(--radius-full);border:1px solid ' + (isAll ? 'color-mix(in srgb, var(--accent) 35%, transparent)' : 'var(--border)') + ';' +
+          'background:' + (isAll ? 'color-mix(in srgb, var(--accent) 6%, transparent)' : 'var(--surface2)') + ';' +
           'color:' + (isAll ? '#B48EFF' : 'var(--text-muted)') + ';' +
           'font-size:var(--fs-xs);font-weight:600;cursor:pointer;transition:all 0.15s;font-family:DM Sans,sans-serif">' +
           item.label + '</button>';
@@ -26517,8 +26550,8 @@ function selectIeltsSubSection(subKey) {
       btn.style.borderColor = 'transparent';
       btn.style.color = '#fff';
     } else {
-      btn.style.background = isAll ? 'rgba(124,92,252,0.06)' : 'var(--surface2)';
-      btn.style.borderColor = isAll ? 'rgba(124,92,252,0.35)' : 'var(--border)';
+      btn.style.background = isAll ? 'color-mix(in srgb, var(--accent) 6%, transparent)' : 'var(--surface2)';
+      btn.style.borderColor = isAll ? 'color-mix(in srgb, var(--accent) 35%, transparent)' : 'var(--border)';
       btn.style.color = isAll ? '#B48EFF' : 'var(--text-muted)';
     }
   });
@@ -27262,7 +27295,7 @@ function renderIeltsTab() {
           ' ' + _cl("to'g'ri", "correct", "верно") + '</div>')
       : '';
     var subBadge = sub
-      ? '<span style="font-size:var(--fs-3xs);padding:2px 7px;border-radius:var(--radius-full);background:rgba(124,92,252,0.12);color:#B48EFF;border:1px solid rgba(124,92,252,0.2);margin-left:4px">' + sub + '</span>'
+      ? '<span style="font-size:var(--fs-3xs);padding:2px 7px;border-radius:var(--radius-full);background:color-mix(in srgb, var(--accent) 12%, transparent);color:#B48EFF;border:1px solid color-mix(in srgb, var(--accent) 20%, transparent);margin-left:4px">' + sub + '</span>'
       : '';
     return '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-md);padding:11px 13px;display:flex;align-items:center;justify-content:space-between">' +
       '<div style="display:flex;align-items:center;gap:9px;min-width:0">' +
@@ -27343,7 +27376,7 @@ function renderIeltsFilterModal() {
         var sel = (item.key === _ieltsFilterSub);
         return '<button onclick="selectIeltsFilterSub(\'' + item.key + '\')" style="' +
           'padding:7px 12px;border-radius:var(--radius-full);border:1px solid ' + (sel ? 'var(--accent)' : 'var(--border)') + ';' +
-          'background:' + (sel ? 'rgba(124,92,252,0.15)' : 'var(--surface2)') + ';' +
+          'background:' + (sel ? 'color-mix(in srgb, var(--accent) 15%, transparent)' : 'var(--surface2)') + ';' +
           'color:' + (sel ? 'var(--accent)' : 'var(--text-muted)') + ';' +
           'font-size:var(--fs-xs);font-weight:600;cursor:pointer;transition:all 0.15s;font-family:DM Sans,sans-serif">' +
           item.label + '</button>';
@@ -27769,7 +27802,7 @@ function _cefrPopulateWindowSelect() {
   if (!sel) return;
   var opts = [3, 5, 10, 'all'];
   sel.innerHTML = opts.map(function(v) {
-    var label = (v === 'all') ? 'Barchasi' : ('Oxirgi ' + v + ' ta');
+    var label = (v === 'all') ? _cl('Barchasi', 'All', 'Все') : _cl('Oxirgi ' + v + ' ta', 'Last ' + v, 'Последние ' + v);
     return '<option value="' + v + '">' + label + '</option>';
   }).join('');
   sel.value = String(_cefrDetailWindowSize);
@@ -27830,14 +27863,14 @@ function renderCefrDetailContent(sec) {
   var html = '';
   html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding:16px 18px;background:rgba(' + rgb + ',0.1);border:1px solid rgba(' + rgb + ',0.3);border-radius:var(--radius-md)">' +
     '<div style="display:flex;align-items:center;gap:7px">' +
-      '<span style="font-size:var(--fs-sm);color:' + color + ';font-weight:600">Joriy daraja (' + label + ')</span>' +
+      '<span style="font-size:var(--fs-sm);color:' + color + ';font-weight:600">' + _cl('Joriy daraja', 'Current level', 'Текущий уровень') + ' (' + label + ')</span>' +
     '</div>' +
     '<div style="font-family:Syne,sans-serif;font-size:var(--fs-3xl);font-weight:700;color:' + color + '">' + (current.level || '—') + '</div>' +
   '</div>';
 
   html += '<div style="font-size:var(--fs-sm);margin-bottom:18px;padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm)">' + trendHtml + '</div>';
 
-  var lastNLabel = (windowSize === 'all') ? 'Barchasi' : ('Oxirgi ' + windowed.length + ' ta');
+  var lastNLabel = (windowSize === 'all') ? _cl('Barchasi', 'All', 'Все') : _cl('Oxirgi ' + windowed.length + ' ta', 'Last ' + windowed.length, 'Последние ' + windowed.length);
   html += '<div style="font-size:var(--fs-base);font-weight:700;color:var(--text);margin-bottom:11px">' + _cl("Urinishlar tarixi", "Attempt history", "История попыток") + ' (' + lastNLabel + ')</div>';
 
   var displayList = hist.slice().reverse(); // eng yangi tepada, BARCHA urinishlar (windowdan tashqarisi ham ko'rinadi, lekin xira)
@@ -28899,7 +28932,7 @@ function wsLangRowHtml() {
   return '<div id="ws-lang-row" style="display:flex;justify-content:center;gap:6px;margin-bottom:12px">' +
     langs.map(function (l) {
       var isSel = cur === l.code;
-      return '<button type="button" class="ws-lang-btn" data-lang="' + l.code + '" title="' + l.label + '" style="padding:5px 10px;border-radius:var(--radius-full);border:1px solid ' + (isSel ? 'var(--accent)' : 'var(--border)') + ';background:' + (isSel ? 'rgba(124,92,252,0.15)' : 'var(--surface2)') + ';color:var(--text);font-size:var(--fs-xs);font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif;line-height:1">' + l.flag + ' ' + l.code.toUpperCase() + '</button>';
+      return '<button type="button" class="ws-lang-btn" data-lang="' + l.code + '" title="' + l.label + '" style="padding:5px 10px;border-radius:var(--radius-full);border:1px solid ' + (isSel ? 'var(--accent)' : 'var(--border)') + ';background:' + (isSel ? 'color-mix(in srgb, var(--accent) 15%, transparent)' : 'var(--surface2)') + ';color:var(--text);font-size:var(--fs-xs);font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif;line-height:1">' + l.flag + ' ' + l.code.toUpperCase() + '</button>';
     }).join('') +
   '</div>';
 }
@@ -29050,6 +29083,8 @@ function wsRenderStep() {
       html +=
         '<div style="' + titleStyle + '">' + (isReg ? t('ws_reg_title') : (wsState.miniMode ? t('ws_account_link_title') : t('ws_step_auth_title'))) + '</div>' +
         '<div style="' + descStyle + '">' + (isReg ? t('ws_reg_desc') : t('ws_login_desc_simple')) + '</div>' +
+        '<div class="ws-auth-seg" role="tablist">' + [['login', _cl('Kirish', 'Log in', 'Вход')], ['register', _cl("Ro'yxatdan o'tish", 'Register', 'Регистрация')]].map(function (m) {
+          return '<button type="button" role="tab" data-ws-auth="' + m[0] + '" aria-selected="' + (wsState.authMode === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>' +
         '<button type="button" class="onboarding-btn onboarding-btn-ghost" id="ws-google-btn" style="width:100%;margin-top:12px">' + t(isReg ? 'ws_reg_google_btn' : 'ws_login_google_btn') + '</button>' +
         wsTelegramBtnHtml('margin:8px 0 0') +
         '<div style="display:flex;align-items:center;gap:10px;margin:12px 0 0"><div style="flex:1;height:1px;background:var(--border)"></div><span style="font-size:var(--fs-2xs);color:var(--text-dim)">' + t('ws_login_or') + '</span><div style="flex:1;height:1px;background:var(--border)"></div></div>' +
@@ -29057,11 +29092,6 @@ function wsRenderStep() {
         '<input id="' + (isReg ? 'ws-reg-email-input' : 'ws-login-email-input') + '" type="email" placeholder="' + t(isReg ? 'ws_reg_email_ph' : 'ws_login_email_ph') + '" value="' + esc((isReg ? wsState.regEmail : wsState.loginEmail) || '') + '" style="' + fieldStyle + '" />' +
         '<input id="' + (isReg ? 'ws-reg-pass-input' : 'ws-login-pass-input') + '" type="password" placeholder="' + t(isReg ? 'ws_reg_pass_ph' : 'ws_login_pass_ph') + '" value="' + esc((isReg ? wsState.regPass : wsState.loginPass) || '') + '" style="' + fieldStyle + '" />' +
         (isReg ? '' : '<div id="ws-forgot-link" style="text-align:right;font-size:12px;opacity:.75;cursor:pointer;margin-top:-4px;text-decoration:underline">' + _cl('Parolni unutdingizmi?', 'Forgot password?', 'Забыли пароль?') + '</div>') +
-        '<div style="text-align:center;margin-top:10px">' +
-          '<button type="button" id="ws-toggle-authmode-btn" style="background:none;border:none;color:var(--accent);font-size:var(--fs-xs);font-weight:700;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">' +
-            t(isReg ? 'ws_toggle_to_login' : 'ws_toggle_to_register') +
-          '</button>' +
-        '</div>' +
         '<div class="onboarding-tt-actions" style="margin-top:12px">' +
           '<button class="onboarding-btn onboarding-btn-ghost" id="ws-back-btn" style="flex:1">' + t(wsState.miniMode ? 'btn_cancel' : 'guide_back_btn') + '</button>' +
           '<button class="onboarding-btn onboarding-btn-primary" id="' + (isReg ? 'ws-reg-submit-btn' : 'ws-login-submit-btn') + '" style="flex:1">' + t(isReg ? 'ws_reg_submit_btn' : 'ws_login_submit_btn') + '</button>' +
@@ -29121,11 +29151,17 @@ function wsAttachHandlers() {
   });
 
   // ── Hisob/kirish qadami: Kirish ↔ Ro'yxatdan o'tish shakli bir xil ekranda almashadi ──
-  var toggleAuthModeBtn = document.getElementById('ws-toggle-authmode-btn');
-  if (toggleAuthModeBtn) toggleAuthModeBtn.onclick = function () {
-    wsState.authMode = wsState.authMode === 'register' ? 'login' : 'register';
-    wsRenderStep();
-  };
+  document.querySelectorAll('[data-ws-auth]').forEach(function (b) {
+    b.onclick = function () {
+      var to = b.getAttribute('data-ws-auth');
+      if (to === wsState.authMode) return;
+      // Yozilgan email va parol ikkinchi shaklga ham o'tadi
+      if (to === 'register') { wsState.regEmail = wsState.loginEmail || wsState.regEmail; wsState.regPass = wsState.loginPass || wsState.regPass; }
+      else { wsState.loginEmail = wsState.regEmail || wsState.loginEmail; wsState.loginPass = wsState.regPass || wsState.loginPass; }
+      wsState.authMode = to;
+      wsRenderStep();
+    };
+  });
 
   // Ro'yxatdan o'tish formasi — Supabase Auth orqali haqiqiy akkaunt yaratadi
   var regNameInput = document.getElementById('ws-reg-name-input');
@@ -33227,7 +33263,7 @@ var friendsSendRequest = async function(userId, reason) {
       'too many pending requests': _cl("Javobsiz so'rovlar juda ko'p (30). Avval ba'zilarini bekor qiling", "Too many pending requests (30). Cancel some first", "Слишком много заявок без ответа (30)"),
       'already friends': _cl("Siz allaqachon do'stsiz", "You're already friends", "Вы уже друзья")
     };
-    toast((known[err] ? 'ℹ️ ' + known[err] : '❌ ' + (err || 'Xatolik')));
+    toast((known[err] ? 'ℹ️ ' + known[err] : '❌ ' + (err || _cl('Xatolik', 'Error', 'Ошибка'))));
     return;
   }
   await friendsSyncFromCloud();
@@ -33257,7 +33293,7 @@ var friendsAcceptIncoming = async function(userId) {
   var name = entry.name;
   closeFriendProfileModal();
   var res = await supabase.rpc('friend_respond', { p_request_id: entry._requestId, p_accept: true });
-  if (res.error || !(res.data && res.data.ok)) { toast('❌ ' + (res.error ? res.error.message : 'Xatolik')); return; }
+  if (res.error || !(res.data && res.data.ok)) { toast('❌ ' + (res.error ? res.error.message : _cl('Xatolik', 'Error', 'Ошибка'))); return; }
   await friendsSyncFromCloud();
   try { confetti(); } catch (e) {}
   toast('🎉 ' + t('friends_new_friend_toast').replace('{name}', name));
@@ -33353,7 +33389,7 @@ var friendsInviteToParty = async function(friendId) {
   var res = await supabase.rpc('send_party_invite', { p_target_id: friendId });
   if (res.error || !(res.data && res.data.ok)) {
     var err = res.error ? res.error.message : (res.data && res.data.error);
-    if (err !== 'already_invited') toast('❌ ' + (err || 'Xatolik'));
+    if (err !== 'already_invited') toast('❌ ' + (err || _cl('Xatolik', 'Error', 'Ошибка')));
     return;
   }
   toast(t('friends_invited_toast').replace('{name}', f.name));
@@ -33412,7 +33448,7 @@ var worldPartyJoin = async function(id) {
   var res = await supabase.rpc('join_world_party', { p_party_id: id });
   if (res.error || !(res.data && res.data.ok)) {
     var err = res.error ? res.error.message : (res.data && res.data.error);
-    toast('❌ ' + (err === 'full' ? t('wp_full') : (err || 'Xatolik')));
+    toast('❌ ' + (err === 'full' ? t('wp_full') : (err || _cl('Xatolik', 'Error', 'Ошибка'))));
     return;
   }
   await worldPartySyncFromCloud();
@@ -33484,7 +33520,7 @@ var friendsCancelChallenge = async function(id, isPending) {
   showConfirmModal(esc(t('friends_surrender_confirm')), function () {
     (async function () {
       var res = await supabase.rpc('duel_surrender', { p_duel_id: id });
-      if (res.error || !(res.data && res.data.ok)) { toast('❌ ' + (res.error ? res.error.message : 'Xatolik')); return; }
+      if (res.error || !(res.data && res.data.ok)) { toast('❌ ' + (res.error ? res.error.message : _cl('Xatolik', 'Error', 'Ошибка'))); return; }
       toast('🏳️ ' + t('friends_surrendered_toast').replace('{name}', c.opponentName));
       await duelsSyncFromCloud();
       renderFriendsChallenges();
@@ -33980,7 +34016,7 @@ async function frNudge(id, kind) {
   var r = await supabase.rpc('friend_nudge', { p_to: id, p_kind: kind });
   if (r.error || !(r.data && r.data.ok)) {
     var er = r.error ? r.error.message : (r.data && r.data.error);
-    toast(er === 'too_soon' ? '⏳ ' + _cl("Bugun allaqachon yuborilgan", "Already sent today", "Уже отправлено сегодня") : '❌ ' + (er || 'Xatolik'));
+    toast(er === 'too_soon' ? '⏳ ' + _cl("Bugun allaqachon yuborilgan", "Already sent today", "Уже отправлено сегодня") : '❌ ' + (er || _cl('Xatolik', 'Error', 'Ошибка')));
     return;
   }
   if (!S.friends.sentToday) S.friends.sentToday = {};
@@ -34573,7 +34609,7 @@ function friendsKickMember(memberId) {
   showConfirmModal(esc(t('friends_kick_confirm')), function () {
     (async function () {
       var res = await supabase.rpc('kick_party_member', { p_target: memberId });
-      if (res.error || !(res.data && res.data.ok)) { toast('❌ ' + (res.error ? res.error.message : 'Xatolik')); return; }
+      if (res.error || !(res.data && res.data.ok)) { toast('❌ ' + (res.error ? res.error.message : _cl('Xatolik', 'Error', 'Ошибка'))); return; }
       await partySyncFromCloud();
       renderFriendsParty();
       toast(t('friends_kicked_toast'));
@@ -34907,7 +34943,7 @@ function worldPartyCancel(id) {
   var doCancel = function () {
     (async function () {
       var res = await supabase.rpc('cancel_world_party', { p_party_id: id });
-      if (res.error || !(res.data && res.data.ok)) { toast('❌ ' + (res.error ? res.error.message : 'Xatolik')); return; }
+      if (res.error || !(res.data && res.data.ok)) { toast('❌ ' + (res.error ? res.error.message : _cl('Xatolik', 'Error', 'Ошибка'))); return; }
       await worldPartySyncFromCloud();
       renderFriendsParty();
       toast(t('wp_cancelled_toast'));
@@ -35772,7 +35808,7 @@ function friendsBanUser(id) {
     closeFriendProfileModal();
     (async function () {
       var res = await sbRpcFallback('friend_block', { p_target_id: id }, 'block_user', { p_user_id: id });
-      if (res.error || !(res.data && res.data.ok)) { toast('❌ ' + (res.error ? res.error.message : 'Xatolik')); return; }
+      if (res.error || !(res.data && res.data.ok)) { toast('❌ ' + (res.error ? res.error.message : _cl('Xatolik', 'Error', 'Ошибка'))); return; }
       await friendsSyncFromCloud();
       toast(t('friends_banned_toast').replace('{name}', base.name));
     })();
@@ -35902,10 +35938,10 @@ window.openAdminPanel = async function () {
   var box = document.createElement('div');
   box.style.cssText = 'position:relative;background:#1C1C25;border:1px solid rgba(255,255,255,0.15);border-radius:var(--radius-xl);padding:18px;width:100%;max-width:640px;max-height:86vh;overflow-y:auto;font-family:\'DM Sans\',sans-serif';
   box.innerHTML =
-    '<h2 style="font-family:Syne,sans-serif;font-size:18px;font-weight:800;color:var(--text);margin-bottom:12px">📊 Admin statistikasi</h2>' +
-    '<div id="admin-stats-body" style="color:var(--text-muted);font-size:14px;line-height:1.5">Yuklanmoqda...</div>' +
+    '<h2 style="font-family:Syne,sans-serif;font-size:18px;font-weight:800;color:var(--text);margin-bottom:12px">📊 ' + _cl('Admin statistikasi', 'Admin stats', 'Статистика админа') + '</h2>' +
+    '<div id="admin-stats-body" style="color:var(--text-muted);font-size:14px;line-height:1.5">' + _cl('Yuklanmoqda...', 'Loading...', 'Загрузка...') + '</div>' +
     '<div id="admin-feedback-box"></div>' +
-    '<button id="admin-close-btn" style="margin-top:14px;width:100%;padding:10px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer">Yopish</button>';
+    '<button id="admin-close-btn" style="margin-top:14px;width:100%;padding:10px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer">' + _cl('Yopish', 'Close', 'Закрыть') + '</button>';
   overlay.appendChild(box);
   document.body.appendChild(overlay);
   document.getElementById('admin-close-btn').onclick = function () {
@@ -35940,7 +35976,7 @@ window.openAdminPanel = async function () {
       ' &nbsp; <b style="color:var(--text)">' + _cl("Profil to'ldirgan", "Profiles filled", "Заполнили профиль") + ':</b> ' + (d.total_profiles || 0) + '</div>' +
       '<h4 style="color:var(--text);margin:10px 0 4px">🔐 ' + _cl("Kirish usuli", "Sign-in method", "Способ входа") + '</h4>' +
       statRows(d.by_provider, 'provider', function (v) { return v === 'google' ? '🔵 Google' : v === 'telegram' ? '✈️ Telegram' : (v === 'email' ? '📧 ' + _cl("Email/parol", "Email/password", "Email/пароль") : esc(v)); }) +
-      '<h4 style="color:var(--text);margin:10px 0 4px">🌍 Davlat</h4>' +
+      '<h4 style="color:var(--text);margin:10px 0 4px">🌍 ' + _cl('Davlat', 'Country', 'Страна') + '</h4>' +
       statRows(d.by_country, 'country', function (v) {
         return (v && v !== '—' && typeof countryName === 'function') ? (countryFlagImg(v, 14) + ' ' + esc(countryName(v))) : '— (' + _cl("tanlanmagan", "not set", "не выбрано") + ')';
       }) +
@@ -36967,7 +37003,7 @@ var adminRenderFeedback = async function(filter) {
         '<div style="color:var(--text);font-size:14px;line-height:1.5;margin:6px 0;white-space:pre-wrap;word-break:break-word">' + esc(f.message) + '</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
           (f.status !== 'read' ? '<button onclick="adminFeedbackSet(' + f.id + ',\'read\')" style="padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:12px;cursor:pointer">👁 ' + _cl("O'qildi", "Mark read", "Прочитано") + '</button>' : '') +
-          (f.status !== 'done' ? '<button onclick="adminFeedbackSet(' + f.id + ',\'done\')" style="padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:12px;cursor:pointer">✅ Bajarildi</button>' : '') +
+          (f.status !== 'done' ? '<button onclick="adminFeedbackSet(' + f.id + ',\'done\')" style="padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:12px;cursor:pointer">✅ ' + _cl('Bajarildi', 'Done', 'Готово') + '</button>' : '') +
           '<span style="margin-left:auto;font-size:11px;color:var(--text-dim)">' + esc((f.lang || '').toUpperCase()) + '</span>' +
         '</div></div>';
     }).join('');
