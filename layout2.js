@@ -1,7 +1,7 @@
-// 🧭 ILOVA DIZAYNLARI: "Dashboard" (html[data-lay="2"], standart) va "Yashil" (html[data-lay="3"]).
+// 🧭 ILOVA DIZAYNLARI: "Dashboard" (html[data-lay="2"], standart) va "Aqua" (html[data-lay="3"]).
 // Klassik (1) olib tashlangan: saqlangan 1 yoki bo'sh tanlov Dashboard hisoblanadi. Foydalanuvchiga 1- va 2-dizayn deb ko'rinadi.
 // Dizayn 2: tepada navigatsiya paneli, bo'limlar keng kartalar va grid ko'rinishida; telefonda — suzuvchi pastki menyu.
-// Dizayn 3 ("Yashil ramka", html[data-lay="3"], layout3.css): o'z ranglari; chapda tor menyu va katta "+", o'ngda doimiy "Bugun" paneli; telefonda yashil tepa va o'rtada "+".
+// Dizayn 3 ("Aqua", html[data-lay="3"], layout3.css): o'z ranglari; chapda tor menyu va katta "+", o'ngda doimiy "Bugun" paneli; telefonda aqua tepa va o'rtada "+".
 // Ko'rinish layout2.css / layout3.css da; bu yerda faqat: tanlovni saqlash, desktop panellarni tepaga ko'chirish,
 // Sozlamalardagi almashtirgich va yangi akkaunt uchun "qaysi dizayn qulay?" oynasi.
 (function () {
@@ -21,6 +21,7 @@
     document.head.appendChild(st);
   }
   root.setAttribute('data-lay', String(norm(+ls())));
+  try { if (localStorage.getItem('l3Small') === '1') root.classList.add('l3-small'); } catch (e) {}
   font(); // birinchi chizishdan oldin (miltillamasin)
 
   // ---------- Desktop: panellarni tepaga ko'chirish (qaytarish uchun belgi qoldiriladi) ----------
@@ -50,13 +51,22 @@
       move($('header-friends-btn'), aside);
       move($('ds-shortcuts'), aside);
       var dn = document.createElement('button'); dn.id = 'l3-dn'; dn.type = 'button'; dn.onclick = function () { toggleTheme(); fill3(); };
-      add(dn, aside, aside.firstChild);
+      var top = document.createElement('div'), mn = document.createElement('button'); top.id = 'l3-bar'; mn.id = 'l3-min'; mn.type = 'button';
+      mn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg>';
+      mn.onclick = function () { small(!root.classList.contains('l3-small')); };
+      top.appendChild(mn); top.appendChild(dn); add(top, aside, aside.firstChild);
     } else {
       add(plus, document.body);
       var d = document.createElement('div'); d.id = 'l3-top'; add(d, head);
       d.appendChild(ring);
       if (stats) move(stats, d);
     }
+    fill3();
+  }
+  // O'ng panelni kichraytirish: tanlov shu qurilmada saqlanadi
+  function small(on) {
+    root.classList.toggle('l3-small', on);
+    try { localStorage.setItem('l3Small', on ? '1' : '0'); } catch (e) {}
     fill3();
   }
   // Halqa va tugma yozuvlari (qiymatlar ilovaning o'z ko'rsatkichlaridan olinadi)
@@ -69,6 +79,8 @@
     var a = $('l3-add'), t = L('Vazifa', 'Task', 'Задача');
     if (a.getAttribute('data-t') !== t) { a.setAttribute('data-t', t); a.setAttribute('aria-label', L('Yangi vazifa', 'New task', 'Новая задача')); a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>' + t + '</span>'; }
     var dn = $('l3-dn'), day = document.body.classList.contains('light'), dt = day ? L('Tungi rang', 'Night colours', 'Ночные цвета') : L('Kunduzgi rang', 'Day colours', 'Дневные цвета');
+    var mn = $('l3-min'), sm = root.classList.contains('l3-small'), mt = sm ? L('Panelni ochish', 'Expand panel', 'Развернуть панель') : L('Panelni kichraytirish', 'Shrink panel', 'Свернуть панель');
+    if (mn && mn.title !== mt) { mn.title = mt; mn.setAttribute('aria-label', mt); mn.setAttribute('aria-expanded', String(!sm)); }
     if (dn && dn.title !== dt) { dn.title = dt; dn.setAttribute('aria-label', dt); dn.textContent = day ? '🌙' : '☀️'; }
   }
   function mount() {
@@ -131,7 +143,7 @@
     return '<span class="l2-mini m2" aria-hidden="true"><span class="t">' + i4 + '</span><span class="g"><i class="w"></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>';
   }
   function cards(sel) {
-    var N = [L('1-dizayn · Dashboard', 'Design 1 · Dashboard', 'Дизайн 1 · Дашборд'), L('2-dizayn · Yashil', 'Design 2 · Green', 'Дизайн 2 · Зелёный')],
+    var N = [L('1-dizayn · Dashboard', 'Design 1 · Dashboard', 'Дизайн 1 · Дашборд'), L('2-dizayn · Aqua', 'Design 2 · Aqua', 'Дизайн 2 · Аква')],
       I = [L('Tepa menyu va keng kartalar', 'Top menu and wide cards', 'Верхнее меню и широкие карточки'), L('Yangi ranglar, bugungi natija doim ko\'rinadi', 'New colours, today\'s progress always in view', 'Новые цвета, прогресс дня всегда на виду')];
     return [2, 3].map(function (n) {
       return '<button type="button" class="l2-pick' + (sel === n ? ' sel' : '') + '" data-l2="' + n + '" aria-pressed="' + (sel === n) + '">' + mini(n) +
