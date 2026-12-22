@@ -396,6 +396,7 @@ var loadUserDataAndInit = async function() {
     });
     ensureCefrDefaults(); // eski (CEFR qo'shilishidan oldingi) foydalanuvchilar uchun xavfsiz standart qiymat
   } else {
+    if (window._ludFirstLang) { S.profile = S.profile || {}; if (!S.profile.language) S.profile.language = window._ludFirstLang; }
     var exStart = today();
     var exEnd = addDays(exStart, 7 - 1);
     S.goals = [{
@@ -1876,7 +1877,7 @@ var I18N = {
     settings_eyebrow_prefs: '🧩 Sozlamalar guruhlari',
     settings_eyebrow_data: "🗂️ Ma'lumotlar va tozalash",
     settings_sub_interface_desc: 'Tema, rejim va hisoblash usuli',
-    settings_sub_design_desc: "Kompakt yoki Notebook ko'rinish",
+    settings_sub_design_desc: "1 yoki 2-dizayn, ekran o'lchami",
     settings_sub_sound_desc: 'Balandlik va effektlarni sinash',
     settings_sub_game_desc: 'Qiyinchilik, jarima va bonuslar',
     layout_opt_compact: 'Kompakt',
@@ -3504,7 +3505,7 @@ var I18N = {
     settings_eyebrow_prefs: '🧩 Setting groups',
     settings_eyebrow_data: '🗂️ Data & cleanup',
     settings_sub_interface_desc: 'Theme, mode & calculation method',
-    settings_sub_design_desc: 'Compact or Notebook view',
+    settings_sub_design_desc: 'Design 1 or 2, screen size',
     settings_sub_sound_desc: 'Volume and effects test',
     settings_sub_game_desc: 'Difficulty, penalties & bonuses',
     layout_opt_compact: 'Compact',
@@ -5124,7 +5125,7 @@ var I18N = {
     settings_eyebrow_prefs: '🧩 Группы настроек',
     settings_eyebrow_data: '🗂️ Данные и очистка',
     settings_sub_interface_desc: 'Тема, режим и способ расчёта',
-    settings_sub_design_desc: 'Компактный или Ноутбук вид',
+    settings_sub_design_desc: 'Дизайн 1 или 2, размер экрана',
     settings_sub_sound_desc: 'Громкость и тест эффектов',
     settings_sub_game_desc: 'Сложность, штрафы и бонусы',
     layout_opt_compact: 'Компактный',
@@ -15266,6 +15267,14 @@ function dedupeTaskIds() {
 }
 
 // 💰 Iqtisod v2: eski vazifalar (0–30 erkin tanga) yagona jadvalga ko'chiriladi — bir marta
+// 🏠 Bosh sahifada til almashtirildi: hali tegilmagan misol vazifalar ham shu tilda qayta yaratiladi
+function ludFirstLang(code) {
+  S.profile = S.profile || {}; S.profile.language = code;
+  if ((S.tasks || []).every(function (x) { return x && x.sample && !x.done; })) { S.tasks = []; S.taskOrder = []; econSampleTasks(); }
+  if ((S.goals || []).length === 1 && !Object.keys(S.goals[0].daysChecked || {}).length && ['uz', 'en', 'ru'].some(function (l) { return I18N[l] && I18N[l].goal_example_name === S.goals[0].name; })) { S.goals[0].name = t('goal_example_name'); S.goals[0].desc = t('goal_example_desc'); }
+  if ((S.chestTasks || []).length === 1 && S.chestTasks[0].id === 1000) S.chestTasks[0].name = t('chest_example_task_name');
+  save(); applyLanguage(); render();
+}
 function econSampleTasks() {
   if (!Array.isArray(S.tasks)) S.tasks = [];
   if (S.tasks.length) return;
@@ -29152,7 +29161,7 @@ function wsRenderStep() {
     if (wsState.authMode === 'register' || wsState.authMode === 'login') {
       var isReg = wsState.authMode === 'register';
       html +=
-        '<div style="' + titleStyle + '">' + (isReg ? t('ws_reg_title') : (wsState.miniMode ? t('ws_account_link_title') : t('ws_step_auth_title'))) + '</div>' +
+        '<div style="' + titleStyle + '">' + (isReg ? t('ws_reg_title') : (wsState.miniMode ? _cl('Akkauntga kirish', 'Log in to your account', 'Вход в аккаунт') : t('ws_step_auth_title'))) + '</div>' +
         '<div style="' + descStyle + '">' + (isReg ? t('ws_reg_desc') : t('ws_login_desc_simple')) + '</div>' +
         '<div class="ws-auth-seg" role="tablist">' + [['login', _cl('Kirish', 'Log in', 'Вход')], ['register', _cl("Ro'yxatdan o'tish", 'Register', 'Регистрация')]].map(function (m) {
           return '<button type="button" role="tab" data-ws-auth="' + m[0] + '" aria-selected="' + (wsState.authMode === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>' +
@@ -29162,7 +29171,7 @@ function wsRenderStep() {
         (isReg ? '<input id="ws-reg-name-input" type="text" maxlength="' + USERNAME_MAX_LEN + '" placeholder="' + t('ws_reg_name_ph') + '" value="' + esc(wsState.regName) + '" style="' + fieldStyle + '" />' : '') +
         '<input id="' + (isReg ? 'ws-reg-email-input' : 'ws-login-email-input') + '" type="email" placeholder="' + t(isReg ? 'ws_reg_email_ph' : 'ws_login_email_ph') + '" value="' + esc((isReg ? wsState.regEmail : wsState.loginEmail) || '') + '" style="' + fieldStyle + '" />' +
         '<input id="' + (isReg ? 'ws-reg-pass-input' : 'ws-login-pass-input') + '" type="password" placeholder="' + t(isReg ? 'ws_reg_pass_ph' : 'ws_login_pass_ph') + '" value="' + esc((isReg ? wsState.regPass : wsState.loginPass) || '') + '" style="' + fieldStyle + '" />' +
-        (isReg ? '' : '<div id="ws-forgot-link" style="text-align:right;font-size:12px;opacity:.75;cursor:pointer;margin-top:-4px;text-decoration:underline">' + _cl('Parolni unutdingizmi?', 'Forgot password?', 'Забыли пароль?') + '</div>') +
+        (isReg ? '' : '<div id="ws-forgot-link" style="text-align:right;font-size:12px;opacity:.75;cursor:pointer;margin-top:8px;text-decoration:underline">' + _cl('Parolni unutdingizmi?', 'Forgot password?', 'Забыли пароль?') + '</div>') +
         '<div class="onboarding-tt-actions" style="margin-top:12px">' +
           '<button class="onboarding-btn onboarding-btn-ghost" id="ws-back-btn" style="flex:1">' + t(wsState.miniMode ? 'btn_cancel' : 'guide_back_btn') + '</button>' +
           '<button class="onboarding-btn onboarding-btn-primary" id="' + (isReg ? 'ws-reg-submit-btn' : 'ws-login-submit-btn') + '" style="flex:1">' + t(isReg ? 'ws_reg_submit_btn' : 'ws_login_submit_btn') + '</button>' +

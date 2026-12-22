@@ -1,0 +1,53 @@
+/* 🏠 Bosh sahifa (landing.js) */
+#landing { position: fixed; inset: 0; z-index: 240; overflow-y: auto; visibility: visible; background: #0E0E12; color: #F0EEF8; color-scheme: dark; font: 16px/1.55 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+html.lud-land { overflow: hidden; }
+html.lud-land.lud-boot::before, html.lud-land.lud-boot::after { display: none; }
+html.lud-land body > :is(.wrapper, #ds-sidebar, #ds-aside, #x-bnav, .guest-save-banner) { visibility: hidden; }
+/* Ilova bildirishnomalari bosh sahifada chiqmaydi (kirish oynasi ochiq bo'lsa — chiqadi: xato xabarlari) */
+html.lud-land:not(:has(#welcome-survey-modal)) :is(.luw-toasts, .toast) { visibility: hidden; }
+#landing * { box-sizing: border-box; }
+.ld-in { width: 100%; max-width: 1120px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+.ld-top { position: sticky; top: 0; z-index: 2; background: #0E0E12; border-bottom: 1px solid rgba(255,255,255,.08); padding-top: env(safe-area-inset-top); }
+.ld-top .ld-in { display: flex; align-items: center; gap: 14px; height: 64px; }
+.ld-logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; margin-right: auto; }
+.ld-lang { display: flex; }
+.ld-lang button { min-width: 36px; height: 36px; border: 0; background: none; color: #A5A2B5; font: inherit; font-size: 13px; cursor: pointer; border-radius: 8px; }
+.ld-lang button[aria-pressed="true"] { color: #fff; font-weight: 700; }
+.ld-lang button:hover { color: #fff; }
+.ld-btn { border: 1px solid transparent; border-radius: 10px; background: #7350F2; color: #fff; font: inherit; font-weight: 600; font-size: 15px; padding: 9px 20px; cursor: pointer; white-space: nowrap; transition: background .15s; }
+.ld-btn:hover { background: #6440E6; }
+.ld-btn.big { font-size: 16px; padding: 13px 26px; }
+.ld-btn.alt { background: none; border-color: rgba(255,255,255,.22); }
+.ld-btn.alt:hover { background: rgba(255,255,255,.07); }
+#landing button:focus-visible { outline: 2px solid #B9A8FF; outline-offset: 2px; }
+.ld-hero { padding-top: 72px; }
+.ld-hero h1 { margin: 0; max-width: 15em; font-size: clamp(34px, 5.4vw, 60px); line-height: 1.08; letter-spacing: -.025em; font-weight: 700; text-wrap: balance; }
+.ld-hero p { margin: 20px 0 0; max-width: 36em; font-size: 18px; color: #BDBACB; text-wrap: pretty; }
+.ld-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.ld-shot { display: block; width: 100%; height: auto; aspect-ratio: 1366 / 760; margin-top: 56px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: #18181F; }
+#landing h2 { margin: 96px 0 28px; font-size: 28px; line-height: 1.2; letter-spacing: -.015em; font-weight: 700; }
+.ld-steps, .ld-feats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.ld-steps { counter-reset: s; }
+.ld-steps li { counter-increment: s; border-top: 2px solid #7350F2; padding-top: 16px; }
+.ld-steps b::before { content: counter(s) '. '; }
+#landing li b { display: block; font-size: 17px; font-weight: 600; }
+#landing li span { display: block; margin-top: 4px; color: #BDBACB; font-size: 15px; }
+.ld-feats li { display: flex; gap: 14px; }
+.ld-feats i { font-style: normal; font-size: 24px; line-height: 1.1; }
+.ld-end { padding-bottom: 88px; }
+.ld-end h2 { margin-bottom: 20px !important; }
+.ld-foot { padding-top: 24px; padding-bottom: calc(28px + env(safe-area-inset-bottom)); color: #A5A2B5; font-size: 14px; }
+@media (max-width: 700px) {
+  .ld-in { padding-left: 18px; padding-right: 18px; }
+  .ld-top .ld-in { height: 58px; gap: 8px; }
+  .ld-logo { font-size: 16px; gap: 8px; }
+  .ld-lang button { min-width: 32px; font-size: 12px; }
+  .ld-btn { padding: 9px 15px; }
+  .ld-hero { padding-top: 40px; }
+  .ld-hero p { font-size: 17px; }
+  .ld-cta .ld-btn { flex: 1 1 100%; }
+  .ld-shot { aspect-ratio: 390 / 640; margin-top: 36px; }
+  .ld-steps, .ld-feats { grid-template-columns: 1fr; gap: 24px; }
+  #landing h2 { margin-top: 64px; font-size: 24px; }
+}
+@media (max-width: 370px) { .ld-logo { font-size: 0; } }

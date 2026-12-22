@@ -51,6 +51,8 @@ const PRECACHE_URLS = [
   './card-tags.js',
   './layout2.js',
   './layout2.css',
+  './landing.js',
+  './landing.css',
   './effects.css',
   './exam-prep.js',
   './exam-prep.css',

@@ -86,6 +86,10 @@
     var r = $('l2-root');
     if (!r) {
       r = document.createElement('div'); r.id = 'l2-root'; body.insertBefore(r, body.firstChild);
+      // Dizayn tanlash Ko'rinish bo'limida birinchi va ochiq turadi — qidirib yurilmasin
+      var card = $('layout-settings-card'), first = $('interface-settings-card');
+      card.classList.add('open'); body.style.display = 'block';
+      if (first && first.parentNode === card.parentNode) card.parentNode.insertBefore(card, first);
       r.addEventListener('click', function (e) { var b = e.target.closest('[data-l2]'); if (b) set(+b.dataset.l2); });
     }
     r.innerHTML = '<div class="l2-h">' + L('Ilova dizayni', 'App design', 'Дизайн приложения') + '</div><div class="l2-picks">' + cards(cur()) + '</div>' +
@@ -98,7 +102,7 @@
     var before = cur(), sel = before, o = document.createElement('div');
     o.id = 'l2-ask'; o.className = 'x-ov'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'l2-ask-t');
     o.innerHTML = '<div class="x-box l2-box"><h3 id="l2-ask-t">' + L('Qaysi dizayn qulay?', 'Which design do you prefer?', 'Какой дизайн удобнее?') + '</h3>' +
-      '<p>' + L('Birini tanlang. Keyin Profil → Sozlamalar → Dizayn bo\'limida almashtirish mumkin.', 'Pick one. You can switch later in Profile → Settings → Design.', 'Выберите один. Потом его можно сменить: Профиль → Настройки → Дизайн.') + '</p>' +
+      '<p>' + L('Birini tanlang. Keyin istalgan payt Profil → Sozlamalar → Ko\'rinish bo\'limida almashtirasiz.', 'Pick one. You can switch any time in Profile → Settings → Look.', 'Выберите один. Сменить можно в любой момент: Профиль → Настройки → Вид.') + '</p>' +
       '<div class="l2-picks">' + cards(sel) + '</div><button type="button" class="x-btn l2-ok">' + L('Shu dizayn bilan davom etish', 'Continue with this design', 'Продолжить с этим дизайном') + '</button></div>';
     document.body.appendChild(o);
     requestAnimationFrame(function () { o.classList.add('open'); });
