@@ -15270,7 +15270,7 @@ function dedupeTaskIds() {
 // 🏠 Bosh sahifada til almashtirildi: hali tegilmagan misol vazifalar ham shu tilda qayta yaratiladi
 function ludFirstLang(code) {
   S.profile = S.profile || {}; S.profile.language = code;
-  if ((S.tasks || []).every(function (x) { return x && x.sample && !x.done; })) { S.tasks = []; S.taskOrder = []; econSampleTasks(); }
+  if ((S.tasks || []).length && S.tasks.every(function (x) { return x && x.sample && !x.done; })) { S.tasks = []; S.taskOrder = []; econSampleTasks(); }
   if ((S.goals || []).length === 1 && !Object.keys(S.goals[0].daysChecked || {}).length && ['uz', 'en', 'ru'].some(function (l) { return I18N[l] && I18N[l].goal_example_name === S.goals[0].name; })) { S.goals[0].name = t('goal_example_name'); S.goals[0].desc = t('goal_example_desc'); }
   if ((S.chestTasks || []).length === 1 && S.chestTasks[0].id === 1000) S.chestTasks[0].name = t('chest_example_task_name');
   save(); applyLanguage(); render();
@@ -28890,6 +28890,7 @@ var wsState = {
 var WS_TOTAL_STEPS = 4;
 
 function showWelcomeSurvey() {
+  if (!(typeof S !== 'undefined' && S.cloudLinked)) { openAccountLinkModal(); return; } // eski so'rovnoma ko'rsatilmaydi: o'rnida bosh sahifa (landing.js) va kirish oynasi
   // Google'dan qaytishda sessiya allaqachon tiklangan bo'lsa, "Create account" oynasini qayta ochmaymiz
   if (typeof S !== 'undefined' && S.cloudLinked && S.welcomeSurveyDone) return;
   var old = document.getElementById('welcome-survey-modal');
