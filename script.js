@@ -16298,6 +16298,7 @@ function renderTaskList() {
   if (emptyMsg) emptyMsg.style.display = (filteredRecurring.length===0 && filteredOnce.length===0) ? '' : 'none';
 
   updateBulkBar();
+  try { if (window.LUWheel) window.LUWheel.refresh(); } catch (e) { console.warn('wheel', e); }
 }
 
 /* loadUserDataAndInit: blok boshiga (global var sifatida) ko'chirildi */

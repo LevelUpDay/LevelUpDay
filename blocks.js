@@ -53,6 +53,7 @@
       ['focus', '⏱', [L('Fokus rejimini boshlash', 'Start focus mode', 'Режим фокуса')], A, 'focus fokus timer taymer diqqat фокус таймер', function () { window.xOpenFocus && window.xOpenFocus(); }],
       ['pomo', '🍅', ['Pomodoro'], A, 'pomodoro pomo tomato timer taymer помидор', function () { pomoOpenModal(); }],
       ['sounds', '🎶', [L('Fokus tovushlari', 'Focus sounds', 'Звуки фокуса')], A, 'music sound musiqa tovush rain yomgir звук музыка', function () { openFocusPlayer(); }],
+      ['wheel', '🎡', [L('Nimadan boshlay? (vazifa g\'ildiragi)', 'What first? (task wheel)', 'С чего начать? (колесо задач)')], A, 'wheel spin random task tasodifiy vazifa gildirak aylantirish tanlash колесо случайная задача', function () { window.LUWheel.open(); }],
       ['bulk', '☑️', [L('Bir nechta vazifani tanlash', 'Select multiple tasks', 'Выбрать несколько задач')], A, 'select bulk tanlash bir nechta выбрать', go('tasks', function () { toggleBulkMode(); })],
       ['trash', '🗑', [L('Savat (o\'chirilganlar)', 'Trash', 'Корзина')], A, 'trash savat deleted ochirilgan restore корзина', function () { openTrashModal(); }],
       ['feedback', '💬', [L('Fikr yoki taklif yozish', 'Send feedback or idea', 'Отзыв или идея')], A, 'feedback fikr taklif bug xato suggestion отзыв идея', function () { openFeedbackModal(); }],

@@ -485,7 +485,7 @@
   // boss / kvestlar / uyqu kichik chiplar sifatida turadi va bosilganda to'liq ochiladi
   function renderToday() {
     var el = document.getElementById('x-today'); if (!el) return;
-    var chips = [];
+    var chips = ['<button class="x-tchip" data-tc="wheel"><span>🎡</span><b>' + L('Nimadan boshlay?', 'What first?', 'С чего начать?') + '</b></button>'];
     if (!S.xBossHidden) {
       var f = bossState().fight, B = f ? bossById(f.id) : null;
       if (f && f.status === 'active') {
@@ -528,6 +528,7 @@
   function todayOpen(k) {
     if (k === 'boss') { xOpenHub('boss'); return; }
     if (k === 'matrix') { xOpenMatrix(); return; }
+    if (k === 'wheel') { window.LUWheel.open(); return; }
     if (k === 'notes') { openNotes(); return; }
     if (k === 'screen') { try { window.LUDFocusgate.open(); } catch (e) {} return; }
     var node = document.getElementById(k === 'quests' ? 'quests-card' : 'x-sleep-card'); if (!node) return;
@@ -2401,13 +2402,14 @@
     if (window.xInbox && window.xInbox.isOpen()) { window.xInbox.render(v); return; }
     var sec = S.xHubSec || 'boss';
     if (!HUB_SECS.some(function (x) { return x[0] === sec; })) sec = 'boss'; // eski "Tahlil" bo'limi Statistikaga ko'chdi
-    var tools = [['matrix', '▦', L('Matritsa', 'Matrix', 'Матрица')],
+    var tools = [['wheel', '🎡', L('Nimadan boshlay?', 'What first?', 'С чего начать?')],
+      ['matrix', '▦', L('Matritsa', 'Matrix', 'Матрица')],
       ['stats', '📊', L('Statistika', 'Statistics', 'Статистика')]];
     if (window._isAdmin) tools.push(['admin', '👑', L('Admin', 'Admin', 'Админ')]);
     v.innerHTML = '<div id="x-hub-pomo"></div>' + sectionsGrid() + '<div class="x-hub-tools">' + tools.map(function (t) { return '<button data-tool="' + t[0] + '"><span>' + t[1] + '</span>' + t[2] + '</button>'; }).join('') + '</div>' +
       '<div class="x-hub-nav">' + HUB_SECS.map(function (s) { return '<button class="' + (s[0] === sec ? 'on' : '') + '" data-sec="' + s[0] + '">' + s[1] + ' ' + L(s[2][0], s[2][1], s[2][2]) + '</button>'; }).join('') + '</div>' +
       '<div id="x-hub-body"></div>';
-    v.querySelectorAll('[data-tool]').forEach(function (b) { b.onclick = function () { ({ matrix: openMatrix, stats: function () { showTab('profile'); try { showProfileSubtab('stats'); } catch (e) {} }, admin: function () { window.openAdminPanel(); } })[b.dataset.tool](); }; });
+    v.querySelectorAll('[data-tool]').forEach(function (b) { b.onclick = function () { ({ wheel: function () { window.LUWheel.open(); }, matrix: openMatrix, stats: function () { showTab('profile'); try { showProfileSubtab('stats'); } catch (e) {} }, admin: function () { window.openAdminPanel(); } })[b.dataset.tool](); }; });
     v.querySelectorAll('[data-sec]').forEach(function (b) { b.onclick = function () { S.xHubSec = b.dataset.sec; save(); renderHub(); }; });
     bindSections(v);
     try { if (typeof window.pomoSyncHubBar === 'function') window.pomoSyncHubBar(); } catch (e) {}

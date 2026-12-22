@@ -10,7 +10,7 @@
 // MUHIM: har safar index.html/styles.css/script.js (yoki boshqa kod)ni
 // yangilab qayta joylashtirganingizda, bu raqamni oshiring (v19 -> v20 -> ...).
 // Shunda eski kesh butunlay o'chiriladi va yangi fayllar qayta yuklanadi.
-const CACHE_VERSION = 'v165';
+const CACHE_VERSION = 'v166';
 const CACHE_NAME = `todolist-cache-${CACHE_VERSION}`;
 // Fon tovushlari (sounds/*.mp3, ~0.8 MB) — alohida, versiyalar o'rtasida o'chirilmaydigan kesh
 const SOUND_CACHE = 'lud-sounds-v2';
@@ -52,6 +52,8 @@ const PRECACHE_URLS = [
   './router.js',
   './pomo-scene.js',
   './pomo-scene.css',
+  './task-wheel.js',
+  './task-wheel.css',
   './manifest.json',
   './icons/logo.svg',
   './icons/favicon-32.png',
