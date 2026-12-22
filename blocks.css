@@ -40,7 +40,9 @@ html.layout-desktop #ds-aside .lub-cp-btn-k { display: inline-flex; padding: 2px
 .lub-cp-ic { width: 26px; height: 26px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: var(--surface2); font-size: 14px; }
 .lub-cp-it.on .lub-cp-ic { background: var(--accent); }
 .lub-cp-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lub-cp-sub { font-size: 12px; color: var(--text-dim); }
+.lub-cp-sub { flex-shrink: 0; font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+.lub-found { animation: lubFound 2.2s ease-out; }
+@keyframes lubFound { 0%, 60% { outline: 3px solid var(--accent); outline-offset: 3px; } 100% { outline: 3px solid transparent; outline-offset: 3px; } }
 .lub-cp-go { opacity: 0; color: var(--text-dim); font-size: 12px; }
 .lub-cp-it.on .lub-cp-go { opacity: 1; }
 .lub-cp-empty { padding: 28px 10px; text-align: center; color: var(--text-muted); font-size: 14px; }

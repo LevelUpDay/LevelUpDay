@@ -9,7 +9,7 @@
 // ============================================================
 (function () {
   'use strict';
-  window.APP_VERSION = 'v173'; // sw.js CACHE_VERSION bilan bir xil
+  window.APP_VERSION = 'v174'; // sw.js CACHE_VERSION bilan bir xil
 
   function L(uz, en, ru) { try { return _cl(uz, en, ru); } catch (e) { return uz; } }
   function H(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -398,6 +398,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   window.LUOps = {
+    promo: openPromo,
     config: function () { return CFG; }, featureOn: featureOn, FEATURES: FEATURES,
     seasonEpoch: function () { return Number(CFG.season && CFG.season.epoch) || 0; },
     reload: function () { tick(true); loadAnnouncements(); }, openPromo: openPromo, reportError: reportError,

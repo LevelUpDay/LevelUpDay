@@ -543,6 +543,17 @@
     var onKey = function (e) { if (e.key === 'Escape' && pool && node.parentNode !== pool) { pool.appendChild(node); renderToday(); document.removeEventListener('keydown', onKey, true); } };
     document.addEventListener('keydown', onKey, true);
   }
+  window.xTodayOpen = safe(todayOpen);
+  // 🔎 Umumiy qidiruv (blocks.js) uchun: do'kondagi hamma mahsulot va Hub bo'limlari. Yangi mahsulot/bo'lim qo'shilsa — qidiruvda o'zi chiqadi
+  window.xSearchData = function () {
+    var K = { frame: ['Avatar ramkasi', 'Avatar frame', 'Рамка аватара'], nick: ['Nik rangi', 'Nickname color', 'Цвет ника'], badge: ['Nishon', 'Badge', 'Значок'], title: ['Unvon', 'Title', 'Титул'], theme: ['Ilova rangi', 'App color', 'Цвет приложения'],
+      effect: ['Bajarilganda effekt', 'Task-done effect', 'Эффект выполнения'], uistyle: ['Interfeys uslubi', 'UI style', 'Стиль интерфейса'], design: ['Dizayn', 'Design', 'Дизайн'], ufx: ['UI effekt', 'UI effect', 'UI-эффект'] };
+    var own = (shopState().owned || []), items = SHOP.filter(function (x) { return !x.hidden && K[x.kind]; }).map(function (x) {
+      return { id: x.id, icon: x.icon || '🎨', n: x.n, kind: K[x.kind], price: own.indexOf(x.id) !== -1 ? '✅' : x.gems ? x.gems + ' 💎' : x.coins ? x.coins + ' 🪙' : '' };
+    });
+    var it = navItems();
+    return { items: items, secs: it.list.map(function (id) { return it.map[id]; }) };
+  };
   window.xRenderToday = safe(renderToday);
   window.xTodaysOpenTasks = function () { try { return todaysOpenTasks(); } catch (e) { return []; } };
 

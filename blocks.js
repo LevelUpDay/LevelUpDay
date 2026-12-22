@@ -37,15 +37,30 @@
       setTimeout(function () {
         var panel = $('settings-panel'); if (panel && panel.style.display === 'none') call(function () { toggleSettingsPanel(); });
         var card = $(id); if (!card) return;
+        // Sozlamalar 5 ta ichki bo'limga ajratilgan (extras.js) — karta turgan bo'limni ochamiz
+        var g = card.closest('[data-xsg]'); if (g && window.xSettingsTab) call(function () { window.xSettingsTab(g.getAttribute('data-xsg')); });
         var body = card.querySelector('.settings-sub-body');
         if (body && body.style.display === 'none') call(function () { toggleSettingsSubCard(id); });
-        setTimeout(function () { try { card.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); } catch (e) {} }, 60);
+        setTimeout(function () { flash(card); }, 60);
       }, 150);
     };
   }
+  // Topilgan joyga suramiz va qisqa vaqt belgilab ko'rsatamiz
+  function flash(n) {
+    if (!n) return;
+    try { n.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: n.offsetHeight > innerHeight * .6 ? 'start' : 'center' }); } catch (e) {}
+    document.querySelectorAll('.lub-found').forEach(function (x) { x.classList.remove('lub-found'); }); void n.offsetWidth; n.classList.add('lub-found');
+    setTimeout(function () { n.classList.remove('lub-found'); }, 2200);
+  }
+  function prof(sub, sel) { return go('profile', function () { showProfileSubtab(sub); if (sel) setTimeout(function () { flash(document.querySelector(sel)); }, 200); }); }
+  function hub(sec, sel) { return function () { window.xOpenHub(sec); if (sel) setTimeout(function () { flash(document.querySelector(sel)); }, 350); }; }
+  function acc(tab) { return function () { window.LUAccount.open(tab); }; }
+  function fg(tab) { return function () { window.xOpenBlocker(tab); }; }
   // [id, ikon, [uz,en,ru], guruh, kalit so'zlar, amal, shart?]
   function commands() {
-    var A = 'act', N = 'nav', T = 'tool';
+    var A = 'act', N = 'nav', T = 'tool', C = 'acc';
+    var X = xdata(), sec = function (id) { return (X.secs || []).filter(function (s) { return s.id === id; })[0]; };
+    function has(id) { return function () { return !!$(id); }; }
     var list = [
       ['add-task', '➕', [L('Yangi vazifa qo\'shish', 'Add new task', 'Добавить задачу')], A, 'add task new vazifa qoshish yangi задача добавить create todo', go('tasks', function () { openModal(); })],
       ['add-goal', '🎯', [L('Yangi maqsad qo\'shish', 'Add new goal', 'Добавить цель')], A, 'add goal maqsad yangi цель добавить', go('goals', function () { openGoalModal(); })],
@@ -87,48 +102,135 @@
       ['ielts', '📊', ['IELTS'], N, 'ielts exam imtihon', go('ielts')],
       ['sat', '📐', ['SAT'], N, 'sat exam imtihon', go('sat')],
       ['cefr', '📘', ['CEFR'], N, 'cefr exam imtihon', go('cefr')],
+      // --- keyin qo'shilgan bo'limlar: nom uch tilda (hammasi bo'yicha topiladi) ---
+      ['timeline', '🕒', ['Kun jadvali', 'Day schedule', 'Расписание дня'], N, 'timeline time table soat vaqt reja kalendar план день', null, function () { return !!sec('timeline'); }],
+      ['week', '🗓', ['Hafta jadvali', 'Week schedule', 'Расписание недели'], N, 'week timeline hafta jadval неделя', function () { call(function () { S.tbWeek = true; }); sec('timeline').act(); }, function () { return !!sec('timeline'); }],
+      ['secret', '🕵️', ['Shaxsiy nazorat', 'Personal check', 'Личный контроль'], N, 'secret pin personal control yomon odat привычки', go('secret')],
+      ['matrix', '▦', ['Matritsa (muhim / shoshilinch)', 'Matrix (urgent / important)', 'Матрица (важно / срочно)'], A, 'eisenhower eyzenxauer priority muhimlik приоритет', function () { window.xOpenMatrix(); }],
+      ['quests', '🎯', ['Kunlik topshiriqlar', 'Daily quests', 'Ежедневные задания'], A, 'quest kvest topshiriq daily квест', go('tasks', function () { window.xTodayOpen('quests'); })],
+      ['sleep', '😴', ['Uyquni yozish', 'Log sleep', 'Записать сон'], A, 'sleep uyqu soat сон', go('tasks', function () { window.xTodayOpen('sleep'); })],
+      ['notes', '📝', ['Tez eslatmalar (List)', 'Quick notes (List)', 'Быстрые заметки (Список)'], A, 'note notes list eslatma yozuv zametka заметки', function () { window.xTodayOpen('notes'); }],
+      ['done-all', '☑️', ['Barcha vazifalarni belgilash (ALL)', 'Mark all tasks (ALL)', 'Отметить все задачи (ALL)'], N, 'all hammasi bajarildi все', go('tasks', function () { flash($('all-toggle-btn')); })],
+      ['mood', '🙂', ['Kayfiyat kundaligi', 'Mood diary', 'Дневник настроения'], A, 'mood kayfiyat emotion настроение', function () { openMoodCalendar(); }],
+      ['calm', '😮‍💨', ['Tinchlanish (SOS)', 'Calm down (SOS)', 'Успокоиться (SOS)'], N, 'breath nafas stress meditation дыхание стресс', hub('health', '[data-calm]')],
+      ['coins-rules', '💰', ['Tanga qoidalari', 'Coin rules', 'Правила монет'], A, 'economy tanga qoida jarima penalty правила монеты', function () { openEconomyGuide(); }],
+      ['gems', '💎', ['Olmoslar', 'Gems', 'Алмазы'], A, 'gems olmos diamond алмазы', function () { openGemsModal(); }],
+      ['reward-stats', '📊', ['Mukofotlar statistikasi', 'Reward statistics', 'Статистика наград'], N, 'reward stat', go('rewards', function () { flash($('reward-stats-section')); })],
+      ['guide', '📖', ['Ilova qo\'llanmasi', 'App guide', 'Руководство'], A, 'help guide yordam qollanma qanday ishlaydi помощь инструкция', function () { startOnboardingTour(); }],
+      ['edit-profile', '✏️', ['Profilni tahrirlash', 'Edit profile', 'Редактировать профиль'], A, 'name ism nik nickname avatar photo rasm country davlat имя фото страна', function () { showProfileEdit(); }],
+      ['language', '🌐', ['Tilni o\'zgartirish', 'Change language', 'Сменить язык'], A, 'language til uzbek english russian ozbek ingliz rus язык', function () { showProfileEdit(); setTimeout(function () { flash($('pe-lang-seg')); }, 250); }],
+      ['levels', '⭐', ['Daraja va XP', 'Level and XP', 'Уровень и XP'], N, 'level xp daraja rank уровень опыт', prof('overview', '#level-panel')],
+      ['calendar', '📅', ['Kalendar', 'Calendar', 'Календарь'], N, 'calendar kalendar kunlar history дни', prof('overview', '#calendar-section')],
+      ['goals-cal', '📆', ['Maqsadlar kalendari', 'Goals calendar', 'Календарь целей'], N, 'goal calendar', prof('overview', '#goals-calendar-section')],
+      ['ach-wall', '🏅', ['Yutuqlar devori', 'Achievement wall', 'Стена достижений'], N, 'wall devor badge', prof('overview', '#x-achwall')],
+      ['freeze', '❄️', ['Seriyani muzlatish (Streak Freeze)', 'Streak freeze', 'Заморозка серии'], N, 'freeze streak muzlatish seriya заморозка серия', prof('stats', '#freeze-card')],
+      ['pomo-stats', '⏱', ['Pomodoro statistikasi', 'Pomodoro statistics', 'Статистика Pomodoro'], N, 'pomodoro stat focus', prof('stats', '#pomo-stats-card')],
+      ['pomo-set', '🍅', ['Pomodoro sozlamalari', 'Pomodoro settings', 'Настройки Pomodoro'], A, 'pomodoro duration davomiylik tanaffus break перерыв', function () { pomoOpenModal(); setTimeout(function () { window.pomoOpenSettingsModal(); }, 150); }],
+      ['pomo-scene', '🌄', ['Pomodoro foni', 'Pomodoro background', 'Фон Pomodoro'], A, 'scene background fon sahna фон', function () { pomoOpenModal(); setTimeout(function () { window.LUPomoScene.openPicker(); }, 250); }, function () { return !!window.LUPomoScene; }],
+      ['best-hour', '⏰', ['Eng samarali soat', 'Most productive hour', 'Самый продуктивный час'], A, 'hour soat productive samarali час', function () { openHourStatsModal(); }],
+      ['top-task', '🔝', ['Eng ko\'p bajarilgan vazifa', 'Most completed task', 'Самая частая задача'], A, 'top task', function () { openTopTaskModal(); }],
+      ['ielts-date', '📝', ['Imtihon sanasi va maqsad: IELTS', 'Exam date and target: IELTS', 'Дата и цель: IELTS'], A, 'exam date imtihon sana target ball экзамен', go('profile', function () { showProfileSubtab('overview'); openIeltsModal('ielts'); })],
+      ['sat-date', '📝', ['Imtihon sanasi va maqsad: SAT', 'Exam date and target: SAT', 'Дата и цель: SAT'], A, 'exam date imtihon sana target ball экзамен', go('profile', function () { showProfileSubtab('overview'); openIeltsModal('sat'); })],
+      ['cefr-date', '📝', ['Imtihon sanasi va maqsad: CEFR', 'Exam date and target: CEFR', 'Дата и цель: CEFR'], A, 'exam date imtihon sana target ball экзамен', go('profile', function () { showProfileSubtab('overview'); openIeltsModal('cefr'); })],
+      ['ielts-add', '➕', ['IELTS natijasini kiritish', 'Add IELTS result', 'Добавить результат IELTS'], A, 'mock score ball natija балл', go('ielts', function () { openIeltsResultModal(); })],
+      ['sat-add', '➕', ['SAT natijasini kiritish', 'Add SAT result', 'Добавить результат SAT'], A, 'mock score ball natija балл', go('sat', function () { openSatResultModal(); })],
+      ['cefr-add', '➕', ['CEFR natijasini kiritish', 'Add CEFR result', 'Добавить результат CEFR'], A, 'mock score ball natija балл', go('cefr', function () { openCefrResultModal(); })],
+      ['promo', '🎟', ['Promo-kod', 'Promo code', 'Промокод'], A, 'promo code kod gift sovga код подарок', function () { window.LUOps.promo(); }, function () { return !!(window.LUOps && LUOps.promo); }],
+      ['reyting-info', 'ℹ️', ['Reyting qoidalari', 'Leaderboard rules', 'Правила рейтинга'], A, 'reyting rating mukofot season qoida', go('reyting', function () { showReytingInfoModal(); })],
+      ['fg-today', '📱', ['Focusgate: bugungi ekran vaqti', 'Focusgate: screen time today', 'Focusgate: экранное время'], N, 'screen time ekran vaqti telefon youtube instagram экран', fg('today')],
+      ['fg-limits', '⏳', ['Focusgate: limitlar', 'Focusgate: limits', 'Focusgate: лимиты'], N, 'limit youtube instagram tiktok daqiqa лимит', fg('limits')],
+      ['fg-block', '🚫', ['Focusgate: bloklash', 'Focusgate: blocking', 'Focusgate: блокировка'], N, 'block bloklash sayt ilova site app блок', fg('block')],
+      ['fg-compete', '🏆', ['Focusgate: reyting', 'Focusgate: leaderboard', 'Focusgate: рейтинг'], N, 'compete bellashuv', fg('compete')],
+      ['fg-settings', '⚙️', ['Focusgate: sozlamalar va ulash', 'Focusgate: settings and connection', 'Focusgate: настройки и подключение'], N, 'install ornatish extension kengaytma windows linux android ulash установить', fg('settings')],
+      ['login', '🔑', ['Kirish / ro\'yxatdan o\'tish', 'Sign in / sign up', 'Войти / регистрация'], C, 'login register account akkaunt google telegram аккаунт', function () { openAccountLinkModal(); }, function () { return !S.cloudLinked; }],
+      ['acc-status', '☁️', ['Sinxronlash holati', 'Sync status', 'Статус синхронизации'], C, 'sync cloud bulut account akkaunt облако аккаунт', acc('status')],
+      ['acc-coins', '🪙', ['Tanga tarixi (serverda) va tiklash', 'Coin history (server) and restore', 'История монет (сервер) и возврат'], C, 'restore tiklash lost yoqolgan', acc('coins')],
+      ['acc-backups', '🗂', ['Bulutdagi zaxiralar', 'Cloud backups', 'Копии в облаке'], C, 'backup zaxira restore tiklash копия', acc('backups')],
+      ['acc-history', '🕘', ['Vazifa o\'zgarishlari tarixi', 'Task change history', 'История изменений'], C, 'undo history qaytarish changes', acc('history')],
+      ['acc-devices', '📱', ['Qurilmalar', 'Devices', 'Устройства'], C, 'device logout sign out chiqish phone kompyuter выйти', acc('devices')],
+      ['acc-login', '🔑', ['Kirish usullari: parol, email, Google, Telegram', 'Sign-in methods: password, email, Google, Telegram', 'Способы входа: пароль, email, Google, Telegram'], C, 'password parol email google telegram 2fa', acc('login')],
+      ['acc-accounts', '👥', ['Akkauntlarni almashtirish', 'Switch accounts', 'Сменить аккаунт'], C, 'account switch almashtirish', acc('accounts')],
+      ['acc-lock', '🔐', ['PIN qulf', 'PIN lock', 'PIN-блокировка'], C, 'pin lock himoya security qulf защита', acc('lock')],
+      ['export', '📤', ['Ma\'lumotni eksport qilish', 'Export data', 'Экспорт данных'], C, 'export backup json file fayl saqlash файл', function () { exportAppData(); }],
+      ['import', '📥', ['Ma\'lumotni import qilish', 'Import data', 'Импорт данных'], C, 'import restore json file fayl tiklash файл', function () { triggerImportAppData(); }],
+      ['set-push', '🔔', ['Bildirishnomalar', 'Notifications', 'Уведомления'], T, 'push notification eslatma reminder напоминания', settingsCard('x-push-card'), has('x-push-card')],
+      ['set-tg', '✈️', ['Telegram eslatmalari', 'Telegram reminders', 'Напоминания в Telegram'], T, 'telegram bot eslatma бот', settingsCard('x-tg-card'), has('x-tg-card')],
+      ['set-ci', '🌅', ['Har kuni so\'rash', 'Daily check-in', 'Ежедневный опрос'], T, 'checkin mood sleep kayfiyat uyqu', settingsCard('x-ci-card'), has('x-ci-card')],
+      ['set-install', '📲', ['Ilovani o\'rnatish', 'Install the app', 'Установить приложение'], T, 'install pwa download yuklab olish ornatish telefon скачать', settingsCard('x-install-settings'), has('x-install-settings')],
+      ['set-data', '💾', ['Ma\'lumotlar zaxirasi', 'Data backup', 'Резервная копия'], T, 'backup reset ochirish tozalash данные сброс', settingsCard('data-backup-section'), has('data-backup-section')],
       ['admin', '📈', [L('Admin paneli', 'Admin dashboard', 'Админ-панель')], T, 'admin panel statistika', function () { window.openAdminPanel && window.openAdminPanel(); }, function () { return !!window._isAdmin; }]
     ];
     // Sozlamalar guruhlari — DOM'dan (til almashsa ham to'g'ri nom)
     try {
       document.querySelectorAll('#settings-panel .settings-sub-card[id]').forEach(function (c) {
         var ti = c.querySelector('.settings-sub-title'), sub = c.querySelector('.settings-sub-subtitle'), ic = c.querySelector('.settings-sub-icon');
-        if (!ti) return;
-        list.push(['set-' + c.id, ic ? ic.textContent.trim() : '⚙️', [ti.textContent.trim()], T, 'settings sozlamalar ' + (sub ? sub.textContent : ''), settingsCard(c.id)]);
+        if (!ti || c.id === 'focusgate-settings-card' || c.id === 'feedback-settings-card' || c.id === 'ops-promo-card') return; // bular yuqorida alohida bor
+        list.push(['set-' + c.id, ic ? ic.textContent.trim() : '⚙️', [ti.textContent.trim().replace(/^[^\p{L}\p{N}]+/u, '')], T, 'settings sozlamalar ' + (sub ? sub.textContent : ''), settingsCard(c.id), null, c.textContent]);
       });
     } catch (e) {}
+    // Hub'ga yangi bo'lim qo'shilsa, qidiruvda o'zi chiqadi
+    list.forEach(function (c) { if (c[0] === 'timeline' && sec('timeline')) c[5] = sec('timeline').act; });
+    var ids = {}; list.forEach(function (c) { ids[c[0]] = 1; }); ids.pomo = 1;
+    (X.secs || []).forEach(function (s) { if (!ids[s.id]) list.push([s.id, s.icon, [s.label], N, s.id, s.act]); });
     return list.filter(function (c) { return !c[6] || c[6](); }).map(function (c) {
-      return { id: c[0], icon: c[1], title: c[2][0], group: c[3], kw: norm(c[2][0] + ' ' + c[4]), run: c[5] };
+      var n = c[2], ttl = n.length === 3 ? L(n[0], n[1], n[2]) : n[0];
+      return { id: c[0], icon: c[1], title: ttl, group: c[3], kw: norm(ttl + ' ' + n.join(' ') + ' ' + c[4]), body: c[7] ? norm(c[7]) : '', run: c[5] };
     });
   }
+  function xdata() { try { return window.xSearchData() || {}; } catch (e) { return {}; } }
   function taskItems() {
     var out = [];
     try {
       (S.tasks || []).forEach(function (t) {
         if (!t || !t.name) return;
-        out.push({ id: 'task-' + t.id, icon: t.emoji || (t.done ? '✅' : '⬜'), title: t.name, group: 'task', kw: norm(t.name + ' ' + (t.note || '')),
+        out.push({ id: 'task-' + t.id, icon: t.emoji || (t.done ? '✅' : '⬜'), title: t.name, group: 'task', kw: norm(t.name + ' ' + (t.note || '') + ' ' + (t.subtasks || []).map(function (s) { return s && s.name || ''; }).join(' ')),
           sub: t.startTime ? t.startTime : '',
           run: function () { call(function () { showTab('tasks'); }); setTimeout(function () { call(function () { openTaskSheet(t.id); }); }, 140); } });
       });
       (S.goals || []).forEach(function (g) {
         var nm = g && (g.name || g.title); if (!nm) return;
-        out.push({ id: 'goal-' + (g.id || nm), icon: g.emoji || '🎯', title: nm, group: 'goal', kw: norm(nm), run: go('goals') });
+        out.push({ id: 'goal-' + (g.id || nm), icon: g.emoji || '🎯', title: nm, group: 'goal', kw: norm(nm), run: go('goals', function () { var q = '#goals-list [data-id="' + g.id + '"]', c = document.querySelector(q); if (!c) { _goalsFilter = 'all'; renderGoals(); c = document.querySelector(q); } if (c) flash(c); else openGoalCalendar(g.id); }) });
+      });
+      (S.rewards || []).forEach(function (r, i) {
+        if (r && r.name) out.push({ id: 'rew-' + r.id, icon: r.icon || r.emoji || '🎁', title: r.name, group: 'reward', kw: norm(r.name), sub: r.cost + ' 🪙', run: go('rewards', function () { flash(document.querySelectorAll('#rewards-grid .rw-card')[i]); }) });
+      });
+      (S.xNotes || []).forEach(function (n) {
+        if (n && n.t) out.push({ id: 'note-' + n.id, icon: '📝', title: n.t.replace(/\s+/g, ' ').slice(0, 80), group: 'note', kw: norm(n.t), run: function () { window.xTodayOpen('notes'); setTimeout(function () { flash(document.querySelector('.x-nt-it[data-id="' + n.id + '"]')); }, 200); } });
+      });
+      ((S.friends && S.friends.list) || []).forEach(function (f) {
+        if (f && f.name) out.push({ id: 'fr-' + f.id, icon: '👤', title: f.name, group: 'friend', kw: norm(f.name), run: function () { openFriendsModal(); setTimeout(function () { call(function () { showFriendProfileModal(f.id); }); }, 200); } });
+      });
+      (xdata().items || []).forEach(function (x) {
+        var k = L(x.kind[0], x.kind[1], x.kind[2]);
+        out.push({ id: 'shop-' + x.id, icon: x.icon, title: L(x.n[0], x.n[1], x.n[2]), group: 'item', kw: norm(x.n.join(' ') + ' ' + x.kind.join(' ')), sub: k + (x.price ? ' · ' + x.price : ''), run: function () { window.xOpenShopItem(x.id); } });
       });
     } catch (e) {}
     return out;
+  }
+  // So'z boshi bitta harf farqi bilan mosmi (almashgan, tushib qolgan yoki ortiqcha harf)
+  function near(w, k) {
+    if (k.indexOf(w) === 0) return true;
+    if (w.length < 5 || k.length < 4) return false;
+    var i = 0; while (i < w.length && w.charAt(i) === k.charAt(i)) i++;
+    var a = w.slice(i + 1), sw = k.charAt(i + 1) + k.charAt(i) + k.slice(i + 2);
+    return k.slice(i + 1).indexOf(a) === 0 || k.slice(i).indexOf(a) === 0 || k.slice(i + 1).indexOf(w.slice(i)) === 0 || sw.indexOf(w.slice(i)) === 0;
   }
   function score(item, q) {
     if (!q) return 1;
     var kw = item.kw, t = norm(item.title);
     if (t.indexOf(q) === 0) return 100;
-    if (t.indexOf(q) !== -1) return 80;
+    if ((' ' + t).indexOf(' ' + q) !== -1) return 80;
+    if (q.length > 3 && t.indexOf(q) !== -1) return 60;
     var words = q.split(' '), all = true, sc = 0;
-    words.forEach(function (w) { var i = kw.indexOf(w); if (i === -1) all = false; else sc += (i === 0 || kw.charAt(i - 1) === ' ') ? 12 : 6; });
+    words.forEach(function (w) { var i = w.length < 4 ? (' ' + kw).indexOf(' ' + w) : kw.indexOf(w); // qisqa so'z — faqat so'z boshidan
+      if (i === -1) all = false; else sc += (i === 0 || kw.charAt(i - 1) === ' ') ? 12 : 6; });
     if (all) return 40 + sc;
-    // harflar ketma-ketligi (fuzzy)
+    // Karta ichidagi yozuvlar (sozlamalarning ayrim bandlari)
+    if (item.body && q.length > 2 && words.every(function (w) { return (' ' + item.body).indexOf(' ' + w) !== -1; })) return 30;
     if (q.length < 4) return 0;
-    var j = 0; for (var k = 0; k < t.length && j < q.length; k++) if (t.charAt(k) === q.charAt(j)) j++;
-    return j === q.length ? 20 : 0;
+    // Bitta harf xatosi
+    if (words.every(function (w) { return kw.split(' ').some(function (k) { return near(w, k); }); })) return 25;
+    return 0;
   }
   var RECENT_KEY = 'luCmdRecent';
   function recent() { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]') || []; } catch (e) { return []; } }
@@ -137,7 +239,9 @@
   var CP = null;
   function groupName(g) {
     return g === 'recent' ? L('So\'nggi', 'Recent', 'Недавние') : g === 'act' ? L('Amallar', 'Actions', 'Действия') : g === 'nav' ? L('Bo\'limlar', 'Go to', 'Разделы')
-      : g === 'tool' ? L('Sozlamalar', 'Settings', 'Настройки') : g === 'task' ? L('Vazifalar', 'Tasks', 'Задачи') : L('Maqsadlar', 'Goals', 'Цели');
+      : g === 'tool' ? L('Sozlamalar', 'Settings', 'Настройки') : g === 'task' ? L('Vazifalar', 'Tasks', 'Задачи')
+      : g === 'acc' ? L('Akkaunt va ma\'lumot', 'Account and data', 'Аккаунт и данные') : g === 'reward' ? L('Mukofotlar', 'Rewards', 'Награды') : g === 'note' ? L('Eslatmalar', 'Notes', 'Заметки')
+      : g === 'friend' ? L('Do\'stlar', 'Friends', 'Друзья') : g === 'item' ? L('Do\'kon', 'Shop', 'Магазин') : L('Maqsadlar', 'Goals', 'Цели');
   }
   function openPalette(initial) {
     if (CP) { CP.input.focus(); return; }
@@ -158,7 +262,7 @@
       '</div>';
     document.body.appendChild(ov);
     var input = ov.querySelector('.lub-cp-in'), listEl = ov.querySelector('.lub-cp-list');
-    input.placeholder = L('Qidiring yoki buyruq yozing… (masalan: add)', 'Search or type a command… (e.g. add)', 'Поиск или команда… (например: add)');
+    input.placeholder = L('Hamma narsadan qidiring…', 'Search everything…', 'Поиск по всему приложению…');
     CP = { ov: ov, input: input, list: listEl, items: [], sel: 0, cmds: commands(), tasks: taskItems(), demo: null };
     function render() {
       var q = norm(input.value), rows = [];
@@ -166,14 +270,14 @@
         var rc = recent(), byId = {};
         CP.cmds.forEach(function (c) { byId[c.id] = c; });
         rc.forEach(function (id) { if (byId[id]) rows.push(Object.assign({}, byId[id], { group: 'recent' })); });
-        CP.cmds.forEach(function (c) { if ((c.group === 'act' || c.group === 'nav') && rc.indexOf(c.id) === -1) rows.push(c); });
+        CP.cmds.forEach(function (c) { if (rc.indexOf(c.id) === -1) rows.push(c); });
       } else {
         CP.cmds.concat(CP.tasks).forEach(function (c) { var s = score(c, q); if (s > 0) rows.push(Object.assign({ _s: s + (c.group === 'act' ? 6 : 0) }, c)); });
         rows.sort(function (a, b) { return b._s - a._s; });
         rows = rows.slice(0, 40);
         // guruhlab
-        var order = ['act', 'nav', 'task', 'goal', 'tool'], g = {};
-        rows.forEach(function (r) { (g[r.group] = g[r.group] || []).push(r); });
+        var order = [], g = {}; // guruhlar — eng mos natijasi bo'yicha
+        rows.forEach(function (r) { if (!g[r.group]) { g[r.group] = []; order.push(r.group); } g[r.group].push(r); });
         rows = []; order.forEach(function (k) { if (g[k]) rows = rows.concat(g[k]); });
       }
       CP.items = rows; CP.sel = Math.min(CP.sel, Math.max(0, rows.length - 1));
@@ -199,7 +303,7 @@
     }
     function run(i) {
       var it = CP.items[i]; if (!it) return;
-      if (it.group !== 'task' && it.group !== 'goal') pushRecent(it.id);
+      if (CP.cmds.some(function (c) { return c.id === it.id; })) pushRecent(it.id);
       closePalette();
       setTimeout(function () { call(it.run); }, 30);
     }
