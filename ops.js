@@ -9,7 +9,7 @@
 // ============================================================
 (function () {
   'use strict';
-  window.APP_VERSION = 'v150'; // sw.js CACHE_VERSION bilan bir xil
+  window.APP_VERSION = 'v168'; // sw.js CACHE_VERSION bilan bir xil
 
   function L(uz, en, ru) { try { return _cl(uz, en, ru); } catch (e) { return uz; } }
   function H(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -77,7 +77,6 @@
     friends: [['👥 Do\'stlar', 'Friends', 'Друзья'], '#header-friends-btn, #friends-settings-card', null],
     duels: [['⚔️ Duel / chorlov', 'Duels', 'Дуэли'], '#friends-tab-challenge', null],
     party: [['🎉 Party / World Party', 'Party / World Party', 'Пати'], '#friends-tab-party', null],
-    clans: [['🛡 Klanlar', 'Clans', 'Кланы'], '[data-sec="clans"], [data-tool="clans"]', null],
     feed: [['📰 Lenta', 'Feed', 'Лента'], '[data-sec="feed"]', null],
     spin: [['🎡 Omad g\'ildiragi', 'Spin wheel', 'Колесо'], '[data-sec="spin"], [data-tool="spin"]', null],
     promo: [['🎁 Promo-kod', 'Promo codes', 'Промокоды'], '#ops-promo-card', null]

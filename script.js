@@ -8369,19 +8369,20 @@ function restoreAutoSnapshot(day) {
   });
 }
 
+var TARIX_MAX = 500;
 // ☁️ Sinxronizatsiya holati belgisi
 function renderSyncPill() {
   var el = document.getElementById('sync-pill');
   if (!el || typeof S === 'undefined' || !S) return;
   var state, txt, n = 0;
   try { n = cloudPendingCount(); } catch (e) {}
-  var nTxt = n ? ' (' + n + ')' : '';
+  var wait = n ? ' · ' + _cl(n + ' ta o\'zgarish kutmoqda', n + (n > 1 ? ' changes' : ' change') + ' waiting', 'ждёт изменений: ' + n) : '';
   if (!S.cloudLinked) { state = navigator.onLine ? 'local' : 'offline'; txt = (navigator.onLine ? '💾 ' : '📴 ') + _cl('Qurilmada saqlangan', 'Saved on device', 'Сохранено на устройстве'); }
   else if (!_cloudOwnerOk()) { state = 'loading'; txt = '⏳ ' + _cl('Akkaunt yuklanmoqda…', 'Loading account…', 'Загрузка аккаунта…'); }
-  else if (!navigator.onLine) { state = 'offline'; txt = '📴 ' + _cl('Oflayn — keyin yuboriladi', 'Offline — will sync later', 'Офлайн — отправим позже') + nTxt; }
-  else if (window._cloudLastErr && n) { state = 'error'; txt = '⚠️ ' + _cl('Yuborilmadi — qayta urinilmoqda', 'Not synced — retrying', 'Не отправлено — повторяем') + nTxt; }
-  else if (n) { state = 'pending'; txt = '⏳ ' + _cl('Yuborilmoqda…', 'Syncing…', 'Синхронизация…') + nTxt; }
-  else { state = 'ok'; txt = '✓ ' + _cl('Bulutda saqlandi', 'Synced', 'Синхронизировано'); }
+  else if (!navigator.onLine) { state = 'offline'; txt = '📴 ' + _cl('Internet yo\'q', 'No internet', 'Нет интернета') + wait; }
+  else if (window._cloudLastErr && n) { state = 'error'; txt = '⚠️ ' + _cl('Yuborilmadi', 'Not sent', 'Не отправлено') + wait; }
+  else if (n) { state = 'pending'; txt = '⏳ ' + _cl('Saqlanmoqda…', 'Saving…', 'Сохранение…'); }
+  else { state = 'ok'; txt = '✓ ' + _cl('Saqlandi', 'Saved', 'Сохранено'); }
   el.className = 'sync-pill sync-' + state;
   if (el.textContent !== txt) el.textContent = txt;
   el.title = window._cloudLastOkAt ? _cl('Oxirgi sinxron: ', 'Last synced: ', 'Последняя синхронизация: ') + new Date(window._cloudLastOkAt).toLocaleTimeString() : _cl('Sinxronlash markazi', 'Sync center', 'Центр синхронизации');
@@ -8833,7 +8834,8 @@ try {
 // ============================================================
 var _pendingTodoUpserts = {};   // task_id -> {task, orderIndex} — hali bulutga yuborilmagan
 var _pendingTodoDeletes = {};   // task_id -> true — hali bulutdan o'chirilmagan
-var _todosCloudSyncTimer = null;
+var _todosCloudSyncTimer = null, _todosInflight = 0;
+var _todoSrv = {};              // task_id -> serverdagi oxirgi ko'rilgan nusxa (JSON) — maydonma-maydon birlashtirish asosi
 // 💾 Yuborilmagan task o'zgarishlari va oxirgi sinxron nusxa ("asos") qurilmada akkaunt bo'yicha saqlanadi:
 // internetsiz qilingan o'zgarish ilova yopilsa ham yo'qolmaydi, qayta ochilganda faqat haqiqiy o'zgarishlar yuboriladi
 // (boshqa qurilmadagi yangiroq tasklar eski nusxa bilan bosib yuborilmaydi).
@@ -8841,6 +8843,7 @@ var _cloudQueueUid = null, _cloudQueueSaveT = null;
 // v2: eski (v1) navbatlarda bo'sh holatda yozilgan "hammasini o'chir" yozuvlari bo'lishi mumkin edi — ular o'qilmaydi
 function _cloudQueueKey(uid) { return 'cloudQueue2_' + uid; }
 try { for (var _qi = localStorage.length - 1; _qi >= 0; _qi--) { var _qk = localStorage.key(_qi); if (_qk && _qk.indexOf('cloudQueue_') === 0) localStorage.removeItem(_qk); } } catch (e) {}
+function _cloudQueueObj() { return { base: _lastSyncedTasks, srv: _todoSrv, ups: _pendingTodoUpserts, dels: _pendingTodoDeletes, at: Date.now() }; }
 function _cloudQueueLoad() {
   var uid = S && S.cloudUserId;
   // Faqat holat shu akkauntniki ekani tasdiqlangandan keyin (bulut o'qilgan): aks holda bo'sh/mehmon ro'yxat
@@ -8853,6 +8856,9 @@ function _cloudQueueLoad() {
     var here = {}; (S.tasks || []).forEach(function (t) { if (t) here[t.id] = true; });
     // "Asos" faqat qurilmada bor tasklar uchun — u o'zi hech qachon o'chirishga sabab bo'lmaydi
     if (q.base && typeof q.base === 'object') Object.keys(q.base).forEach(function (k) { if (here[k] && !(k in _lastSyncedTasks)) _lastSyncedTasks[k] = q.base[k]; });
+    var sv = q.srv && typeof q.srv === 'object' ? q.srv : null;
+    if (sv) Object.keys(sv).forEach(function (k) { if (!(k in _todoSrv)) _todoSrv[k] = sv[k]; });
+    else Object.keys(q.base || {}).forEach(function (k) { if (!(q.ups && q.ups[k]) && !(k in _todoSrv)) _todoSrv[k] = q.base[k]; });
     if (q.ups && typeof q.ups === 'object') Object.keys(q.ups).forEach(function (k) { if (!_pendingTodoUpserts[k] && !_pendingTodoDeletes[k]) _pendingTodoUpserts[k] = q.ups[k]; });
     if (q.dels && typeof q.dels === 'object') Object.keys(q.dels).forEach(function (k) { if (!_pendingTodoUpserts[k] && !here[k]) _pendingTodoDeletes[k] = true; });
   } catch (e) {}
@@ -8862,7 +8868,7 @@ function _cloudQueueLoad() {
 function _cloudQueueReset(uid) {
   _pendingTodoUpserts = {}; _pendingTodoDeletes = {};
   _cloudQueueUid = uid;
-  try { localStorage.setItem(_cloudQueueKey(uid), JSON.stringify({ base: _lastSyncedTasks, ups: {}, dels: {}, at: Date.now() })); } catch (e) {}
+  try { localStorage.setItem(_cloudQueueKey(uid), JSON.stringify({ base: _lastSyncedTasks, srv: _todoSrv, ups: {}, dels: {}, at: Date.now() })); } catch (e) {}
   _bgPut('queue', { uid: uid, ups: {}, dels: {} });
 }
 // 🛡 Ommaviy o'chirishdan himoya: foydalanuvchi o'zi ko'p task o'chirmagan bo'lsa (bulk, reset), bir yo'la ko'p task
@@ -8878,19 +8884,73 @@ function _cloudQueueSave() {
   _cloudQueueSaveT = setTimeout(function () {
     _cloudQueueSaveT = null;
     var uid = S && S.cloudUserId; if (!uid || _cloudQueueUid !== uid) return;
-    try { localStorage.setItem(_cloudQueueKey(uid), JSON.stringify({ base: _lastSyncedTasks, ups: _pendingTodoUpserts, dels: _pendingTodoDeletes, at: Date.now() })); } catch (e) {}
+    try { localStorage.setItem(_cloudQueueKey(uid), JSON.stringify(_cloudQueueObj())); } catch (e) {}
     var hasPending = !!(Object.keys(_pendingTodoUpserts).length || Object.keys(_pendingTodoDeletes).length);
-    _bgPut('queue', { uid: uid, ups: _pendingTodoUpserts, dels: _pendingTodoDeletes });
+    var sb = {}; Object.keys(_pendingTodoUpserts).forEach(function (k) { if (_todoSrv[k]) sb[k] = _todoSrv[k]; });
+    _bgPut('queue', { uid: uid, ups: _pendingTodoUpserts, dels: _pendingTodoDeletes, srv: sb });
     if (hasPending) _bgRequestSync();
   }, 400);
 }
-function cloudPendingCount() { return Object.keys(_pendingTodoUpserts).length + Object.keys(_pendingTodoDeletes).length + (typeof _appStateTimer !== 'undefined' && _appStateTimer ? 1 : 0) + (typeof _cloudSyncTimer !== 'undefined' && _cloudSyncTimer ? 1 : 0); }
+function cloudPendingCount() {
+  return Object.keys(_pendingTodoUpserts).length + Object.keys(_pendingTodoDeletes).length + _todosInflight +
+    (_appStateTimer || _appPushing || _appRetryT ? 1 : 0) + (_cloudSyncTimer || _profPushing || _profRetryT ? 1 : 0);
+}
 
 /* upsertTodoRow: blok boshiga (global var sifatida) ko'chirildi */
 
 /* deleteTodoRow: blok boshiga (global var sifatida) ko'chirildi */
 
 /* loadAllTodos: blok boshiga (global var sifatida) ko'chirildi */
+
+// 🆔 Yangi vazifa/mukofot raqami: har qurilmaning o'z oralig'i bor — internetsiz ikki qurilmada bir xil raqam chiqmaydi
+function _ludDeviceId() {
+  var id = null; try { id = localStorage.getItem('ludDeviceId'); } catch (e) {}
+  if (id) return id;
+  try { id = crypto.randomUUID(); } catch (e) { id = 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
+  try { localStorage.setItem('ludDeviceId', id); } catch (e) {}
+  return id;
+}
+var _idSeqMem = 0;
+function newLudId(list) {
+  var slot = 0, seq = 0;
+  try { slot = Number(localStorage.getItem('ludIdSlot')) || 0; seq = Number(localStorage.getItem('ludIdSeq')) || 0; } catch (e) {}
+  if (!slot) { slot = 1000 + Math.floor(Math.random() * 89000); try { localStorage.setItem('ludIdSlot', String(slot)); } catch (e) {} }
+  seq = Math.max(seq, _idSeqMem);
+  var used = {}; [S.tasks, S.rewards, S.chestTasks, list].forEach(function (a) { (a || []).forEach(function (x) { if (x) used[x.id] = 1; }); });
+  do { seq++; } while (used[slot * 1e6 + seq]);
+  _idSeqMem = seq; try { localStorage.setItem('ludIdSeq', String(seq)); } catch (e) {}
+  return slot * 1e6 + seq;
+}
+function _taskAssign(target, src) { Object.keys(target).forEach(function (k) { if (!(k in src)) delete target[k]; }); Object.assign(target, JSON.parse(JSON.stringify(src))); }
+// Yuboriladigan qatorlarni serverdagi bilan solishtiradi (joyida o'zgartiradi). true — S.tasks o'zgardi
+function _todosReconcile(rows, upserts, sent) {
+  var changed = false;
+  rows.forEach(function (row) {
+    var u = upserts.filter(function (x) { return x.task_id === row.task_id; })[0]; if (!u || !row.task_data) return;
+    var remote = row.task_data, rc = _canon(remote), b = null;
+    try { b = _todoSrv[row.task_id] ? JSON.parse(_todoSrv[row.task_id]) : null; } catch (e) {}
+    if ((b && _canon(b) === rc) || _canon(u.task_data) === rc) return;
+    var live = (S.tasks || []).filter(function (t) { return t && t.id === row.task_id; })[0];
+    if (!b && !(remote.name === u.task_data.name || remote.createdAt === u.task_data.createdAt)) {
+      // Ikki qurilmada tasodifan bir xil raqamli BOSHQA-BOSHQA vazifa: mahalliysi yangi raqam oladi, ikkalasi ham qoladi
+      var nid = newLudId(); u.task_id = nid; u.task_data = Object.assign({}, u.task_data, { id: nid });
+      if (live) live.id = nid;
+      (S.tasks = S.tasks || []).push(remote);
+      if (Array.isArray(S.taskOrder)) { var oi = S.taskOrder.indexOf(row.task_id); if (oi !== -1) S.taskOrder[oi] = nid; S.taskOrder.push(row.task_id); }
+      sent[nid] = { task: u.task_data, orderIndex: u.order_index }; delete sent[row.task_id];
+      _lastSyncedTasks[nid] = JSON.stringify(live || u.task_data); _lastSyncedTasks[row.task_id] = JSON.stringify(remote); _todoSrv[row.task_id] = JSON.stringify(remote);
+      changed = true; return;
+    }
+    var mineCopy = JSON.parse(JSON.stringify(live || u.task_data)), cf = [];
+    var m = _cloudMerge3(b || undefined, mineCopy, remote, cf); m.id = row.task_id;
+    if (cf.length) { try { if (window.LUAccount && window.LUAccount.addConflict) window.LUAccount.addConflict(row.task_id, remote, mineCopy, cf); } catch (e) {} }
+    u.task_data = JSON.parse(JSON.stringify(m));
+    sent[row.task_id] = { task: u.task_data, orderIndex: u.order_index };
+    _todoSrv[row.task_id] = JSON.stringify(remote);
+    if (live) { _taskAssign(live, m); _lastSyncedTasks[row.task_id] = JSON.stringify(live); delete _pendingTodoUpserts[row.task_id]; changed = true; }
+  });
+  return changed;
+}
 
 // Navbatga yig'ilgan o'zgarishlarni (yozish/o'chirish) 1.5s kutib, bitta
 // batch so'rov sifatida Supabase'ga yuboradi.
@@ -8921,7 +8981,6 @@ function scheduleTodosCloudSync(immediate) {
       deleteIds = [];
       setTimeout(function () { try { _cloudRefreshTodos(); } catch (e) {} }, 300);
     }
-    upserts.forEach(function (u) { _todoEchoRecord(u.task_id, JSON.stringify(u.task_data)); });
     var sentUp = _pendingTodoUpserts, sentDel = _pendingTodoDeletes;
     _pendingTodoUpserts = {};
     _pendingTodoDeletes = {};
@@ -8934,19 +8993,27 @@ function scheduleTodosCloudSync(immediate) {
       _todosCloudSyncTimer = setTimeout(function () { _todosCloudSyncTimer = null; scheduleTodosCloudSync(true); }, 15000);
     };
     _cloudQueueSave();
+    _todosInflight = upserts.length + deleteIds.length;
     try {
       if (upserts.length) {
+        // 🔀 Yuborishdan oldin serverdagisini ko'ramiz: boshqa qurilma o'zgartirgan bo'lsa — maydonma-maydon birlashtiramiz
+        var cur = await supabase.from('todos').select('task_id,task_data').eq('user_id', uid).in('task_id', upserts.map(function (u) { return u.task_id; }));
+        if (cur.error) throw cur.error;
+        if (_todosReconcile(cur.data || [], upserts, sentUp)) { try { writeLocalTasks(S.tasks || []); } catch (e) {} _rtRenderSoon(); }
+        upserts.forEach(function (u) { _todoEchoRecord(u.task_id, JSON.stringify(u.task_data)); if (!window._noTodoDevice) u.device_id = _ludDeviceId(); });
         var r1 = await supabase.from('todos').upsert(upserts, { onConflict: 'user_id,task_id' });
-        if (r1.error) { console.warn('[Todos sync] yozishda xatolik:', r1.error.message); requeue(sentUp, {}); }
-        else upserts.forEach(function (u) { _cloudTaskIdsSet(u.task_id, true); });
+        if (r1.error && /device_id/.test(r1.error.message || '')) { window._noTodoDevice = true; upserts.forEach(function (u) { delete u.device_id; }); r1 = await supabase.from('todos').upsert(upserts, { onConflict: 'user_id,task_id' }); }
+        if (r1.error) { console.warn('[Todos sync] yozishda xatolik:', r1.error.message); window._cloudLastErr = r1.error.message; requeue(sentUp, {}); }
+        else upserts.forEach(function (u) { _cloudTaskIdsSet(u.task_id, true); _todoSrv[u.task_id] = JSON.stringify(u.task_data); });
       }
       if (deleteIds.length) {
         var r2 = await supabase.from('todos').delete().eq('user_id', uid).in('task_id', deleteIds);
         if (r2.error) { console.warn('[Todos sync] o\'chirishda xatolik:', r2.error.message); requeue({}, sentDel); }
-        else deleteIds.forEach(function (id) { _cloudTaskIdsSet(id, false); });
+        else deleteIds.forEach(function (id) { _cloudTaskIdsSet(id, false); delete _todoSrv[id]; });
       }
       if (!Object.keys(_pendingTodoUpserts).length && !Object.keys(_pendingTodoDeletes).length) { window._cloudLastOkAt = Date.now(); window._cloudLastErr = null; }
     } catch (e) { console.warn('[Todos sync] tarmoq xatoligi:', e); window._cloudLastErr = String(e && e.message || e); requeue(sentUp, sentDel); }
+    finally { _todosInflight = 0; }
     _cloudQueueSave();
   };
   if (immediate) run(); else _todosCloudSyncTimer = setTimeout(run, 1500);
@@ -9343,9 +9410,9 @@ async function _importPushCloud(hasTasks, hasState) {
         if (d.profile) { d.profile = Object.assign({}, d.profile); delete d.profile.photo; delete d.profile.loginMethod; }
         d._ls = {};
         _CLOUD_LS_KEYS.forEach(function (k) { try { var v = localStorage.getItem(k); if (v != null) d._ls[k] = v; } catch (e) {} });
-        var r = await supabase.from('app_state').upsert({ user_id: uid, data: d, updated_at: now }, { onConflict: 'user_id' }).select('updated_at').maybeSingle();
+        var r = await supabase.from('app_state').upsert({ user_id: uid, data: window.LUCrypt ? await window.LUCrypt.seal(d) : d, updated_at: now }, { onConflict: 'user_id' }).select('updated_at').maybeSingle();
         if (r.error) ok = false;
-        else { w.data._cloudSyncedAt = (r.data && Date.parse(r.data.updated_at)) || Date.now(); localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(w)); }
+        else { w.data._cloudSyncedAt = (r.data && Date.parse(r.data.updated_at)) || Date.now(); localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(w)); localStorage.setItem('ludSyncBase_' + uid, JSON.stringify(d)); }
       }
     } catch (e) { ok = false; }
     // 🎁 Mukofot tarixi (reward_log): bulutda yo'q yozuvlar qo'shiladi, mahalliy id'lar bulutdagisiga almashtiriladi
@@ -9394,7 +9461,8 @@ async function _importPushCloud(hasTasks, hasState) {
         }
         _cloudTaskIdsSave(rows.map(function (x) { return x.task_id; }));
         _lastSyncedTasks = {};
-        rows.forEach(function (x) { _lastSyncedTasks[x.task_id] = JSON.stringify(x.task_data); });
+        _todoSrv = {};
+        rows.forEach(function (x) { _lastSyncedTasks[x.task_id] = _todoSrv[x.task_id] = JSON.stringify(x.task_data); });
         _cloudQueueReset(uid);
       }
     } catch (e) { ok = false; }
@@ -10666,7 +10734,7 @@ function saveTask() {
   }
 
   const task = {
-    id: S.nextId++, name, diff: mDiff, coins: taskTier(mDiff).c, penalty: taskTier(mDiff).p,
+    id: newLudId(), name, diff: mDiff, coins: taskTier(mDiff).c, penalty: taskTier(mDiff).p,
     repeat:mRepeat, days:mRepeat==='custom-days'?[...mDays]:null, dates:mRepeat==='dates'?mDates.slice():null,
     interval: mRepeat==='interval'?interval:null,
     nextDate: mRepeat==='interval'?startDate:null,
@@ -11719,7 +11787,7 @@ function addReward() {
     }
 
     var newReward = {
-      id: S.nextRid++,
+      id: newLudId(),
       name: fullName,
       icon: icon,
       cost: cost,
@@ -12751,7 +12819,7 @@ function extractSubtaskToTask(taskId, subId) {
   const sub = subs[idx];
   const _isOriginalTaskId = typeof sub.id === 'number' && sub.id < 1e11 && !S.tasks.some(function(x){ return x.id === sub.id; });
   const newTask = {
-    id: _isOriginalTaskId ? sub.id : S.nextId++, name: sub.name, diff: sub.diff||0, coins: sub.coins||0,
+    id: _isOriginalTaskId ? sub.id : newLudId(), name: sub.name, diff: sub.diff||0, coins: sub.coins||0,
     repeat: sub.repeat || 'daily',
     days: sub.repeat==='custom-days' ? (sub.days||[]) : null,
     interval: sub.repeat==='interval' ? (sub.interval||4) : null,
@@ -14894,7 +14962,7 @@ function ensureDebtTask() {
     var idx = Math.floor(new Date(td + 'T00:00:00').getTime() / 864e5) % list.length;
     var nm = String(list[idx] || list[0]);
     var em = (nm.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u) || [])[1] || '⚖️';
-    S.tasks.push({ id: S.nextId++, name: nm.replace(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u, ''), emoji: em, diff: 0, coins: 0, penalty: 0,
+    S.tasks.push({ id: newLudId(), name: nm.replace(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u, ''), emoji: em, diff: 0, coins: 0, penalty: 0,
       repeat: 'once', days: null, interval: null, nextDate: null, strictSchedule: false, dueDate: null, remindAt: null,
       startTime: null, endTime: null, pinned: true, done: false, doneDate: null, skipped: false, skippedDate: null, lastDoneDate: null,
       createdAt: td, label: '#ef4444', note: _cl('Qarz jazosi — bajarsangiz bugun mukofotlar ochiladi', 'Debt penalty — complete it to unlock rewards today', 'Штраф за долг — выполните, чтобы открыть награды'),
@@ -15100,13 +15168,6 @@ function renderRewardStats() {
   }
 }
 
-function toggleLevelPanel() {
-  const p = document.getElementById('level-panel');
-  var show = p.style.display === 'none';
-  p.style.display = show ? '' : 'none';
-  if (show) { p.classList.remove('lvp-in'); void p.offsetWidth; p.classList.add('lvp-in'); }
-}
-
 var _lvpLastCenteredLevel = null;
 function renderLevel() {
   const total = S.xp || 0;
@@ -15114,8 +15175,7 @@ function renderLevel() {
   const nextLv = LEVELS.find(l => l.level === lv.level + 1);
 
   // Badge in header
-  // 👤 belgisi (avvalgi alohida 👤 doira-tugmasi olib tashlandi — nik uchun joy ochiladi)
-  document.getElementById('level-icon').textContent = '👤';
+  // Tepadagi profil rasmi ustidagi kichik daraja belgisi
   var _lvb = document.getElementById('level-badge'); if (_lvb) _lvb.title = lv.icon + ' ' + (lv.name || ('Lv' + lv.level));
   document.getElementById('level-num').textContent = 'Lv' + lv.level;
 
@@ -15147,7 +15207,7 @@ function renderLevel() {
       : '<span class="lvp-need">🔒 ' + (l.min - total).toLocaleString('en-US').replace(/,/g, ' ') + ' XP</span>';
     return '<div class="lvp-step ' + cls + '" style="--i:' + i + '">' +
       '<span class="lvp-node">' + l.icon + '</span>' +
-      '<span class="lvp-info"><b>' + esc(levelName(l)) + '</b><small>' + l.min.toLocaleString('en-US').replace(/,/g, ' ') + ' XP' + (l.reward > 0 ? ' · <em>+' + l.reward + ' 🪙</em>' : '') + '</small>' +
+      '<span class="lvp-info"><b>' + esc(levelName(l)) + '</b><small>' + l.min.toLocaleString('en-US').replace(/,/g, ' ') + ' XP' + (l.reward > 0 ? '<em> · +' + l.reward + ' 🪙</em>' : '') + '</small>' +
         (typeof window.xLevelGiftHtml === 'function' ? window.xLevelGiftHtml(l.level, total >= l.min) : '') +
         (isCur && nextLv ? '<i class="lvp-mini"><s style="width:' + pct + '%"></s></i>' : '') + '</span>' +
       right + '</div>';
@@ -15163,13 +15223,23 @@ function renderLevel() {
     _lvpLastCenteredLevel = lv.level;
     try {
       var curEl = list.querySelector('.lvp-step.cur');
-      if (curEl) curEl.scrollIntoView({ block: 'center', inline: 'nearest' });
+      if (curEl) list.scrollLeft = curEl.offsetLeft - (list.clientWidth - curEl.offsetWidth) / 2;
     } catch (e) {}
   }
 }
 
 
+// 👤 Tepadagi profil rasmi (bosilsa profil ochiladi)
+function renderHeaderAvatar() {
+  var a = document.getElementById('hd-ava'); if (!a) return;
+  var ph = S.profile && S.profile.photo, nm = getDisplayUsername() || '?', key = ph || nm.charAt(0);
+  if (a._key === key) return;
+  a._key = key; a.textContent = '';
+  if (ph) { var im = document.createElement('img'); im.alt = ''; im.onerror = function () { a.textContent = nm.charAt(0).toUpperCase(); }; im.src = ph; a.appendChild(im); }
+  else a.textContent = nm.charAt(0).toUpperCase();
+}
 function updateHeaderUserTitle() {
+  try { renderHeaderAvatar(); } catch (e) {}
   var el = document.getElementById('user-title');
   if (!el) return;
   var nm = getDisplayUsername();
@@ -15206,7 +15276,7 @@ function econSampleTasks() {
    [4, '💻', _cl('2 soat loyiha ustida ishlash', 'Work on a project for 2 hours', '2 часа работы над проектом')]
   ].forEach(function (x) {
     var tr = taskTier(x[0]);
-    S.tasks.push({ id: S.nextId++, name: x[2], diff: x[0], coins: tr.c, penalty: 0, repeat: 'once', days: null, interval: null, nextDate: null,
+    S.tasks.push({ id: newLudId(), name: x[2], diff: x[0], coins: tr.c, penalty: 0, repeat: 'once', days: null, interval: null, nextDate: null,
       strictSchedule: false, dueDate: null, remindAt: null, startTime: null, endTime: null, autoPomo: false, pinned: false,
       done: false, doneDate: null, skipped: false, skippedDate: null, lastDoneDate: null, createdAt: today(), label: null,
       note: _cl("Misol vazifa — o'chirib yuborishingiz mumkin", 'Example task — feel free to delete it', 'Пример задачи — можно удалить'),
@@ -17589,6 +17659,7 @@ function renderProfile() {
   // Jami bajarilgan vazifalar
   el=document.getElementById('pstat-tasks'); if(el) el.textContent=S.totalTasksDone||0;
   // Avatar
+  try { renderHeaderAvatar(); } catch (e) {}
   var av=document.getElementById('profile-avatar');
   if(av){
     var photo=S.profile&&S.profile.photo;
@@ -18689,9 +18760,9 @@ function addTarixLog(type, desc, amount, uniqueKey, forceDate) {
   S.tarix.unshift({type:type, desc:desc, amount:amount, date:t, ts:_ts, uniqueKey:uniqueKey||null});
   if(amount>0) S.tarixTotalIn += amount;
   else if(amount<0) S.tarixTotalOut += Math.abs(amount);
-  // Faqat KO'RINADIGAN ro'yxat 200 taga cheklanadi — umrbod jami
+  // Faqat KO'RINADIGAN ro'yxat TARIX_MAX taga cheklanadi (undan eskisi — Sinxronlash markazi → Tanga tarixi) — umrbod jami
   // (S.tarixTotalIn/Out) bundan tegilmaydi.
-  if(S.tarix.length>200) S.tarix.pop();
+  if(S.tarix.length>TARIX_MAX) S.tarix.pop();
 }
 
 // "Tozalash" bosilganda darhol o'chirish o'rniga — tasdiqlash modali.
@@ -23589,7 +23660,6 @@ function buildDesktopShell() {
   _dsMove(document.getElementById('tabs-bar'), sidebar);
 
   _dsMove(document.getElementById('header-actions-right'), aside);
-  _dsMove(document.getElementById('level-panel'), aside);
 
   var shortcutsTitle = document.createElement('div');
   shortcutsTitle.id = 'ds-aside-title';
@@ -25281,7 +25351,7 @@ function saveChestTask() {
     // Faol chest vazifasi tahrirlansa — faol nusxa ham yangilanadi (noyoblik ko'paytmasi saqlanadi)
     if (_wasActive) { var _m = _q.base ? (_q.coins / _q.base) : 1; _q.id = _ed.id; _q.name = name; _q.base = _cv; _q.coins = Math.round(_cv * (_m || 1)); _q.diff = _dd; }
   }
-  else S.chestTasks.push({ id: S.nextCtId++, name: name, diff: _dd, coins: _cv, weight: _w, days: _days.length ? _days : null });
+  else S.chestTasks.push({ id: newLudId(), name: name, diff: _dd, coins: _cv, weight: _w, days: _days.length ? _days : null });
   _ctEditId = null;
   save();
   var ov = inp.closest('.ct-modal-overlay') || document.querySelector('.ct-modal-overlay');
@@ -25708,7 +25778,7 @@ function chestOpenPacks() {
     if (!S.chestTasks) S.chestTasks = []; if (!S.nextCtId) S.nextCtId = 1000;
     p.items.forEach(function (it) {
       var nm = _cl(it[0][0], it[0][1], it[0][2]); if (have[nm.toLowerCase()]) return;
-      var c = it[1]; S.chestTasks.push({ id: S.nextCtId++, name: nm, coins: c, diff: c <= 3 ? 1 : c <= 8 ? 2 : 3 }); have[nm.toLowerCase()] = 1; n++;
+      var c = it[1]; S.chestTasks.push({ id: newLudId(), name: nm, coins: c, diff: c <= 3 ? 1 : c <= 8 ? 2 : 3 }); have[nm.toLowerCase()] = 1; n++;
     });
     save(); renderChest(); ov.remove();
     toast('📦 ' + _cl(n + " ta vazifa qo'shildi", n + ' tasks added', 'Добавлено: ' + n));
@@ -25753,7 +25823,7 @@ function chestImport() {
         var nm = String((x && x.name) || '').trim().slice(0, 120); if (!nm || have[nm.toLowerCase()]) return;
         var c = Math.max(0, Math.min(12, Math.round(Number(x.coins) || 0)));
         var d = Array.isArray(x.days) ? x.days.filter(function (v) { return v >= 0 && v <= 6; }) : null;
-        S.chestTasks.push({ id: S.nextCtId++, name: nm, coins: c, diff: c <= 3 ? 1 : c <= 8 ? 2 : 3, weight: [1, 2, 3].indexOf(+x.weight) !== -1 ? +x.weight : 2, days: d && d.length ? d : null });
+        S.chestTasks.push({ id: newLudId(), name: nm, coins: c, diff: c <= 3 ? 1 : c <= 8 ? 2 : 3, weight: [1, 2, 3].indexOf(+x.weight) !== -1 ? +x.weight : 2, days: d && d.length ? d : null });
         have[nm.toLowerCase()] = 1; n++;
       });
       save(); renderChest(); toast('📥 ' + _cl(n + " ta vazifa qo'shildi", n + ' tasks imported', 'Импортировано: ' + n));
@@ -26358,7 +26428,7 @@ function tmPostponeTo(target, ds) {
 // ⧉ Nusxa: holat (bajarilgan/o'tkazilgan/muzlatilgan/overdue) tozalanadi, sub-tasklar yangi id bilan
 function _tmCloneTask(src) {
   var c = JSON.parse(JSON.stringify(src));
-  c.id = S.nextId++;
+  c.id = newLudId();
   c.done = false; c.doneDate = null; c.skipped = false; c.skippedDate = null; c.lastDoneDate = null;
   c.overdueFrom = null; c.overdueOn = null; c._ovBak = null; c.isFrozen = false; c.frozenAt = null;
   delete c.fromParentId; delete c.fromParentName;
@@ -28372,6 +28442,7 @@ var wsSubmitLogin = async function() {
       return;
     }
     var uid = res.data.user ? res.data.user.id : null;
+    if (window.LUSync2 && !(await window.LUSync2.mfaGate())) return;
     if (_cloudAccountSwitchReset(uid)) return;
     if (await _cloudCleanLoginIfExisting(uid)) return;
     S.cloudLinked = true;
@@ -28462,7 +28533,7 @@ function getOnboardingTourSteps() {
       desc: _cl("Pomodoro, Reyting, Do'stlar, Chest, Spin, Boss janglari va Do'kon — hammasi shu yerda.", 'Pomodoro, Leaderboard, Friends, Chest, Spin, Boss fights and the Shop all live here.', 'Помодоро, Рейтинг, Друзья, Сундук, Спин, Боссы и Магазин — всё здесь.'),
       advanced: _cl("Do'stingizni taklif qilsangiz (🎁 Taklif qil) — ikkalangiz ham 💎 olasiz.", 'Invite a friend (🎁 Invite) and you both get 💎.', 'Пригласите друга (🎁 Пригласить) — оба получите 💎.') },
     // 7. Profil — statistika, kalendar, sozlamalar
-    { tab: 'profile', target: nav('profile'),    placement: 'bottom', icon: '👤', title: _cl('Profil', 'Profile', 'Профиль'),
+    { tab: 'profile', target: '#level-badge', placement: 'bottom', icon: '👤', title: _cl('Profil', 'Profile', 'Профиль'),
       desc: _cl('Statistika, kalendar, kayfiyat kundaligi, yutuqlar va sozlamalar.', 'Stats, calendar, mood journal, achievements and settings.', 'Статистика, календарь, дневник настроения, достижения и настройки.'),
       advanced: _cl("Akkaunt bilan kirsangiz ma'lumotlaringiz bulutda saqlanadi va boshqa qurilmada ham ochiladi.", 'Sign in and your data is saved to the cloud and opens on other devices too.', 'Войдите в аккаунт — данные сохранятся в облаке и откроются на других устройствах.') },
     // 8. Do'stlar — sarlavhadagi tugma
@@ -29334,6 +29405,9 @@ function _profBaseSet(o) {
 function _profBaseFromS() { _profBaseSet({ coins: S.coins || 0, total_coins: S.totalCoins || 0, xp: S.xp || 0, gems: S.gems || 0 }); }
 function _profMergeServer(srv, fallbackBase) {
   var base = _profBaseGet() || fallbackBase || null, ch = [];
+  // Oldingi yozuvimiz serverga yetgan, lekin javobi kelmagan (internet uzilgan) bo'lsa — uni ikkinchi marta qo'shmaymiz
+  var may = null; try { may = JSON.parse(localStorage.getItem(_profBaseKey() + '_try') || 'null'); } catch (e) {}
+  if (may && _PROF_F.every(function (f) { return may[f[0]] == null || srv[f[0]] == null || Number(may[f[0]]) === Number(srv[f[0]]); })) base = may;
   if (base) _PROF_F.forEach(function (f) {
     if (srv[f[0]] == null || base[f[0]] == null) return;
     var d = (Number(srv[f[0]]) || 0) - base[f[0]];
@@ -29346,6 +29420,12 @@ function _profMergeServer(srv, fallbackBase) {
 }
 window._profMergeServer = _profMergeServer; window._profBaseFromS = _profBaseFromS;
 
+var _profRetryT = null, _profRetryN = 0, _profPushing = false, _profAgain = false;
+function _profRetry(err) {
+  window._cloudLastErr = String(err && err.message || err || 'network');
+  if (_profRetryT) return;
+  _profRetryT = setTimeout(function () { _profRetryT = null; scheduleCloudSync(true); }, Math.min(60000, 4000 * Math.pow(2, Math.min(_profRetryN++, 4))));
+}
 function scheduleCloudSync(immediate) {
   if (!S.cloudLinked || !S.cloudUserId || window._ludImporting) return;
   // Bulutdan holat tiklanmaguncha profilni yozmaymiz (tasks_completed/coins
@@ -29355,12 +29435,19 @@ function scheduleCloudSync(immediate) {
   var run = async function () {
     _cloudSyncTimer = null;
     if (!S.cloudLinked || !S.cloudUserId || !_cloudOwnerOk()) return;
+    if (_profPushing) { _profAgain = true; return; }
+    _profPushing = true;
+    try { await push(0); } catch (e) { console.warn('[Cloud sync] yuborilmadi:', e && e.message || e); _profRetry(e); }
+    finally { _profPushing = false; if (_profAgain) { _profAgain = false; scheduleCloudSync(); } }
+  };
+  var push = async function (tryN) {
     // 🎁 Serverda boshqa manbadan (admin sovg'asi, promo, boshqa qurilma) o'zgarish bo'lsa — o'sha farqni
     // mahalliy qiymatga qo'shamiz. Aks holda eski mahalliy raqam yuborilib, sovg'a bir necha soniyada "yo'qolardi".
-    try {
-      var cur = await supabase.from('profiles').select('coins,total_coins,xp,gems').eq('id', S.cloudUserId).maybeSingle();
-      if (cur && !cur.error && cur.data) _profMergeServer(cur.data);
-    } catch (e) {}
+    var uid = S.cloudUserId;
+    var cur = await supabase.from('profiles').select('coins,total_coins,xp,gems').eq('id', uid).maybeSingle();
+    if (cur.error) throw cur.error; // serverni ko'rmay turib yozmaymiz
+    if (cur.data) _profMergeServer(cur.data);
+    try { localStorage.removeItem(_profBaseKey() + '_try'); } catch (e) {}
     var photoUrl = (S.profile && S.profile.photo) || null;
     try { if (typeof cloudResolveAvatarUrl === 'function') photoUrl = await cloudResolveAvatarUrl(); } catch (e) {}
     var stamp = new Date().toISOString();
@@ -29405,7 +29492,26 @@ function scheduleCloudSync(immediate) {
     if (!window._noGemsColumn) row.gems = S.gems || 0;
     // 🛍 kiyilgan bezaklar — reyting va do'stlarda boshqalarga ko'rinadi
     if (!window._noCosmeticsColumn) { try { row.cosmetics = typeof window.xCosMine === 'function' ? window.xCosMine() : null; } catch (e) {} }
-    supabase.from('profiles').upsert(row).then(function (r) {
+    // ⚛️ Shart bilan yozamiz: tanga/XP o'qilgandan beri boshqa qurilma o'zgartirgan bo'lsa — 0 qator, qaytadan o'qiymiz
+    var write = async function () {
+      try { localStorage.setItem(_profBaseKey() + '_try', JSON.stringify({ coins: row.coins, total_coins: row.total_coins, xp: row.xp, gems: row.gems })); } catch (e) {}
+      if (!cur.data || tryN >= 4) return supabase.from('profiles').upsert(row);
+      var o = Object.assign({}, row); delete o.id;
+      var q = supabase.from('profiles').update(o).eq('id', uid);
+      ['coins', 'xp', 'gems'].forEach(function (f) { q = cur.data[f] == null ? q.is(f, null) : q.eq(f, cur.data[f]); });
+      var w = await q.select('id');
+      if (!w.error && Array.isArray(w.data) && !w.data.length) return { race: true };
+      return w;
+    };
+    var finish = function (r) {
+      if (r.race) return push(tryN + 1);
+      if (r.error) throw r.error;
+      _profRetryN = 0; if (_profRetryT) { clearTimeout(_profRetryT); _profRetryT = null; }
+      if (S.cloudUserId === uid) _profBaseSet({ coins: row.coins, total_coins: row.total_coins, xp: row.xp, gems: row.gems });
+      try { localStorage.removeItem(_profBaseKey() + '_try'); } catch (e) {}
+      window._cloudLastOkAt = Date.now(); window._cloudLastErr = null;
+    };
+    return write().then(function (r) {
       // 🛡 Server nikni rad etdi (7 kunlik cheklov / band / noto'g'ri) — nomsiz qayta yuboramiz va
       // mahalliy nikni serverdagisiga qaytaramiz
       if (r.error && row.name !== undefined && /name_change_cooldown|name_invalid|name_reserved|name_banned|profiles_name_lower_uniq|duplicate key/i.test((r.error.message || '') + ' ' + (r.error.details || ''))) {
@@ -29422,26 +29528,25 @@ function scheduleCloudSync(immediate) {
           : cool
           ? '⏳ ' + _cl('Nikni 7 kunda faqat bir marta o\'zgartirish mumkin', 'You can change your nickname once every 7 days', 'Ник можно менять раз в 7 дней') + (until && !isNaN(until) ? ' (' + until.toLocaleDateString() + ')' : '')
           : '❌ ' + t('pe_username_taken'));
-        return supabase.from('profiles').upsert(row).then(function (r2) { if (r2.error) console.warn('[Cloud sync] xatolik:', r2.error.message); });
+        return write().then(finish);
       }
       if (r.error && row.cosmetics !== undefined && /cosmetics/i.test(r.error.message || '')) {
         window._noCosmeticsColumn = true; delete row.cosmetics;
-        return supabase.from('profiles').upsert(row).then(function (r2) { if (r2.error) console.warn('[Cloud sync] xatolik:', r2.error.message); });
+        return write().then(finish);
       }
       if (r.error && /referral_|device_type/i.test(r.error.message || '')) {
         window._noAnalyticsColumns = true; delete row.referral_source; delete row.referral_other; delete row.device_type;
-        return supabase.from('profiles').upsert(row).then(function (r2) { if (r2.error) console.warn('[Cloud sync] xatolik:', r2.error.message); });
+        return write().then(finish);
       }
       if (r.error && row.last_reason !== undefined && /last_reason/i.test(r.error.message || '')) {
         window._noLastReasonColumn = true; delete row.last_reason;
-        return supabase.from('profiles').upsert(row).then(function (r2) { if (r2.error) console.warn('[Cloud sync] xatolik:', r2.error.message); });
+        return write().then(finish);
       }
-      if (!r.error) { window._cloudLastOkAt = Date.now(); window._cloudLastErr = null; _profBaseSet({ coins: row.coins, total_coins: row.total_coins, xp: row.xp, gems: row.gems }); }
       if (r.error && row.gems !== undefined && /gems/i.test(r.error.message || '')) {
         window._noGemsColumn = true; delete row.gems;
-        return supabase.from('profiles').upsert(row).then(function (r2) { if (r2.error) console.warn('[Cloud sync] xatolik:', r2.error.message); });
+        return write().then(finish);
       }
-      if (r.error) console.warn('[Cloud sync] xatolik:', r.error.message);
+      return finish(r);
     });
   };
   if (immediate) run(); else _cloudSyncTimer = setTimeout(run, 1500);
@@ -29556,12 +29661,11 @@ function startRealtimeSync() {
         // O'zimiz avvalroq yuborgan (kechikib qaytgan "aks-sado") yoki hali yuborilmagan mahalliy o'zgarish bor — e'tiborsiz
         if (_todoEchoSeen(row.task_id, json)) return;
         if (_pendingTodoUpserts[row.task_id] || _pendingTodoDeletes[row.task_id]) {
-          // ⚔️ Ziddiyat: shu vazifa bu yerda ham, boshqa qurilmada ham o'zgartirilgan. Bu yerdagisi yuboriladi,
-          // boshqa qurilmadagi nusxa yo'qolmasin — Sinxronlash markazida "u nusxani olish" mumkin.
-          try { if (window.LUAccount && window.LUAccount.addConflict) window.LUAccount.addConflict(row.task_id, row.task_data); } catch (e) {}
+          // Shu vazifa bu yerda ham o'zgargan — yuborishda maydonma-maydon birlashtiriladi (_todosReconcile)
+          scheduleTodosCloudSync();
           return;
         }
-        _lastSyncedTasks[row.task_id] = json;
+        _lastSyncedTasks[row.task_id] = json; _todoSrv[row.task_id] = json;
         _cloudTaskIdsSet(row.task_id, true);
         var idx = (S.tasks || []).findIndex(function (tk) { return tk.id === row.task_id; });
         if (idx >= 0) S.tasks[idx] = row.task_data; else (S.tasks = S.tasks || []).push(row.task_data);
@@ -29581,7 +29685,7 @@ function startRealtimeSync() {
       // Kechikib qaytgan o'z yozuvimiz yoki hali yuborilmagan mahalliy o'zgarish bo'lsa — tangani ustidan yozmaymiz
       if (_profileEchoSeen(p) || !_cloudOwnerOk()) return;
       // Mahalliy o'zgarish hali yuborilmagan — ustidan yozmaymiz, faqat serverdagi farqni qo'shamiz
-      if (_cloudSyncTimer) { _profMergeServer(p); return; }
+      if (_cloudSyncTimer || _profRetryT || _profPushing) { _profMergeServer(p); return; }
       S.coins = p.coins || 0;
       S.totalCoins = p.total_coins || 0;
       if (p.gems != null) S.gems = p.gems || 0;
@@ -29651,6 +29755,10 @@ function startRealtimeSync() {
     .on('postgres_changes', {
       event: '*', schema: 'public', table: 'pomo_break_stats', filter: 'user_id=eq.' + S.cloudUserId
     }, function () { if (typeof window.pomoSyncFromCloud === 'function') window.pomoSyncFromCloud(); })
+    // --- Qurilmalar: shu qurilma boshqa joydan chiqarilsa — darhol ---
+    .on('postgres_changes', {
+      event: 'UPDATE', schema: 'public', table: 'account_devices', filter: 'user_id=eq.' + S.cloudUserId
+    }, function (p) { if (p.new && p.new.signed_out_at && p.new.id === _ludDeviceId() && window.LUAccount) window.LUAccount._devicePing(true); })
     .subscribe(function (status) {
       if (myGen !== _rtGen) return;
       // 🔌 Ulanish uzilsa (telefon uxlab qolgan, internet almashgan, token yangilangan) — qayta ulanamiz
@@ -30192,6 +30300,32 @@ try {
   window.pomoLogsChanged = function () { pomoSaveLogs(); try { if (typeof pomoStatsRender === 'function') pomoStatsRender(); } catch (e) {} };
   window.pomoGetSettingsObj = function () { return pomoGetSettings(); };
   window.pomoPersistSettings = function () { pomoSaveSettingsToStorage(); };
+  // ☁️ Boshqa qurilmada faoliyat/sozlama o'zgarganda — sahifani yangilamasdan qayta o'qiymiz
+  window.pomoReloadFromStorage = function () {
+    pomoLoadSettings();
+    var live = pomoFindAct(pomoActiveId), fresh = [];
+    try { fresh = JSON.parse(localStorage.getItem(POMO_ACTS_KEY) || '[]'); } catch (e) {}
+    if (!Array.isArray(fresh)) return;
+    pomoActivities = fresh.map(function (a) { if (live && a.id === live.id) { Object.keys(a).forEach(function (k) { if (['running', 'elapsedMs', 'cycleMs', 'breakRemainingMs', 'phase', 'lastTickAt', 'sessionStartAt', 'sessionBaseElapsed', 'sessionCatchUpMs', 'pomoCount'].indexOf(k) === -1) live[k] = a[k]; }); return live; } return a; });
+    try { pomoSaveActivities(); pomoRenderActivityList(); pomoUpdateFloatUI(); } catch (e) {}
+  };
+  // Boshqa qurilma taymerni davom ettirgan: shu yerdagisi to'xtaydi, u yerda o'tgan vaqt ikki marta sanalmaydi
+  window.pomoYield = function (at) {
+    var act = pomoFindAct(pomoActiveId); if (!act || !act.running) return;
+    pomoSyncActTime(act);
+    var over = Math.max(0, Date.now() - at);
+    if (act.phase === 'work') act.elapsedMs = Math.max(act.sessionBaseElapsed || 0, (act.elapsedMs || 0) - Math.min(over, act.cycleMs || 0));
+    window.pomoStopActivity();
+  };
+  // 📲 Boshqa qurilmada yurgan taymerni shu yerda davom ettirish (sync2.js)
+  window.pomoTakeOver = function (v) {
+    var act = pomoFindAct(v.actId);
+    if (!act) { act = Object.assign({ id: v.actId, name: v.name || 'Pomodoro', emoji: v.emoji || '🍅', color: v.color || '#e2564b', limit: v.limit || 60 }, { elapsedMs: 0, cycleMs: 0, breakRemainingMs: 0, phase: 'work', running: false, lastTickAt: null }); pomoActivities.push(act); }
+    var left = Math.max(1000, v.running ? v.endAt - Date.now() : v.leftMs);
+    act.phase = v.phase === 'break' ? 'break' : 'work'; act.pomoCount = v.pomoCount || act.pomoCount || 0; act.lastBreakIsLong = !!v.long;
+    if (act.phase === 'break') act.breakRemainingMs = left; else act.cycleMs = Math.max(0, pomoWorkMs() - left);
+    window.pomoStartOrResume(act.id);
+  };
   window.pomoGetActs = function () { return pomoActivities; };
   window.pomoActiveAct = function () { return pomoFindAct(pomoActiveId) || pomoAdoptRunning(); };
   window.pomoPhaseLeftMs = function (act) { if (!act) return 0; return act.phase === 'break' ? (act.breakRemainingMs || 0) : Math.max(0, pomoWorkMs() - (act.cycleMs || 0)); };
@@ -35244,7 +35378,7 @@ function friendsRecordTaskEvent(taskDelta, coinsDelta, xpDelta) {
 var _compAnyActive = function () {
   var F = S.friends || {};
   var party = (typeof friendsGetMyParty === 'function') ? friendsGetMyParty() : null;
-  return (F.challenges || []).some(function (c) { return c.status === 'active'; }) || !!F.myWorldPartyId || !!(party && party.comp) || !!S.xClanId;
+  return (F.challenges || []).some(function (c) { return c.status === 'active'; }) || !!F.myWorldPartyId || !!(party && party.comp);
 };
 var compReportEvent = async function (deltaDone, deltaXp) {
   if (!S.cloudLinked || !S.cloudUserId || !_compAnyActive()) return;
@@ -36062,42 +36196,37 @@ var cloudPullAppState = async function(force) {
   if (!force && cloudMs <= (S._cloudSyncedAt || 0)) return { ok: true, had: true, applied: false };
 
   var cd = r.data.data || {};
+  if (window.LUCrypt) { try { cd = await window.LUCrypt.open(cd); } catch (e) { return { ok: false }; } }
   var keepProfile = S.profile || {};
-  Object.keys(cd).forEach(function (k) {
-    if (k === '_ls' || k === 'profile' || _CLOUD_LOCAL_ONLY.indexOf(k) !== -1 || _CLOUD_ECON.indexOf(k) !== -1) return;
-    S[k] = cd[k];
+  // 🔀 Shu qurilmada hali yuborilmagan o'zgarish bo'lsa, bulutdagisi uning ustidan yozilmaydi — birlashtiriladi.
+  // Asos (base) = oxirgi sinxronlangan nusxa. Akkaunt egasi tasdiqlanmagan (yangi kirish) bo'lsa bulut ustun,
+  // faqat o'sha akkauntdan chiqishda yuborilmay qolgan nusxa bo'lsa qo'shiladi.
+  var own = _cloudOwnerOk(), base = own ? _syncBaseGet() : null, hb = own && !base ? _syncHashGet() : null, mine = null;
+  if (own && (base || hb)) mine = _appStatePayload();
+  if (!own) { var left = _unsentGet(S.cloudUserId); if (left && left.data) { mine = left.data; base = left.base || null; } }
+  var skipK = function (k) { return k === '_ls' || k === 'profile' || k === '_savedAt' || _CLOUD_LOCAL_ONLY.indexOf(k) !== -1 || _CLOUD_ECON.indexOf(k) !== -1; };
+  var keys = {}; Object.keys(cd).forEach(function (k) { keys[k] = 1; }); if (mine) Object.keys(mine).forEach(function (k) { keys[k] = 1; });
+  Object.keys(keys).forEach(function (k) {
+    if (skipK(k)) return;
+    if (!mine || !(k in mine)) { if (k in cd) S[k] = cd[k]; return; }
+    if (!base && hb && hb[k] === _syncHash(mine[k])) { if (k in cd) S[k] = cd[k]; return; }
+    if (!(k in cd)) { if (base && k in base && _canon(base[k]) === _canon(mine[k])) delete S[k]; else S[k] = mine[k]; return; }
+    S[k] = _mergeTop(k, base ? base[k] : undefined, mine[k], cd[k]);
   });
-  S.profile = Object.assign({}, keepProfile, cd.profile || {}, {
+  var mp = cd.profile || {};
+  if (mine && mine.profile && base) mp = _cloudMerge3(base.profile || {}, mine.profile, mp);
+  S.profile = Object.assign({}, keepProfile, mp, {
     photo: keepProfile.photo || null, loginMethod: keepProfile.loginMethod
   });
-  var needReload = false;
-  var ls = cd._ls || {};
-  try {
-    if (ls.pomoSettings != null && localStorage.getItem('pomoSettings') !== ls.pomoSettings) {
-      localStorage.setItem('pomoSettings', ls.pomoSettings); needReload = true;
-    }
-    if (ls.appTheme != null && localStorage.getItem('appTheme') !== ls.appTheme && window.LUDesign && typeof window.LUDesign.apply === 'function') {
-      try { window.LUDesign.apply(ls.appTheme, { silent: true }); } catch (e) {}
-    }
-    if (ls.pomoActivities != null && !localStorage.getItem('pomoActivities')) {
-      localStorage.setItem('pomoActivities', ls.pomoActivities); needReload = true;
-    }
-  } catch (e) {}
+  try { _syncLsApply(cd._ls || {}, (base && base._ls) || {}, !!mine); } catch (e) { console.warn('[sync] sozlamalar:', e); }
   S._cloudSyncedAt = cloudMs;
   try { if (typeof ensureCefrDefaults === 'function') ensureCefrDefaults(); } catch (e) {}
   try { if (typeof ensureFullTaskOrder === 'function') ensureFullTaskOrder(); } catch (e) {}
   try { saveToLocalStorage(S); } catch (e) {}
-  _appStateLastCmp = JSON.stringify(Object.assign({}, _appStatePayload(), { _savedAt: 0 }));
-  _syncHashSave(_appStatePayload());
-  if (needReload && !sessionStorage.getItem('cloudPomoReloaded')) {
-    try { sessionStorage.setItem('cloudPomoReloaded', '1'); } catch (e) {}
-    // Kirish jarayoni (cloudBoot/login) tugamaguncha qayta yuklamaymiz — aks holda
-    // loginMethod saqlanmay qolib, kirish qaytadan boshlanib aylanib qolardi.
-    (function waitAndReload(n) {
-      if (window._cloudBootBusy && n < 100) return setTimeout(function () { waitAndReload(n + 1); }, 200);
-      setTimeout(function () { try { save(); } catch (e) {} location.reload(); }, 400);
-    })(0);
-  }
+  _syncBaseSave(cd);
+  _appStateLastCmp = _appCmp(cd);
+  // Birlashtirilgan natija bulutdagidan farq qilsa — yuboriladi (login paytida buni chaqiruvchi o'zi boshlaydi)
+  if (mine && _appCmp(_appStatePayload()) !== _appStateLastCmp) scheduleAppStateSync();
   return { ok: true, had: true, applied: true };
 };
 
@@ -36123,16 +36252,38 @@ var _cloudPullTodos = async function(uid) {
     S.nextId = Math.max(Number(S.nextId) || 0, maxId);
     S.tasks = cloudTasks;
     S.taskOrder = order;
-    _lastSyncedTasks = {};
+    _lastSyncedTasks = {}; _todoSrv = {};
     // faqat bulutdagilar "sinxronlangan" hisoblanadi — mehmon tasklari keyingi save()da yuklanadi
-    todosRes.data.forEach(function (r) { _lastSyncedTasks[r.task_id] = JSON.stringify(r.task_data); });
+    todosRes.data.forEach(function (r) { _lastSyncedTasks[r.task_id] = _todoSrv[r.task_id] = JSON.stringify(r.task_data); });
     try { ensureFullTaskOrder(); } catch (e) {}
     return true;
   }
   return false;
 };
 
+// 🧳 Shu akkauntdan chiqishda yuborilmay qolganlar (vazifalar navbati, tanga farqi) — bulutdagi ustiga qo'shiladi
+var _cloudApplyLeft = function(uid, q) {
+  var left = _unsentGet(uid), n = 0;
+  if (left && left.econ) Object.keys(left.econ).forEach(function (k) { S[k] = Math.max(0, (Number(S[k]) || 0) + (Number(left.econ[k]) || 0)); n++; });
+  if (q && q.ups) Object.keys(q.ups).forEach(function (k) {
+    var t = q.ups[k] && q.ups[k].task; if (!t) return;
+    var i = (S.tasks || []).findIndex(function (x) { return x.id === t.id; });
+    if (i === -1) (S.tasks = S.tasks || []).push(t);
+    else { var b; try { b = q.srv && q.srv[k] ? JSON.parse(q.srv[k]) : undefined; } catch (e) {} S.tasks[i] = _cloudMerge3(b, t, S.tasks[i]); }
+    n++;
+  });
+  if (q && q.dels && q.srv) { var ds = Object.keys(q.dels).filter(function (k) { return q.srv[k]; }); if (ds.length && ds.length < 5) ds.forEach(function (k) {
+    var i = (S.tasks || []).findIndex(function (x) { return String(x.id) === k; });
+    if (i !== -1 && _canon(S.tasks[i]) === _canon(JSON.parse(q.srv[k]))) { S.tasks.splice(i, 1); n++; }
+  }); }
+  try { localStorage.removeItem(_unsentKey(uid)); } catch (e) {}
+  if (n || (left && left.data)) {
+    try { ensureFullTaskOrder(); } catch (e) {}
+    setTimeout(function () { try { save(); render(); } catch (e) {} _cloudToast('📤 ' + _cl('Oldin yuborilmay qolgan o\'zgarishlaringiz qo\'shildi', 'Your earlier unsent changes were added', 'Добавлены ранее не отправленные изменения')); }, 400);
+  }
+};
 var cloudPullAll = async function(uid) {
+  if (window.LUSync2 && !(await window.LUSync2.mfaGate())) return { ok: false };
   var as = { ok: false }, profRes = { error: true }, todosOk = false, hadTodos = false;
   try { as = await cloudPullAppState(true); } catch (e) { as = { ok: false }; }
   try { profRes = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle(); } catch (e) { profRes = { error: e }; }
@@ -36148,7 +36299,9 @@ var cloudPullAll = async function(uid) {
   if (ok) {
     S._stateOwner = uid;
     // Bulut ustun: o'qishdan oldin navbatga tushgan (mehmon/eski) task yozuvlari yuborilmaydi
+    var q0 = null; try { q0 = JSON.parse(localStorage.getItem(_cloudQueueKey(uid)) || 'null'); } catch (e) {}
     try { _cloudQueueReset(uid); } catch (e) {}
+    try { _cloudApplyLeft(uid, q0); } catch (e) { console.warn('[sync] qolgan navbat:', e); }
   }
   S.lastCloudUserId = uid;
   return { ok: ok, hadProfile: hadProfile, hadTodos: hadTodos, hadAppState: !!as.had, profile: (profOk && profRes.data) || null };
@@ -36218,7 +36371,7 @@ function _cloudPullFailToast() {
 // bo'lsa, kirish sessiyasi saqlanadi). Akkaunt almashganda, chiqishda va o'chirishda ishlatiladi —
 // ma'lumotlar bulutda qoladi va qayta kirilganda tiklanadi.
 var _cloudWipeLocalAndReload = function(msg, keepAuth, opts) {
-  var KEEP = ['appTheme', 'designAnim', 'appLayout', 'sfxVolume', 'soundEnabled', 'dsSidebarW', 'dsAsideW', 'settingsPanelOpen', 'ludAccounts', 'ludPinLock', 'ludDeviceId'];
+  var KEEP = ['appTheme', 'designAnim', 'appLayout', 'sfxVolume', 'soundEnabled', 'dsSidebarW', 'dsAsideW', 'settingsPanelOpen', 'ludAccounts', 'ludPinLock', 'ludDeviceId', 'ludIdSlot', 'ludIdSeq', 'ludSyncSkip'];
   opts = opts || {};
   // 👥 Akkaunt almashganda: oldingi akkauntning qurilmadagi holati (yuborilmagan o'zgarishlari bilan) saqlab qo'yiladi —
   // keyin "Akkauntlar"dan qaytsangiz, hech narsa yo'qolmaydi
@@ -36270,10 +36423,11 @@ var _cloudAccountSwitchReset = function(newUid) {
 var cloudLogoutAndWipe = async function() {
   try { _cloudToast('⏳ ' + _cl('Saqlanmoqda…', 'Saving…', 'Сохранение…')); } catch (e) {}
   if (S.cloudLinked && window._cloudPullDone) {
-    try { scheduleCloudSync(true); } catch (e) {}
-    try { scheduleTodosCloudSync(true); } catch (e) {}
-    try { scheduleAppStateSync(true); } catch (e) {}
-    await new Promise(function (r) { setTimeout(r, 1800); });
+    var leftN = await cloudFlushWait(12000);
+    if (leftN > 0 && !window._ludForceOut) {
+      if (window.LUAccount && window.LUAccount.askUnsent && !(await window.LUAccount.askUnsent(leftN))) return;
+      try { _unsentStash(); } catch (e) {}
+    }
   }
   try { if (typeof window.xPushOffSilent === 'function') await window.xPushOffSilent(); } catch (e) {}
   try { await cloudLogout(); } catch (e) {}
@@ -36324,6 +36478,7 @@ var cloudBoot = async function(session, isOAuthReturn) {
 };
 var _cloudBootInner = async function(session, isOAuthReturn) {
   await _cloudWaitBooted();
+  if (window.LUSync2 && !(await window.LUSync2.mfaGate())) return; // 🔢 2FA yoqilgan akkaunt: avval kod
   // Qurilmadagi holat shu akkauntniki — ekranni darhol ochamiz, tekshiruv fonda davom etadi
   if (S._stateOwner && S._stateOwner === session.user.id && S.cloudUserId === session.user.id) _ludBootReveal();
   if (_cloudAccountSwitchReset(session.user.id)) return;
@@ -36533,8 +36688,39 @@ function _cloudWaitBooted() {
 
 // ---------- 1) app_state ----------
 var _CLOUD_LOCAL_ONLY = ['tasks', 'cloudLinked', 'cloudUserId', 'cloudEmail', '_serverSavedAt',
-  '_localUpdatedAt', '_cloudSyncedAt', 'lastCloudUserId', 'friends', 'showWelcomeSurveyPending', '_activityPingDate', '_stateOwner'];
-var _CLOUD_LS_KEYS = ['pomoActivities', 'pomoSettings', 'appTheme', 'sfxVolume'];
+  '_localUpdatedAt', '_cloudSyncedAt', 'lastCloudUserId', 'friends', 'showWelcomeSurveyPending', '_activityPingDate', '_stateOwner', '_encHold'];
+var _CLOUD_LS_KEYS = ['pomoActivities', 'pomoSettings', 'appTheme', 'sfxVolume', 'designAnim', 'calmMusic', 'pomoBgCustom'];
+// ⚙️ "Faqat shu qurilmada" deb belgilangan guruhlar (Sinxronlash markazi) — bulutga yozilmaydi va bulutdan olinmaydi
+var _SYNC_GROUPS = { design: ['appTheme', 'designAnim'], sound: ['sfxVolume', 'calmMusic'], pomo: ['pomoSettings', 'pomoBgCustom'] };
+function _syncSkipGet() { try { var a = JSON.parse(localStorage.getItem('ludSyncSkip') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function _syncLsSkipped(k) { return _syncSkipGet().some(function (g) { return (_SYNC_GROUPS[g] || []).indexOf(k) !== -1; }); }
+// 🍅 Faoliyatlar ro'yxati sinxronlanadi, lekin yurib turgan taymerning soniyalari har qurilmaning o'ziniki
+var _POMO_RUN_F = { elapsedMs: 0, cycleMs: 0, breakRemainingMs: 0, phase: 'work', running: false, lastTickAt: null, sessionStartAt: null, sessionBaseElapsed: 0, sessionCatchUpMs: 0, elapsedDay: null, pomoCount: 0, lastBreakIsLong: false };
+function _pomoActsStrip(json) {
+  try { var a = JSON.parse(json || '[]'); return Array.isArray(a) ? a.filter(Boolean).map(function (x) { return Object.assign({}, x, _POMO_RUN_F); }) : []; } catch (e) { return []; }
+}
+function _syncLsApply(cl, bl, canMerge) {
+  var changedPomo = false;
+  _CLOUD_LS_KEYS.forEach(function (k) {
+    if (cl[k] == null || _syncLsSkipped(k)) return;
+    var cur = localStorage.getItem(k);
+    if (k === 'pomoActivities') {
+      var loc = []; try { loc = JSON.parse(cur || '[]'); } catch (e) {} if (!Array.isArray(loc)) loc = [];
+      var m = cur == null ? _pomoActsStrip(cl[k]) : _cloudMerge3(_pomoActsStrip(bl[k]), _pomoActsStrip(cur), _pomoActsStrip(cl[k]));
+      m = m.map(function (x) { var l = loc.filter(function (y) { return y && y.id === x.id; })[0]; if (l) Object.keys(_POMO_RUN_F).forEach(function (f) { if (f in l) x[f] = l[f]; }); return x; });
+      loc.forEach(function (l) { if (l && l.running && !m.some(function (x) { return x.id === l.id; })) m.push(l); }); // yurib turgani o'chirilmaydi
+      if (_canon(m) !== _canon(loc)) { localStorage.setItem(k, JSON.stringify(m)); changedPomo = true; }
+      return;
+    }
+    if (cur === cl[k]) return;
+    if (canMerge && cur != null && cur !== bl[k] && (bl[k] === cl[k])) return; // faqat shu qurilmada o'zgargan — yuboriladi
+    if (k === 'appTheme') { try { if (window.LUDesign && window.LUDesign.apply) window.LUDesign.apply(cl[k], { silent: true }); } catch (e) {} return; }
+    localStorage.setItem(k, cl[k]);
+    if (k === 'pomoSettings') changedPomo = true;
+    if (k === 'sfxVolume') { try { SFX.setVolume(parseFloat(cl[k])); } catch (e) {} }
+  });
+  if (changedPomo && typeof window.pomoReloadFromStorage === 'function') window.pomoReloadFromStorage();
+}
 // 🪙 Tanga, XP, olmos va streak'ning yagona manbai — profiles qatori (serverda tarixi yoziladi: coin_ledger).
 // app_state'dagi nusxasi o'qishda hisobga olinmaydi, aks holda ikki manba bir-biriga zid kelib qolardi.
 var _CLOUD_ECON = ['coins', 'totalCoins', 'xp', 'gems', 'streak', 'bestStreak', 'reytingSeasonCoinsBase'];
@@ -36552,7 +36738,12 @@ function _appStatePayload() {
   }
   d._ls = {};
   _CLOUD_LS_KEYS.forEach(function (k) {
-    try { var v = localStorage.getItem(k); if (v != null) d._ls[k] = v; } catch (e) {}
+    try {
+      if (_syncLsSkipped(k)) { var bb = _syncBaseGet(); if (bb && bb._ls && bb._ls[k] != null) d._ls[k] = bb._ls[k]; return; } // bulutdagisi o'zgarmay qoladi
+      var v = localStorage.getItem(k);
+      if (v == null || v.length > 200000) return;
+      d._ls[k] = k === 'pomoActivities' ? JSON.stringify(_pomoActsStrip(v)) : v;
+    } catch (e) {}
   });
   return JSON.parse(JSON.stringify(d));
 }
@@ -36565,18 +36756,50 @@ function _appStatePayload() {
 function _syncHash(v) { var str = JSON.stringify(v === undefined ? null : v) || '', h = 5381; for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return h + ':' + str.length; }
 function _syncHashKey() { return 'ludSyncHash_' + (S.cloudUserId || ''); }
 function _syncHashGet() { try { var o = JSON.parse(localStorage.getItem(_syncHashKey()) || 'null'); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
-function _syncHashSave(payload) {
-  if (!S.cloudUserId || !payload) return;
-  try { var o = {}; Object.keys(payload).forEach(function (k) { if (k !== '_savedAt') o[k] = _syncHash(payload[k]); }); localStorage.setItem(_syncHashKey(), JSON.stringify(o)); } catch (e) {}
+// Kalitlar tartibiga bog'liq bo'lmagan JSON (baza kalitlarni o'zicha tartiblaydi — oddiy stringify bilan "o'zgargan" ko'rinardi)
+function _canon(v) {
+  if (v === undefined) return 'null';
+  if (v === null || typeof v !== 'object') return JSON.stringify(v);
+  if (Array.isArray(v)) return '[' + v.map(_canon).join(',') + ']';
+  return '{' + Object.keys(v).filter(function (k) { return v[k] !== undefined; }).sort().map(function (k) { return JSON.stringify(k) + ':' + _canon(v[k]); }).join(',') + '}';
 }
-function _cloudMerge3(base, local, remote) {
-  var J = function (x) { return JSON.stringify(x === undefined ? null : x); };
+// 📌 Asos: bulut bilan oxirgi kelishilgan to'liq nusxa (qurilmada) — ilova yopilib ochilsa ham "nima yuborilmagan"i bilinadi
+function _syncBaseKey() { return 'ludSyncBase_' + (S.cloudUserId || ''); }
+var _syncBaseMem = null;
+function _syncBaseGet() {
+  try { var raw = localStorage.getItem(_syncBaseKey()); if (!raw) return null; if (_syncBaseMem && _syncBaseMem.raw === raw) return _syncBaseMem.v; var o = JSON.parse(raw); if (!o || typeof o !== 'object') return null; _syncBaseMem = { raw: raw, v: o }; return o; } catch (e) { return null; }
+}
+function _syncBaseSave(payload) {
+  if (!S.cloudUserId || !payload) return;
+  try { localStorage.setItem(_syncBaseKey(), JSON.stringify(payload)); localStorage.removeItem(_syncHashKey()); }
+  catch (e) { try { localStorage.removeItem(_syncBaseKey()); var o = {}; Object.keys(payload).forEach(function (k) { if (k !== '_savedAt') o[k] = _syncHash(payload[k]); }); localStorage.setItem(_syncHashKey(), JSON.stringify(o)); } catch (e2) {} }
+}
+function _syncBaseClear() { _syncBaseMem = null; try { localStorage.removeItem(_syncBaseKey()); localStorage.removeItem(_syncHashKey()); } catch (e) {} }
+function _appCmp(p) { var o = Object.assign({}, p); delete o._savedAt; _CLOUD_ECON.forEach(function (k) { delete o[k]; }); return _canon(o); }
+// 🧳 Chiqishda yuborilmay qolgan umumiy holat va tanga farqi — shu akkauntga qayta kirilganda qo'shiladi
+function _unsentKey(uid) { return 'cloudQueue2_app_' + uid; }
+function _unsentGet(uid) { try { return JSON.parse(localStorage.getItem(_unsentKey(uid)) || 'null'); } catch (e) { return null; } }
+function _unsentStash() {
+  var uid = S && S.cloudUserId; if (!uid || !_cloudOwnerOk()) return false;
+  var p = _appStatePayload(), b = _syncBaseGet(), pb = _profBaseGet(), out = {}, any = false;
+  if (b && _appCmp(p) !== _appCmp(b)) { out.data = p; out.base = b; any = true; }
+  if (pb) { var e = {}; _PROF_F.forEach(function (f) { if (pb[f[0]] == null) return; var d = (Number(S[f[1]]) || 0) - pb[f[0]]; if (d) { e[f[1]] = d; any = true; } }); out.econ = e; }
+  try {
+    localStorage.setItem(_cloudQueueKey(uid), JSON.stringify(_cloudQueueObj()));
+    if (any) { out.at = Date.now(); localStorage.setItem(_unsentKey(uid), JSON.stringify(out)); } else localStorage.removeItem(_unsentKey(uid));
+  } catch (e2) {}
+  return any || !!(Object.keys(_pendingTodoUpserts).length || Object.keys(_pendingTodoDeletes).length);
+}
+// cf berilsa — ikkala tomon ham bir maydonni boshqacha o'zgartirgan joylar yozib boriladi
+function _cloudMerge3(base, local, remote, cf, path) {
+  var J = _canon;
   var jl = J(local), jr = J(remote), jb = J(base);
   if (jl === jr) return local;
   if (jl === jb) return remote;
   if (jr === jb) return local;
   var isObj = function (x) { return x && typeof x === 'object' && !Array.isArray(x); };
   var isPrimArr = function (x) { return Array.isArray(x) && x.every(function (v) { return v === null || typeof v !== 'object'; }); };
+  var isObjArr = function (x) { return Array.isArray(x) && x.every(isObj); };
   if (isObj(local) && isObj(remote)) {
     var out = {}, b = isObj(base) ? base : {};
     var keys = {}; [local, remote, b].forEach(function (o) { Object.keys(o).forEach(function (k) { keys[k] = 1; }); });
@@ -36584,9 +36807,10 @@ function _cloudMerge3(base, local, remote) {
       var inL = k in local, inR = k in remote, inB = k in b;
       if (!inL && inB && J(remote[k]) === J(b[k])) return;   // shu qurilmada o'chirilgan
       if (!inR && inB && J(local[k]) === J(b[k])) return;    // boshqa qurilmada o'chirilgan
+      if (!inL && !inR) return;
       if (!inL) { out[k] = remote[k]; return; }
       if (!inR) { out[k] = local[k]; return; }
-      out[k] = _cloudMerge3(b[k], local[k], remote[k]);
+      out[k] = _cloudMerge3(b[k], local[k], remote[k], cf, path ? path + '.' + k : k);
     });
     return out;
   }
@@ -36594,10 +36818,42 @@ function _cloudMerge3(base, local, remote) {
     var bArr = isPrimArr(base) ? base : [];
     var removed = bArr.filter(function (v) { return local.indexOf(v) === -1; });
     var res = remote.filter(function (v) { return removed.indexOf(v) === -1; });
-    local.forEach(function (v) { if (res.indexOf(v) === -1) res.push(v); });
+    local.forEach(function (v) { if (res.indexOf(v) === -1 && !(bArr.indexOf(v) !== -1 && remote.indexOf(v) === -1)) res.push(v); });
     return res;
   }
-  return local; // boshqa holatlarda — shu qurilmadagi oxirgi o'zgarish
+  // Obyektlar ro'yxati (maqsadlar, mukofotlar, kichik vazifalar, tarix…): id bo'yicha bittama-bitta birlashtiriladi
+  if (isObjArr(local) && isObjArr(remote)) {
+    var idx = function (arr) {
+      var m = {}, order = [], seen = {};
+      (isObjArr(arr) ? arr : []).forEach(function (x) { var k = x.id != null ? 'i' + x.id : x.uniqueKey ? 'u' + x.uniqueKey : 'j' + J(x); seen[k] = (seen[k] || 0) + 1; if (seen[k] > 1) k += '#' + seen[k]; m[k] = x; order.push(k); });
+      return { m: m, o: order };
+    };
+    var L = idx(local), R = idx(remote), B = idx(base), keep = {}, ord = [];
+    L.o.forEach(function (k) {
+      if (k in R.m) keep[k] = _cloudMerge3(B.m[k], L.m[k], R.m[k], cf, (path || '') + '[' + (L.m[k].name || L.m[k].id || '') + ']');
+      else if (k in B.m && J(B.m[k]) === J(L.m[k])) return; // boshqa qurilmada o'chirilgan
+      else keep[k] = L.m[k];
+      ord.push(k);
+    });
+    R.o.forEach(function (k, i) {
+      if (k in L.m) return;
+      if (k in B.m && J(B.m[k]) === J(R.m[k])) return; // shu qurilmada o'chirilgan
+      keep[k] = R.m[k];
+      var at = 0; for (var p = i - 1; p >= 0; p--) { var q = ord.indexOf(R.o[p]); if (q !== -1) { at = q + 1; break; } }
+      ord.splice(at, 0, k);
+    });
+    return ord.map(function (k) { return keep[k]; });
+  }
+  if (cf) cf.push({ path: path || '', local: local, remote: remote });
+  return local; // bir xil maydon ikki joyda o'zgargan — shu qurilmadagisi qoladi
+}
+// Yuqori darajadagi hisoblagichlar farqi qo'shiladi (ikki qurilmadagi natija yig'iladi)
+var _SYNC_COUNTERS = ['totalTasksDone', 'tarixTotalIn', 'tarixTotalOut'];
+function _mergeTop(k, b, l, r) {
+  if (_SYNC_COUNTERS.indexOf(k) !== -1 && typeof b === 'number' && typeof l === 'number' && typeof r === 'number') return Math.max(0, r + (l - b));
+  var m = _cloudMerge3(b, l, r);
+  if (k === 'tarix' && Array.isArray(m) && m !== l && m !== r) m = m.slice().sort(function (x, y) { return (y.ts || 0) - (x.ts || 0); }).slice(0, TARIX_MAX);
+  return m;
 }
 
 // ☁️ Tasklarni bulutdan yangilash (ilova ochilganda / qayta ko'ringanda): boshqa qurilmada
@@ -36645,9 +36901,9 @@ function _cloudTaskIdsSet(id, on) {
   _cloudTaskIdsSave(a);
 }
 var _cloudTodosBusy = false;
-async function _cloudRefreshTodos() {
+var _cloudRefreshTodos = async function() {
   if (!S.cloudLinked || !S.cloudUserId || !window._cloudPullDone || _cloudTodosBusy || window._ludImporting) return false;
-  if (Object.keys(_pendingTodoUpserts).length || Object.keys(_pendingTodoDeletes).length || _todosCloudSyncTimer) return false;
+  if (Object.keys(_pendingTodoUpserts).length || Object.keys(_pendingTodoDeletes).length || _todosCloudSyncTimer || _todosInflight) return false;
   _cloudTodosBusy = true;
   try {
     var r = await supabase.from('todos').select('task_id,task_data').eq('user_id', S.cloudUserId);
@@ -36673,8 +36929,9 @@ async function _cloudRefreshTodos() {
       var json = JSON.stringify(row.task_data);
       var idx = S.tasks.findIndex(function (tk) { return tk.id === row.task_id; });
       if (idx === -1) { S.tasks.push(row.task_data); changed = true; }
-      else if (JSON.stringify(S.tasks[idx]) !== json) { S.tasks[idx] = row.task_data; changed = true; }
-      _lastSyncedTasks[row.task_id] = json;
+      else if (_canon(S.tasks[idx]) !== _canon(row.task_data)) { S.tasks[idx] = row.task_data; changed = true; }
+      else json = JSON.stringify(S.tasks[idx]);
+      _lastSyncedTasks[row.task_id] = json; _todoSrv[row.task_id] = json;
     });
     _cloudQueueSave();
     if (changed) {
@@ -36685,7 +36942,7 @@ async function _cloudRefreshTodos() {
     }
     return changed;
   } catch (e) { return false; } finally { _cloudTodosBusy = false; }
-}
+};
 
 // ☁️ Bulutdagi umumiy holat yangiroq bo'lsa — tortib, ekranni yangilaymiz (realtime / ilova qayta ochilganda)
 var _cloudRefreshBusy = false;
@@ -36733,7 +36990,7 @@ var _cloudTodosIfChanged = async function () {
   if (sig) { _catchTodosAt = sig; try { localStorage.setItem(_todoSigKey(), sig); } catch (e) {} }
   return ch;
 };
-async function _cloudCatchUp(force) {
+var _cloudCatchUp = async function(force) {
   if (!S.cloudLinked || !S.cloudUserId || !window._cloudPullDone || _catchBusy || window._ludImporting) return;
   if (!force && Date.now() - _catchUpAt < 4000) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
@@ -36742,22 +36999,23 @@ async function _cloudCatchUp(force) {
     var a = await supabase.from('app_state').select('updated_at').eq('user_id', S.cloudUserId).maybeSingle();
     var ams = a && a.data && Date.parse(a.data.updated_at) || 0;
     if (ams > (S._cloudSyncedAt || 0) + 5) _cloudRefreshAppState(false);
+    else if (_appRetryT) scheduleAppStateSync(true);
     await _cloudTodosIfChanged();
     // Tanga/XP/streak (profiles) — realtime o'tkazib yuborgan bo'lsa
-    if (!_cloudSyncTimer) {
+    if (!_cloudSyncTimer && !_profPushing && !_profRetryT) {
       var p = await supabase.from('profiles').select('coins,total_coins,xp,streak,best_streak,gems').eq('id', S.cloudUserId).maybeSingle();
       var pd = p && p.data;
       if (pd && _cloudOwnerOk() && !_profileEchoSeen(pd) && ((pd.coins || 0) !== (S.coins || 0) || (pd.xp || 0) !== (S.xp || 0) || (pd.streak || 0) !== (S.streak || 0) || (pd.gems != null && (pd.gems || 0) !== (S.gems || 0)))) {
-        S.coins = pd.coins || 0; S.totalCoins = pd.total_coins || 0; S.xp = pd.xp || 0; S.streak = pd.streak || 0; S.bestStreak = pd.best_streak || S.streak || 0;
-        if (pd.gems != null) S.gems = pd.gems || 0;
-        _profBaseSet(pd);
+        S.streak = pd.streak || 0; S.bestStreak = pd.best_streak || S.streak || 0;
+        if (_profBaseGet()) _profMergeServer(pd); // yuborilmagan mahalliy tanga saqlanadi, serverdagi farq qo'shiladi
+        else { S.coins = pd.coins || 0; S.totalCoins = pd.total_coins || 0; S.xp = pd.xp || 0; if (pd.gems != null) S.gems = pd.gems || 0; _profBaseSet(pd); }
         try { saveToLocalStorage(S); } catch (e) {}
         _rtRenderSoon();
       }
     }
     if (!_realtimeChannel) { try { startRealtimeSync(); } catch (e) {} }
   } catch (e) {} finally { _catchBusy = false; }
-}
+};
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'visible') setTimeout(function () { _cloudCatchUp(true); }, 600);
 });
@@ -36766,56 +37024,78 @@ window.addEventListener('online', function () { setTimeout(function () { _cloudC
 window.addEventListener('pageshow', function (e) { if (e.persisted) _cloudCatchUp(true); });
 setInterval(function () { if (document.visibilityState === 'visible') _cloudCatchUp(false); }, 20000);
 
+var _appPushing = false, _appAgain = false, _appRetryT = null, _appRetryN = 0;
+function _appRetry(err) {
+  window._cloudLastErr = String(err && err.message || err || 'network');
+  if (_appRetryT) return;
+  _appRetryT = setTimeout(function () { _appRetryT = null; scheduleAppStateSync(true); }, Math.min(60000, 4000 * Math.pow(2, Math.min(_appRetryN++, 4))));
+}
 function scheduleAppStateSync(immediate) {
   if (window._ludImporting) return;
   if (!S.cloudLinked || !S.cloudUserId || !window._cloudPullDone || !_cloudOwnerOk()) return;
-  if (_appStateTimer) clearTimeout(_appStateTimer);
+  if (_appStateTimer) { clearTimeout(_appStateTimer); _appStateTimer = null; }
   var run = async function () {
     _appStateTimer = null;
     if (!S.cloudLinked || !S.cloudUserId || !window._cloudPullDone || !_cloudOwnerOk()) return;
+    if (_appPushing) { _appAgain = true; return; }
+    if (!_appStateLastCmp) { var b0 = _syncBaseGet(); if (b0) _appStateLastCmp = _appCmp(b0); } // ilova endi ochildi — oxirgi sinxron nusxa bilan solishtiramiz
+    var uid = S.cloudUserId, payload = _appStatePayload(), cmp = _appCmp(payload);
+    if (cmp === _appStateLastCmp) { if (_appRetryT) { clearTimeout(_appRetryT); _appRetryT = null; } _appRetryN = 0; return; }
+    _appPushing = true;
     try {
-      var payload = _appStatePayload();
-      var cmp = JSON.stringify(Object.assign({}, payload, { _savedAt: 0 }));
-      if (cmp === _appStateLastCmp) return;
-      // Boshqa qurilma bizdan keyin yozgan bo'lsa — eski nusxa bilan ustidan yozmaymiz:
-      // avval bulutdagini olamiz, so'ng hozirgi mahalliy o'zgarishni ustiga qo'yib yuboramiz.
-      try {
-        var chk = await supabase.from('app_state').select('updated_at').eq('user_id', S.cloudUserId).maybeSingle();
-        var remoteMs = chk && chk.data && Date.parse(chk.data.updated_at) || 0;
-        if (remoteMs > (S._cloudSyncedAt || 0) + 5) {
-          var mine = _appStatePayload();
-          var base = _appStateLastCmp ? JSON.parse(_appStateLastCmp) : null;
-          var hashBase = base ? null : _syncHashGet(); // sessiyada asos yo'q — oxirgi sinxron xeshlari bilan solishtiramiz
-          await cloudPullAppState(true);
-          // Shu qurilmada o'zgargan kalitlar bulutdagi bilan BIRLASHTIRILADI (3 tomonlama):
-          // masalan ikkala qurilmada bajarilgan vazifalar (taskDoneLog) ham saqlanib qoladi.
-          Object.keys(mine).forEach(function (k) {
-            if (k === '_ls' || k === '_savedAt' || _CLOUD_LOCAL_ONLY.indexOf(k) !== -1) return;
-            if (_CLOUD_ECON.indexOf(k) !== -1) { S[k] = mine[k]; return; } // tanga/XP — profiles orqali, mahalliy qiymat saqlanadi
-            // Bu qurilmada o'zgarmagan kalit — bulutdagi (boshqa qurilma o'zgartirgan) qiymat qoladi
-            if (!base && hashBase && hashBase[k] !== undefined && hashBase[k] === _syncHash(mine[k])) return;
-            var b0 = base ? base[k] : undefined;
-            if (!base || JSON.stringify(mine[k]) !== JSON.stringify(b0)) S[k] = _cloudMerge3(b0, mine[k], S[k]);
-          });
-          try { saveToLocalStorage(S); render(); } catch (e) {}
-          payload = _appStatePayload();
-          cmp = JSON.stringify(Object.assign({}, payload, { _savedAt: 0 }));
+      var done = false;
+      for (var n = 0; n < 5 && !done; n++) {
+        var chk = await supabase.from('app_state').select('updated_at').eq('user_id', uid).maybeSingle();
+        if (chk.error) throw chk.error;
+        var rev = chk.data && chk.data.updated_at;
+        // Boshqa qurilma bizdan keyin yozgan — avval uniki bilan birlashtiramiz
+        if (rev && (Date.parse(rev) || 0) > (S._cloudSyncedAt || 0) + 5) {
+          var pl = await cloudPullAppState(true);
+          if (!pl || !pl.ok) throw new Error('app_state read failed');
+          if (_appStateTimer) { clearTimeout(_appStateTimer); _appStateTimer = null; }
+          try { _rtRenderSoon(); } catch (e) {}
+          continue; // qaytadan tekshirib yuboramiz
         }
-      } catch (e) {}
-      var nowMs = Date.now();
-      // updated_at'ni server o'zi qo'yadi (trigger) — qurilmalar soati farq qilsa ham taqqoslash to'g'ri bo'ladi
-      var r = await supabase.from('app_state').upsert({
-        user_id: S.cloudUserId, data: payload, updated_at: new Date(nowMs).toISOString()
-      }, { onConflict: 'user_id' }).select('updated_at').maybeSingle();
-      if (r.error) { console.warn('[app_state] yozishda xatolik:', r.error.message); window._cloudLastErr = r.error.message; return; }
+        payload = _appStatePayload(); cmp = _appCmp(payload);
+        if (cmp === _appStateLastCmp) { done = true; break; }
+        var body = window.LUCrypt ? await window.LUCrypt.seal(payload) : payload, r;
+        // updated_at'ni server qo'yadi. Shart bilan yozamiz: tekshiruv bilan yozish orasida boshqasi yozgan bo'lsa — 0 qator, qaytadan
+        if (rev) r = await supabase.from('app_state').update({ data: body, updated_at: new Date().toISOString() }).eq('user_id', uid).eq('updated_at', rev).select('updated_at').maybeSingle();
+        else r = await supabase.from('app_state').upsert({ user_id: uid, data: body, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }).select('updated_at').maybeSingle();
+        if (r.error) throw r.error;
+        if (!r.data) continue;
+        if (S.cloudUserId !== uid) return;
+        _syncBaseSave(payload); _appStateLastCmp = cmp;
+        S._cloudSyncedAt = Date.parse(r.data.updated_at) || Date.now();
+        try { var ws = JSON.parse(localStorage.getItem(LOCAL_STATE_KEY) || 'null'); if (ws && ws.data) { ws.data._cloudSyncedAt = S._cloudSyncedAt; localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(ws)); } } catch (e) {}
+        done = true;
+      }
+      if (!done) throw new Error('app_state busy');
+      _appRetryN = 0; if (_appRetryT) { clearTimeout(_appRetryT); _appRetryT = null; }
       window._cloudLastOkAt = Date.now(); window._cloudLastErr = null;
-      _appStateLastCmp = cmp;
-      _syncHashSave(payload);
-      S._cloudSyncedAt = (r.data && Date.parse(r.data.updated_at)) || nowMs;
-    } catch (e) { console.warn('[app_state] tarmoq xatoligi:', e); }
+    } catch (e) { console.warn('[app_state] yuborilmadi:', e && e.message || e); _appRetry(e); }
+    finally { _appPushing = false; if (_appAgain) { _appAgain = false; scheduleAppStateSync(); } }
   };
   if (immediate) run(); else _appStateTimer = setTimeout(run, 3000);
 }
+// ⏫ Hammasini hozir yuborish va natijani kutish. Qaytaradi: yuborilmay qolganlar soni
+function _cloudFlushAll() {
+  try { if (_cloudSyncTimer || _profRetryT) scheduleCloudSync(true); } catch (e) {}
+  try { if (Object.keys(_pendingTodoUpserts).length || Object.keys(_pendingTodoDeletes).length) scheduleTodosCloudSync(true); } catch (e) {}
+  try { if (_appStateTimer || _appRetryT) scheduleAppStateSync(true); } catch (e) {}
+}
+var cloudFlushWait = async function(ms) {
+  if (!S.cloudLinked || !window._cloudPullDone || !_cloudOwnerOk()) return 0;
+  try { scheduleCloudSync(true); scheduleTodosCloudSync(true); scheduleAppStateSync(true); } catch (e) {}
+  var end = Date.now() + (ms || 12000);
+  await new Promise(function (r) { setTimeout(r, 150); });
+  while (cloudPendingCount() > 0 && Date.now() < end) {
+    if (_appStateTimer) scheduleAppStateSync(true);
+    if (navigator.onLine === false) break;
+    await new Promise(function (r) { setTimeout(r, 250); });
+  }
+  return cloudPendingCount();
+};
 
 // force=true: bulutdagi holat doim ustun (login). Aks holda faqat boshqa
 // qurilmada yangilangan bo'lsagina (updated_at > oxirgi sinx vaqti).
@@ -36841,7 +37121,7 @@ function _cloudApplyProfileRow(p) {
   if (p.gems != null) S.gems = p.gems || 0;
   S.streak = p.streak || 0;
   S.bestStreak = p.best_streak || p.streak || 0;
-  _profBaseSet(p);
+  _profBaseSet(p); try { localStorage.removeItem(_profBaseKey() + '_try'); } catch (e) {}
   S.profile.photo = p.photo || S.profile.photo || null;
   S.profile.country = p.country || S.profile.country || null;
   S.profile.targetSubjects = (p.target_subjects && p.target_subjects.length) ? p.target_subjects : (S.profile.targetSubjects || []);
@@ -36860,19 +37140,16 @@ function _cloudApplyProfileRow(p) {
 function _cloudResetLink() {
   window._cloudPullDone = false;
   if (_appStateTimer) { clearTimeout(_appStateTimer); _appStateTimer = null; }
+  if (_appRetryT) { clearTimeout(_appRetryT); _appRetryT = null; }
+  if (_profRetryT) { clearTimeout(_profRetryT); _profRetryT = null; }
   _appStateLastCmp = '';
   S._cloudSyncedAt = 0;
 }
 
 // Sahifa yopilayotganda / fonga o'tayotganda navbatdagi yozuvni darhol yuboramiz
-document.addEventListener('visibilitychange', function () {
-  if (document.visibilityState === 'hidden') {
-    try { if (_appStateTimer) scheduleAppStateSync(true); } catch (e) {}
-  }
-});
-window.addEventListener('pagehide', function () {
-  try { if (_appStateTimer) scheduleAppStateSync(true); } catch (e) {}
-});
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') _cloudFlushAll(); });
+window.addEventListener('pagehide', _cloudFlushAll);
+window.addEventListener('online', function () { setTimeout(_cloudFlushAll, 300); });
 
 // ---------- 2) Avatar → Storage ----------
 var _avatarCache = { key: null, url: null };

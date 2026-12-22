@@ -2,7 +2,7 @@
 // 👑 ADMIN PANELI v2 (extras.js dagi openAdminPanel o'rniga)
 //   📊 Statistika (+ sana oralig'i, CSV)   📈 Analitika (voronka, kogorta, funksiyalar, onlayn, ketganlar, Focusgate, referal, Telegram)
 //   👤 Foydalanuvchilar (qidiruv, filtr, kartochka: tanga, ban, nik, zaxira, chiqarish, xabar)
-//   🛡 Moderatsiya (shubhali faollik, lenta, klanlar, taqiqlangan so'zlar)
+//   🛡 Moderatsiya (shubhali faollik, lenta, taqiqlangan so'zlar)
 //   📣 Xabarlar (e'lon/banner/changelog, ommaviy push/Telegram/ilova)   ⚙️ Sozlamalar (funksiyalar, texnik ishlar, promo, mavsum)
 //   🩺 Tizim (xatolar, sinxron, server holati)   👥 Jamoa (rollar, jurnal)   📨 Fikrlar
 // Rollar: helper=1, admin=2, owner=3 — server ham har bir RPC'da tekshiradi (admin_tools.sql).
@@ -209,7 +209,7 @@
     var pc = function (v) { return v == null ? '<span class="ad-dim">…</span>' : '<span class="adm-heat" style="--p:' + v + '">' + v + '%</span>'; };
     var FE = a.features || {}, act = FE.active_30d || 1;
     var feats = [['pomodoro', '🍅 Pomodoro'], ['focusgate', '🔒 Focusgate'], ['rewards', '🎁 ' + L('Mukofotlar', 'Rewards', 'Награды')], ['friends', '👥 ' + L('Do\'stlar', 'Friends', 'Друзья')],
-      ['duels', '⚔️ ' + L('Duellar', 'Duels', 'Дуэли')], ['clans', '🛡 ' + L('Klanlar', 'Clans', 'Кланы')], ['parties', '🎉 Party'], ['world_party', '🌍 World Party'],
+      ['duels', '⚔️ ' + L('Duellar', 'Duels', 'Дуэли')], ['parties', '🎉 Party'], ['world_party', '🌍 World Party'],
       ['shared_tasks', '🤝 ' + L('Umumiy vazifa', 'Shared tasks', 'Общие задачи')], ['feed', '📰 ' + L('Lenta', 'Feed', 'Лента')], ['exam_prep', '📚 ' + L('Imtihon tayyorgarligi', 'Exam prep', 'Подготовка к экзаменам')],
       ['telegram', '✈️ Telegram'], ['push', '🔔 Push']].map(function (f) { return { k: f[1], n: FE[f[0]] || 0 }; }).sort(function (x, y) { return y.n - x.n; });
     var C = a.churn || {}, FG = a.focusgate || {}, R = a.referrals || {}, TG = a.telegram || {};
@@ -327,7 +327,7 @@
         card('ℹ️ ' + L('Ma\'lumot', 'Info', 'Инфо'), '<div class="adm-kv">' + [
           [L('Davlat', 'Country', 'Страна'), p.country], [L('Til', 'Language', 'Язык'), p.language], [L('Qurilma', 'Device', 'Устройство'), p.device_type],
           [L('Qayerdan', 'Source', 'Источник'), p.referral_source], [L('Do\'st kodi', 'Friend code', 'Код друга'), p.friend_code], [L('Do\'stlar', 'Friends', 'Друзья'), c.friends],
-          [L('Klan', 'Clan', 'Клан'), c.clan ? c.clan.name + ' [' + c.clan.tag + '] · ' + c.clan.role : null], [L('Taklif qilgan', 'Referred by', 'Пригласил'), c.referred_by ? c.referred_by.name : null],
+          [L('Taklif qilgan', 'Referred by', 'Пригласил'), c.referred_by ? c.referred_by.name : null],
           [L('Taklif qilganlari', 'Referrals', 'Пригласил'), c.referrals], ['Push', c.push], [L('Fikrlar', 'Feedback', 'Отзывы'), c.feedback], [L('Xatolar (30 kun)', 'Errors (30d)', 'Ошибки (30 дн)'), c.errors_30d]
         ].map(function (x) { return '<div><span>' + H(x[0]) + '</span><b>' + H(x[1] == null || x[1] === '' ? '—' : x[1]) + '</b></div>'; }).join('') + '</div>') +
         card('📱 ' + L('Qurilmalar', 'Devices', 'Устройства'), table(c.devices || [], [
@@ -406,10 +406,10 @@
   // ---------------------------------------------------------
   // 🛡 Moderatsiya
   // ---------------------------------------------------------
-  var MOD = { days: 7, feedQ: '', hidden: false, clanQ: '' };
+  var MOD = { days: 7, feedQ: '', hidden: false };
   VIEWS.mod = async function (body) {
-    var res = await Promise.all([rpc('admin_suspicious', { p_days: MOD.days }), rpc('admin_feed_list', { p_q: MOD.feedQ, p_hidden: MOD.hidden, p_limit: 150 }), rpc('admin_clans_list', { p_q: MOD.clanQ }), rpc('admin_get_config')]);
-    var sp = res[0] || {}, feed = res[1] || [], clans = res[2] || [], cfg = res[3] || {}, lvl2 = ME.level >= 2;
+    var res = await Promise.all([rpc('admin_suspicious', { p_days: MOD.days }), rpc('admin_feed_list', { p_q: MOD.feedQ, p_hidden: MOD.hidden, p_limit: 150 }), rpc('admin_get_config')]);
+    var sp = res[0] || {}, feed = res[1] || [], cfg = res[2] || {}, lvl2 = ME.level >= 2;
     var words = Array.isArray(cfg.banned_words) ? cfg.banned_words : [];
     body.innerHTML = '<div class="adm-bar"><span class="ad-dim">' + H(L('Davr', 'Period', 'Период')) + ':</span><div class="adm-chips">' + [1, 7, 30].map(function (d) { return '<button type="button" data-md="' + d + '" class="' + (MOD.days === d ? 'on' : '') + '">' + d + ' ' + H(L('kun', 'd', 'дн')) + '</button>'; }).join('') + '</div></div>' +
       '<div class="ad-grid">' +
@@ -427,26 +427,13 @@
       card('📰 ' + L('Lenta postlari', 'Feed posts', 'Посты ленты'), '<div class="adm-bar"><input class="x-in sm" id="adm-fq" placeholder="🔎" value="' + H(MOD.feedQ) + '"><label class="adm-chk"><input type="checkbox" id="adm-fh"' + (MOD.hidden ? ' checked' : '') + '> ' + H(L('faqat yashirilganlar', 'hidden only', 'только скрытые')) + '</label></div>' +
         table(feed, [[L('Ism', 'Name', 'Имя'), function (r) { return who(r.user_id, r.name); }], [L('Post', 'Post', 'Пост'), function (r) { return H((r.emoji || '') + ' ' + (r.text || '')); }], [L('Vaqt', 'Time', 'Время'), function (r) { return ago(r.created_at); }],
           ['', function (r) { return '<button type="button" class="x-btn ghost sm" data-fh="' + r.id + '" data-on="' + (r.hidden_at ? 0 : 1) + '">' + (r.hidden_at ? '👁 ' + H(L('Ko\'rsatish', 'Show', 'Показать')) : '🙈 ' + H(L('Yashirish', 'Hide', 'Скрыть'))) + '</button>'; }]]), 'adm-scroll') +
-      card('🛡 ' + L('Klanlar', 'Clans', 'Кланы'), '<div class="adm-bar"><input class="x-in sm" id="adm-cq" placeholder="🔎" value="' + H(MOD.clanQ) + '"></div>' +
-        table(clans, [[L('Klan', 'Clan', 'Клан'), function (r) { return H((r.emoji || '') + ' ' + r.name + ' [' + r.tag + ']') + (r.disbanded_at ? ' <span class="adm-tag bad">' + H(L('tarqatilgan', 'disbanded', 'распущен')) + '</span>' : '') + (r.description ? '<div class="ad-dim adm-reason">' + H(r.description) + '</div>' : ''); }],
-          ['👥', function (r) { return r.members; }], [L('Lider', 'Leader', 'Лидер'), function (r) { return who(r.leader_id, r.leader_name); }],
-          ['', function (r) { return lvl2 && !r.disbanded_at ? '<button type="button" class="x-btn ghost sm" data-cl="rename" data-id="' + r.id + '" data-v="' + H(r.name) + '">✏️</button><button type="button" class="x-btn ghost sm" data-cl="desc" data-id="' + r.id + '">🧹</button><button type="button" class="x-btn ghost sm adm-danger-t" data-cl="disband" data-id="' + r.id + '" data-v="' + H(r.name) + '">⛔</button>' : ''; }]]), 'adm-scroll') +
-      card('🤬 ' + L('Taqiqlangan so\'zlar', 'Banned words', 'Запрещённые слова'), '<p class="adm-p ad-dim">' + H(L('Nik, klan nomi va lenta postlarida tekshiriladi (katta-kichik harf, 0→o, 1→l, @→a kabi almashtirishlar ham). Har qatorga bitta so\'z.', 'Checked in nicknames, clan names and feed posts (case-insensitive, with look-alike swaps like 0→o, 1→l, @→a). One word per line.', 'Проверяются ники, названия кланов и посты. По одному слову в строке.')) + '</p>' +
+      card('🤬 ' + L('Taqiqlangan so\'zlar', 'Banned words', 'Запрещённые слова'), '<p class="adm-p ad-dim">' + H(L('Nik va lenta postlarida tekshiriladi (katta-kichik harf, 0→o, 1→l, @→a kabi almashtirishlar ham). Har qatorga bitta so\'z.', 'Checked in nicknames and feed posts (case-insensitive, with look-alike swaps like 0→o, 1→l, @→a). One word per line.', 'Проверяются ники и посты. По одному слову в строке.')) + '</p>' +
         '<textarea class="x-in" id="adm-bw" rows="6"' + (lvl2 ? '' : ' disabled') + '>' + H(words.join('\n')) + '</textarea>' + (lvl2 ? '<div class="adm-acts"><button type="button" class="x-btn sm" id="adm-bw-save">' + H(L('Saqlash', 'Save', 'Сохранить')) + '</button></div>' : '')) +
       '</div>';
     body.querySelectorAll('[data-md]').forEach(function (b) { b.onclick = function () { MOD.days = +b.dataset.md; render(); }; });
     body.querySelector('#adm-fq').onkeydown = function (e) { if (e.key === 'Enter') { MOD.feedQ = this.value.trim(); render(); } };
     body.querySelector('#adm-fh').onchange = function () { MOD.hidden = this.checked; render(); };
-    body.querySelector('#adm-cq').onkeydown = function (e) { if (e.key === 'Enter') { MOD.clanQ = this.value.trim(); render(); } };
     body.querySelectorAll('[data-fh]').forEach(function (b) { b.onclick = async function () { await act(function () { return rpc('admin_feed_hide', { p_id: +b.dataset.fh, p_hide: b.dataset.on === '1' }); }); render(); }; });
-    body.querySelectorAll('[data-cl]').forEach(function (b) {
-      b.onclick = function () {
-        var id = b.dataset.id, a = b.dataset.cl;
-        if (a === 'rename') form('✏️ ' + H(L('Klan nomi', 'Clan name', 'Название клана')), [{ k: 'v', label: L('Yangi nom', 'New name', 'Новое имя'), value: b.dataset.v, max: 24 }], L('Saqlash', 'Save', 'Сохранить'), async function (v) { await rpc('admin_clan_action', { p_id: id, p_action: 'rename', p_value: v.v }); render(); });
-        else if (a === 'desc') confirmDo('🧹 ' + H(L('Tavsifni tozalash', 'Clear description', 'Очистить описание')), '', L('Tozalash', 'Clear', 'Очистить'), async function () { await rpc('admin_clan_action', { p_id: id, p_action: 'desc', p_value: '' }); render(); });
-        else confirmDo('⛔ ' + H(L('Klanni tarqatish', 'Disband clan', 'Распустить клан')), H(b.dataset.v) + ' — ' + H(L('barcha a\'zolar klandan chiqariladi.', 'all members will be removed.', 'все участники будут исключены.')), L('Tarqatish', 'Disband', 'Распустить'), async function () { await rpc('admin_clan_action', { p_id: id, p_action: 'disband' }); render(); }, true);
-      };
-    });
     var bw = body.querySelector('#adm-bw-save');
     if (bw) bw.onclick = async function () {
       var list = body.querySelector('#adm-bw').value.split(/\n|,/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length >= 2; });
@@ -567,9 +554,7 @@
       card('🏆 ' + L('Reyting mavsumi', 'Leaderboard season', 'Сезон рейтинга'), '<div class="ad-mini"><div><b>' + (season.participants || 0) + '</b><span>👥 ' + H(L('ishtirokchi', 'participants', 'участников')) + '</span></div><div><b>×' + (sc.prize_mult || 1) + '</b><span>🎁 ' + H(L('mukofot koeffitsienti', 'prize multiplier', 'множитель призов')) + '</span></div></div>' +
         (sc.restarted_at ? '<p class="adm-p ad-dim">🔄 ' + H(L('Oxirgi qayta boshlash', 'Last restart', 'Последний перезапуск')) + ': ' + H(dt(sc.restarted_at)) + '</p>' : '') +
         table(season.top || [], [['#', function (r, i) { return i + 1; }], [L('Ism', 'Name', 'Имя'), function (r) { return who(r.id, r.name); }], ['🪙', function (r) { return fmt(r.season_coins); }], ['Lv', function (r) { return r.level || 1; }]]) +
-        (lvl2 ? '<div class="adm-acts"><button type="button" class="x-btn ghost sm" id="ss-mult">🎁 ' + H(L('Mukofot koeffitsienti', 'Prize multiplier', 'Множитель')) + '</button><button type="button" class="x-btn sm adm-danger" id="ss-restart">🔄 ' + H(L('Mavsumni hozir yakunlash', 'End season now', 'Завершить сезон')) + '</button></div>' : '') +
-        '<div class="adm-sub">🛡 ' + H(L('Klan haftasi', 'Clan week', 'Неделя кланов')) + ' · ' + H(season.clan_week ? dd(season.clan_week) : '—') + '</div>' +
-        table(season.clans || [], [['#', function (r) { return r.rank; }], [L('Klan', 'Clan', 'Клан'), function (r) { return H((r.emoji || '') + ' ' + (r.name || '?') + ' [' + (r.tag || '') + ']'); }], ['XP', function (r) { return fmt(Math.round(r.avg_xp)); }]])) +
+        (lvl2 ? '<div class="adm-acts"><button type="button" class="x-btn ghost sm" id="ss-mult">🎁 ' + H(L('Mukofot koeffitsienti', 'Prize multiplier', 'Множитель')) + '</button><button type="button" class="x-btn sm adm-danger" id="ss-restart">🔄 ' + H(L('Mavsumni hozir yakunlash', 'End season now', 'Завершить сезон')) + '</button></div>' : '')) +
       '</div>';
     if (!lvl2) return;
     body.querySelector('#adm-flags-save').onclick = async function () {
@@ -669,7 +654,7 @@
         ['', function (s) { return own && s.email !== ME.email ? '<button type="button" class="x-btn ghost sm" data-se="' + H(s.email) + '" data-role="' + H(s.revoked_at ? 'revoked' : s.role) + '">✏️</button>' : ''; }]]),
       '', own ? '<button type="button" class="x-btn sm" id="adm-staff-add">＋ ' + H(L('Qo\'shish', 'Add', 'Добавить')) + '</button>' : '') + '</div>' +
       (ME.level >= 2 ? card('📜 ' + L('Admin amallari jurnali', 'Admin audit log', 'Журнал действий'), '<div class="adm-bar"><select class="x-in sm" id="aud-act"><option value="">' + H(L('Hamma amallar', 'All actions', 'Все действия')) + '</option>' +
-        ['adjust_econ', 'ban', 'unban', 'force_rename', 'request_restore', 'signout_all', 'message', 'broadcast', 'feed_hide', 'feed_unhide', 'clan_rename', 'clan_disband', 'config_flags', 'config_maintenance', 'config_season', 'config_banned_words', 'promo_save', 'announce_save', 'staff_set', 'view_user', 'error_resolve'].map(function (a) { return '<option' + (AUD.action === a ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select>' + csvBtn('audit') + '</div>' +
+        ['adjust_econ', 'ban', 'unban', 'force_rename', 'request_restore', 'signout_all', 'message', 'broadcast', 'feed_hide', 'feed_unhide', 'config_flags', 'config_maintenance', 'config_season', 'config_banned_words', 'promo_save', 'announce_save', 'staff_set', 'view_user', 'error_resolve'].map(function (a) { return '<option' + (AUD.action === a ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select>' + csvBtn('audit') + '</div>' +
         table(aud, [[L('Vaqt', 'Time', 'Время'), function (a) { return H(dt(a.at)); }], [L('Kim', 'Who', 'Кто'), function (a) { return H(String(a.admin_email || '').split('@')[0]); }],
           [L('Amal', 'Action', 'Действие'), function (a) { return '<code>' + H(a.action) + '</code>'; }], [L('Kimga', 'Target', 'Кому'), function (a) { return a.target ? who(a.target, a.target_name || String(a.target).slice(0, 8)) : ''; }],
           [L('Tafsilot', 'Details', 'Детали'), function (a) { return '<span class="adm-reason">' + H(a.details ? JSON.stringify(a.details) : '') + '</span>'; }]]), 'adm-scroll') : '');

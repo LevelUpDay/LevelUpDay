@@ -86,11 +86,8 @@
   <div class="header">
     <div class="header-left">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
-        <button id="level-badge" onclick="toggleLevelPanel()" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:5px 10px;cursor:pointer;transition:all 0.2s;flex-shrink:0" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border)'">
-          <span id="level-icon" style="font-size:var(--fs-base)">🌱</span>
-          <span id="level-num" style="font-size:var(--fs-xs);font-weight:700;color:var(--accent);font-family:Syne,sans-serif">Lv1</span>
-        </button>
-        <span id="user-title" onclick="showTab('profile')" style="cursor:pointer" title="Profilga kirish" data-i18n-title="profile_title">Profile</span><button id="profile-nav-btn" onclick="showTab('profile')" title="Profilga kirish" data-i18n-title="profile_title" style="width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:var(--surface);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-base);transition:all 0.2s;flex-shrink:0;margin-left:4px" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">👤</button><input id="title-input" onblur="saveTitle()" onkeydown="if(event.key==='Enter')this.blur()" style="display:none;font-family:Syne,sans-serif;font-size:var(--fs-2xl);font-weight:700;background:transparent;border:none;border-bottom:2px solid var(--accent);color:#fff;outline:none;width:150px" />
+        <button type="button" id="level-badge" class="hd-me" onclick="showTab('profile')" title="Profil"><span id="hd-ava" class="hd-ava"></span><span id="level-num" class="hd-lv">Lv1</span></button>
+        <span id="user-title" onclick="showTab('profile')" style="cursor:pointer" title="Profilga kirish" data-i18n-title="profile_title">Profile</span><input id="title-input" onblur="saveTitle()" onkeydown="if(event.key==='Enter')this.blur()" style="display:none;font-family:Syne,sans-serif;font-size:var(--fs-2xl);font-weight:700;background:transparent;border:none;border-bottom:2px solid var(--accent);color:#fff;outline:none;width:150px" />
       </div>
       <p id="date-label"></p>
       <div id="sync-pill" class="sync-pill"></div>
@@ -115,26 +112,6 @@
         </div>
       </div>
     </div>
-  </div>
-
-  <!-- Level panel (hidden, toggled) -->
-  <div id="level-panel" class="lvp" style="display:none">
-    <div class="lvp-hero">
-      <div class="lvp-ring">
-        <svg viewBox="0 0 72 72" aria-hidden="true"><defs><linearGradient id="lvp-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD580"/><stop offset="1" stop-color="#F5A623"/></linearGradient></defs>
-          <circle class="lvp-ring-bg" cx="36" cy="36" r="31"/><circle id="lp-ring" class="lvp-ring-fg" cx="36" cy="36" r="31"/></svg>
-        <span id="lp-icon">🌱</span>
-      </div>
-      <div class="lvp-hd">
-        <div class="lvp-name" id="lp-name">Yangi boshlagan</div>
-        <div class="lvp-num" id="lp-num">Level 1 · 0 XP</div>
-      </div>
-      <div class="lvp-lv" id="lp-lv">Lv 1</div>
-    </div>
-    <div class="lvp-bar"><div id="level-fill" class="lvp-fill" style="width:0%"></div></div>
-    <div class="lvp-sub"><span id="level-sub"></span><b id="lp-pct"></b></div>
-    <div class="lvp-t" data-i18n="level_panel_levels">Barcha darajalar</div>
-    <div id="all-levels-list" class="lvp-path"></div>
   </div>
 
   <div class="stats">
@@ -195,7 +172,6 @@
     <button class="tab"        id="tab-pomo"    data-tab="pomo"    onclick="pomoOpenModal()" data-i18n-title="pomo_nav_tab_title">⏱️ <span id="pomo-header-label">Pomodoro</span></button>
     <button class="tab"        id="tab-blocker" data-tab="blocker" onclick="showTab('blocker')">🔒 Focusgate</button>
     <button class="tab"        id="tab-hub"     data-tab="hub"     onclick="showTab('hub')">🚀 Hub</button>
-    <button class="tab" id="tab-profile" data-tab="profile" onclick="showTab('profile')" data-i18n="guide_step_profile_title">👤 Profil</button>
   </div>
 
   <div id="view-tasks">
@@ -383,6 +359,25 @@
       <div id="profile-header-goal-widget" style="display:none"></div>
     </div>
     <div id="pf-quick" class="pf-quick"></div>
+    <!-- 🏆 Daraja: faqat profilda -->
+  <div id="level-panel" class="lvp">
+    <div class="lvp-hero">
+      <div class="lvp-ring">
+        <svg viewBox="0 0 72 72" aria-hidden="true"><defs><linearGradient id="lvp-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD580"/><stop offset="1" stop-color="#F5A623"/></linearGradient></defs>
+          <circle class="lvp-ring-bg" cx="36" cy="36" r="31"/><circle id="lp-ring" class="lvp-ring-fg" cx="36" cy="36" r="31"/></svg>
+        <span id="lp-icon">🌱</span>
+      </div>
+      <div class="lvp-hd">
+        <div class="lvp-name" id="lp-name">Yangi boshlagan</div>
+        <div class="lvp-num" id="lp-num">Level 1 · 0 XP</div>
+      </div>
+      <div class="lvp-lv" id="lp-lv">Lv 1</div>
+    </div>
+    <div class="lvp-bar"><div id="level-fill" class="lvp-fill" style="width:0%"></div></div>
+    <div class="lvp-sub"><span id="level-sub"></span><b id="lp-pct"></b></div>
+    <div class="lvp-t" data-i18n="level_panel_levels">Barcha darajalar</div>
+    <div id="all-levels-list" class="lvp-path"></div>
+  </div>
 
 
     <!-- ================= PROFIL ICHKI TABLARI =================
@@ -3571,6 +3566,7 @@
   <script src="fg-icons.js"></script>
   <script src="blocker.js"></script>
   <script src="account.js"></script>
+  <script src="sync2.js"></script>
   <script src="ops.js"></script>
   <script src="admin.js"></script>
   <script src="exam-prep.js"></script>

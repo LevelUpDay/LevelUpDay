@@ -10,7 +10,7 @@
 // MUHIM: har safar index.html/styles.css/script.js (yoki boshqa kod)ni
 // yangilab qayta joylashtirganingizda, bu raqamni oshiring (v19 -> v20 -> ...).
 // Shunda eski kesh butunlay o'chiriladi va yangi fayllar qayta yuklanadi.
-const CACHE_VERSION = 'v167';
+const CACHE_VERSION = 'v168';
 const CACHE_NAME = `todolist-cache-${CACHE_VERSION}`;
 // Fon tovushlari (sounds/*.mp3, ~0.8 MB) — alohida, versiyalar o'rtasida o'chirilmaydigan kesh
 const SOUND_CACHE = 'lud-sounds-v2';
@@ -39,6 +39,8 @@ const PRECACHE_URLS = [
   './blocker.css',
   './account.js',
   './account.css',
+  './sync2.js',
+  './qrcode.js',
   './ops.js',
   './ops.css',
   './admin.js',
@@ -434,13 +436,31 @@ async function bgAuthedFetch(url, opts, session) {
   return r;
 }
 
+function bgCanon(v) {
+  if (v === null || v === undefined) return 'null';
+  if (typeof v !== 'object') return JSON.stringify(v);
+  if (Array.isArray(v)) return '[' + v.map(bgCanon).join(',') + ']';
+  return '{' + Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => JSON.stringify(k) + ':' + bgCanon(v[k])).join(',') + '}';
+}
 async function bgSyncTodos() {
   const session = await bgGet('session');
   const queue = await bgGet('queue');
   if (!session || !session.access_token || !queue || queue.uid !== session.uid) return;
   const ups = queue.ups || {}, dels = queue.dels || {};
-  const upIds = Object.keys(ups), delIds = Object.keys(dels).map(Number);
+  let upIds = Object.keys(ups);
+  const delIds = Object.keys(dels).map(Number);
   if (!upIds.length && !delIds.length) return;
+  // Boshqa qurilma shu orada o'zgartirgan vazifani bosib ketmaymiz: ular navbatda qoladi, ilova ochilganda birlashtiriladi
+  if (upIds.length) {
+    const cur = await bgAuthedFetch(`${BG_SB_URL}/rest/v1/todos?select=task_id,task_data&user_id=eq.${session.uid}&task_id=in.(${upIds.join(',')})`, { method: 'GET' }, session);
+    if (!cur.ok) throw new Error('lud-todos-sync: read failed');
+    const srv = queue.srv || {};
+    (await cur.json()).forEach((row) => {
+      const k = String(row.task_id), now = bgCanon(row.task_data);
+      let base = null; try { base = srv[k] ? bgCanon(JSON.parse(srv[k])) : null; } catch (e) {}
+      if (base !== now && bgCanon(ups[k] && ups[k].task) !== now) upIds = upIds.filter((x) => x !== k);
+    });
+  }
 
   let okUp = true, okDel = true;
   if (upIds.length) {
@@ -464,7 +484,7 @@ async function bgSyncTodos() {
     okDel = r.ok;
     if (okDel) delIds.forEach((id) => delete dels[id]);
   }
-  await bgSet('queue', { uid: session.uid, ups, dels });
+  await bgSet('queue', { uid: session.uid, ups, dels, srv: queue.srv || {} });
 
   try {
     const clientsList = await self.clients.matchAll();

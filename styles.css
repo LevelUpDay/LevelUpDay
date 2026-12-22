@@ -72,7 +72,6 @@
   body.light .empty      { color:var(--text-dim); }
   body.light .r-btn      { color:var(--text-muted); }
   body.light .r-name     { color:var(--text); }
-  body.light #level-badge { background:var(--surface); }
   body.light .cal-day    { color:var(--text); }
 
   /* MOOD TRACKER */
@@ -1188,8 +1187,6 @@
     /* Telefonda header compactroq */
     #header-spin-btn { padding: 0 8px !important; font-size:var(--fs-xs) !important; }
     #header-spin-btn #header-spin-label { display: none; }
-    #level-badge { padding: 4px 7px !important; }
-    #level-badge span { font-size:var(--fs-2xs) !important; }
     .coins-text { display: none; }
     /* Ismi va avatar joyi */
     .header-left > div { gap: 6px !important; }
@@ -1567,13 +1564,6 @@
   }
   html.layout-desktop #ds-sidebar .header-left #user-title { max-width: 150px; overflow: hidden; text-overflow: ellipsis; display: inline-block; white-space: nowrap; vertical-align: middle; font-size:var(--fs-xs); }
   html.layout-desktop #ds-sidebar .header-left #date-label { font-size:var(--fs-2xs); }
-  /* Notebook/desktop dizaynda 👤 profil doira-tugmasiga kirish qiyin bo'lgani
-     uchun u yashiriladi, o'rniga "Tasks / Rewards / ..." ro'yxati oxiriga
-     alohida "Profil" bandi qo'shiladi (pastda #tab-profile). */
-  html.layout-desktop #profile-nav-btn { display: none; }
-  /* Profil tabi endi telefonda ham ko'rinadi (avval faqat notebook rejimida edi) */
-  #tab-profile { display: inline-flex; }
-  html.layout-desktop #tab-profile { display: flex; }
   html.layout-desktop #tabs-bar.tabs {
     display: flex; flex-direction: column; gap: 4px; margin: 0;
   }
@@ -1616,10 +1606,6 @@
     padding: 7px 9px !important; border-radius: var(--radius-sm) !important;
     background: var(--surface2) !important; font-size: var(--fs-xs) !important;
     font-weight: 500 !important; gap: 6px !important; margin-bottom: 6px;
-  }
-  html.layout-desktop #ds-aside #level-panel {
-    display: block !important; margin-bottom: 0; width: 100%;
-    padding: 10px 10px !important; border-radius:var(--radius-md) !important;
   }
   html.layout-desktop #ds-aside-title {
     font-size:var(--fs-3xs); color: var(--text-dim); letter-spacing: 0.06em; text-transform: uppercase;
@@ -1794,7 +1780,6 @@
   html.layout-desktop .ds-shortcut-btn { padding: 10px 14px; font-size:var(--fs-sm); border-radius:var(--radius-sm); }
 
   /* -- O'ng gamification panel: kengroq ichki masofa -- */
-  html.layout-desktop #ds-aside #level-panel { padding: 14px !important; border-radius:var(--radius-md) !important; }
   html.layout-desktop #ds-aside #header-coins-pill,
   html.layout-desktop #ds-aside #header-spin-btn,
   html.layout-desktop #ds-aside #focus-fab { padding: 9px !important; font-size:var(--fs-sm) !important; }
@@ -2683,7 +2668,6 @@ body.light .gems-pill { color: #0284C7; background: rgba(2,132,199,0.1); border-
   .header { gap: 6px; }
   .header-left { min-width: 0; flex: 1 1 auto; }
   .header-left #user-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; display: inline-block; vertical-align: middle; }
-  .header-left #profile-nav-btn { display: none !important; }
   #header-right-wrap, #header-actions-right { gap: 5px !important; }
   .gems-pill { padding: 6px 8px; }
   #header-coins-pill { padding: 6px 9px; gap: 4px; }
@@ -3285,8 +3269,6 @@ body.light .undo-toast { background: #fff; }
 .tk-chip-ontime { background: color-mix(in srgb, #22c55e 16%, transparent); color: #16a34a; }
 
 /* 👤 Profil belgisi endi Lv tugmasi ichida — alohida doira-tugma kerak emas */
-#profile-nav-btn { display: none !important; }
-#level-icon { filter: grayscale(.15); }
 
 .tbl-head { user-select: none; }
 .tbl-caret { font-size: 12px; color: var(--text-muted); }
@@ -3834,22 +3816,31 @@ body.light #level-panel.lvp { background:
 .lvp-step.lock .lvp-node { filter: grayscale(1); border-style: dashed; }
 .lvp-step.lock:hover { opacity: .85; }
 .lvp-need { flex: 0 0 auto; font-size: 10.5px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
-html.layout-desktop #ds-aside #level-panel.lvp { padding: 14px !important; border-radius: 18px !important; }
-html.layout-desktop #ds-aside .lvp-path { max-height: none; overflow: visible; }
 
-/* 📏 Tor konteyner (masalan o'ng panel #ds-aside-resizer bilan torайтirilganda): "Barcha
-   darajalar" ro'yxatidagi qo'shimcha matnlar (XP soni, sovg'a nomi, "N XP kerak" yozuvi)
-   endi sig'maganda ustma-ust tushib "xunuk" ko'rinishga olib kelardi — shu holatda ularni
-   yashirib, faqat ikonka + nom + holat belgisi (✓/🔒/✦) qoladi, bitta qatorga sig'adi. */
-@container lvp (max-width: 230px) {
-  .lvp-step { gap: 6px; padding: 6px 4px; }
-  .lvp-node { width: 26px; height: 26px; flex: 0 0 26px; font-size: 13px; }
-  .lvp-info b { font-size: 12px; }
-  .lvp-info small, .lvp-gift, .lvp-mini { display: none !important; }
-  .lvp-you, .lvp-need { font-size: 0; padding: 0; background: none; box-shadow: none; width: 20px; height: 20px; display: grid; place-items: center; }
-  .lvp-you::before { content: '✦'; font-size: 12px; color: #F5A623; }
-  .lvp-need::before { content: '🔒'; font-size: 12px; }
-}
+/* Profil: ixcham daraja paneli — bir qatorda ko'rsatkich, ostida gorizontal "yo'l" */
+#level-panel.lvp { padding: 12px 14px; }
+#level-panel .lvp-ring { width: 46px; height: 46px; flex-basis: 46px; }
+#level-panel .lvp-ring #lp-icon { font-size: 19px; }
+#level-panel .lvp-bar { height: 6px; margin-top: 10px; }
+#level-panel .lvp-t { display: none; }
+#level-panel .lvp-path { flex-direction: row; gap: 4px; max-height: none; margin-top: 8px; padding: 4px 0 2px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+#level-panel .lvp-path::-webkit-scrollbar, #level-panel .lvp-path::before { display: none; }
+#level-panel .lvp-step { flex: 1 0 80px; min-width: 0; flex-direction: column; gap: 4px; padding: 7px 3px; text-align: center; }
+#level-panel .lvp-node { width: 30px; height: 30px; flex: 0 0 30px; font-size: 15px; }
+#level-panel .lvp-info { flex: 0 0 auto; width: 100%; }
+#level-panel .lvp-info b { font-size: 11px; }
+#level-panel .lvp-step > :not(.lvp-node):not(.lvp-info), #level-panel .lvp-info > :not(b):not(small) { display: none !important; }
+#level-panel .lvp-info small { font-size: 10px; } #level-panel .lvp-info small em { display: none; }
+
+/* 👤 Tepadagi profil rasmi + daraja belgisi */
+.hd-me { position: relative; width: 38px; height: 38px; flex: 0 0 38px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
+.hd-ava { display: grid; place-items: center; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; overflow: hidden; background: var(--accent); color: #fff; font-weight: 800; font-size: 16px; border: 2px solid var(--border); transition: border-color .18s; }
+.hd-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hd-me:hover .hd-ava, html[data-tab="profile"] .hd-ava { border-color: var(--accent); }
+html[data-tab="profile"] .hd-me { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
+.hd-me:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.hd-lv { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); padding: 1px 5px; border-radius: 999px; font-size: 9.5px; line-height: 1.3; font-weight: 800; white-space: nowrap; color: #2a1700; background: linear-gradient(135deg, #FFD580, #F5A623); border: 1.5px solid var(--bg); }
+
 @media (prefers-reduced-motion: reduce) {
   #level-panel.lvp-in, .lvp-step, .lvp-ring #lp-icon, .lvp-fill::after, .lvp-step.cur .lvp-node { animation: none !important; }
 }
@@ -4233,3 +4224,4 @@ html.pomo-fs-on #pomo-modal-box.pomo-immersive #pomo-hero { padding:26px 28px 26
 @media (max-width: 560px) {
   .guest-save-banner-text { font-size: 11px; }
 }
+.header-left > div:first-child:has(.hd-me) { margin-bottom: 9px !important; }

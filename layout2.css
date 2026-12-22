@@ -66,20 +66,12 @@ html[data-lay="2"].layout-desktop #l2-right .lub-cp-btn-k { display: inline-flex
 html[data-lay="2"].layout-desktop .wrapper { max-width: 1400px; margin: 0 auto; padding: 22px 32px 64px; }
 html[data-lay="2"].layout-desktop { scroll-padding-top: 124px; }
 
-/* ---------- Dashboard tepasi: daraja + ko'rsatkichlar ---------- */
+/* ---------- Dashboard tepasi: ko'rsatkichlar (daraja profilda) ---------- */
 #l2-dash { display: none; }
-html[data-lay="2"].layout-desktop:is([data-tab="tasks"], :not([data-tab])) #l2-dash { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--l2-gap); margin-bottom: var(--l2-gap); }
-html[data-lay="2"].layout-desktop #l2-dash #level-panel { display: flex !important; flex-direction: column; width: auto; min-width: 0; margin: 0; padding: 20px 22px !important; border-radius: var(--l2-r) !important; }
-html[data-lay="2"].layout-desktop #l2-dash .lvp-t { display: none; }
-html[data-lay="2"].layout-desktop #l2-dash .lvp-path { flex-direction: row; gap: 4px; max-height: none; margin-top: auto; padding: 14px 0 2px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
-html[data-lay="2"].layout-desktop #l2-dash .lvp-path::-webkit-scrollbar, html[data-lay="2"].layout-desktop #l2-dash .lvp-path::before { display: none; }
-html[data-lay="2"].layout-desktop #l2-dash .lvp-step { flex: 1 0 82px; min-width: 0; flex-direction: column; gap: 6px; padding: 8px 4px; text-align: center; }
-html[data-lay="2"].layout-desktop #l2-dash .lvp-info { flex: 0 0 auto; width: 100%; }
-html[data-lay="2"].layout-desktop #l2-dash .lvp-info b { font-size: 11.5px; }
-html[data-lay="2"].layout-desktop #l2-dash .lvp-step > :not(.lvp-node):not(.lvp-info), html[data-lay="2"].layout-desktop #l2-dash .lvp-info > :not(b) { display: none !important; }
-html[data-lay="2"].layout-desktop #l2-dash .stats { grid-template-columns: 1fr 1fr !important; grid-auto-rows: 1fr; gap: var(--l2-gap); margin: 0; }
-html[data-lay="2"].layout-desktop #l2-dash :is(.stat, .progress-wrap) { flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 18px 20px; min-height: 92px; box-sizing: border-box; }
-html[data-lay="2"].layout-desktop #l2-dash .stat-val { font-size: 32px; line-height: 1.1; font-weight: 700; }
+html[data-lay="2"].layout-desktop:is([data-tab="tasks"], :not([data-tab])) #l2-dash { display: grid; gap: var(--l2-gap); margin-bottom: var(--l2-gap); }
+html[data-lay="2"].layout-desktop #l2-dash .stats { grid-template-columns: repeat(4, 1fr) !important; gap: var(--l2-gap); margin: 0; }
+html[data-lay="2"].layout-desktop #l2-dash :is(.stat, .progress-wrap) { flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 14px 18px; min-height: 84px; box-sizing: border-box; }
+html[data-lay="2"].layout-desktop #l2-dash .stat-val { font-size: 26px; line-height: 1.1; font-weight: 700; }
 html[data-lay="2"].layout-desktop #l2-dash .progress-head { width: 100%; }
 html[data-lay="2"].layout-desktop #l2-dash .progress-head strong { font-size: 24px; }
 html[data-lay="2"].layout-desktop #l2-dash .progress-track { width: 100%; height: 8px; }
@@ -190,3 +182,4 @@ html[data-lay="2"].layout-desktop .x-hub-tools { grid-template-columns: repeat(a
 @media (min-width: 640px) { html[data-lay="2"].layout-mobile #x-bnav { left: 50%; right: auto; width: 560px; transform: translateX(-50%); } }
 html[data-lay="2"].layout-mobile #reyting-myrank-panel { bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important; }
 #l2-root .l2-picks { max-width: 620px; }
+html[data-lay="2"].layout-desktop #l2-right #sync-pill { order: -1; }

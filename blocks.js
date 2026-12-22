@@ -80,7 +80,6 @@
       ['inbox', '📥', ['Inbox'], N, 'inbox kiruvchi', function () { window.xInbox && window.xInbox.open(); }, function () { return !!window.xInbox; }],
       ['reyting', '🏆', [L('Reyting', 'Leaderboard', 'Рейтинг')], N, 'leaderboard reyting rating top рейтинг', go('reyting')],
       ['friends', '👥', [L('Do\'stlar', 'Friends', 'Друзья')], N, 'friends dostlar друзья', function () { openFriendsModal(); }],
-      ['clans', '🛡', [L('Klanlar', 'Clans', 'Кланы')], N, 'clans klan кланы', function () { window.xOpenClans && window.xOpenClans(); }],
       ['invite', '🎁', [L('Do\'stni taklif qilish', 'Invite a friend', 'Пригласить друга')], N, 'invite referral taklif пригласить', function () { window.xOpenReferral && window.xOpenReferral(); }],
       ['spin', '🎰', ['Spin'], N, 'spin baraban колесо', go('spin')],
       ['chest', '🎲', ['Chest'], N, 'chest sandiq сундук', go('chest')],

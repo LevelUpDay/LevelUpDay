@@ -31,8 +31,7 @@
     if (stats) {
       var dash = document.createElement('div'); dash.id = 'l2-dash';
       stats.parentNode.insertBefore(dash, stats);
-      move($('level-panel'), dash); move(stats, dash);
-      setTimeout(centerLevel, 60);
+      move(stats, dash);
     }
     revealTab();
   }
@@ -44,7 +43,7 @@
   }
   function centerLevel() {
     var p = $('all-levels-list'), c = p && p.querySelector('.cur');
-    if (c && $('l2-dash')) p.scrollLeft = c.offsetLeft - (p.clientWidth - c.offsetWidth) / 2;
+    if (c) p.scrollLeft = c.offsetLeft - (p.clientWidth - c.offsetWidth) / 2;
   }
   function revealTab() {
     var tb = $('tabs-bar'), a = tb && tb.querySelector('.tab.active');
