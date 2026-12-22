@@ -58,7 +58,7 @@
       ['trash', '🗑', [L('Savat (o\'chirilganlar)', 'Trash', 'Корзина')], A, 'trash savat deleted ochirilgan restore корзина', function () { openTrashModal(); }],
       ['feedback', '💬', [L('Fikr yoki taklif yozish', 'Send feedback or idea', 'Отзыв или идея')], A, 'feedback fikr taklif bug xato suggestion отзыв идея', function () { openFeedbackModal(); }],
       ['theme', '🌓', [L('Tungi / kunduzgi rejim', 'Toggle dark / light', 'Тёмная / светлая тема')], A, 'theme dark light tun kun tema mavzu тема', function () { toggleTheme(); }],
-      ['layout2', '🧭', [L('Dizaynni almashtirish (1 / 2 / 3)', 'Switch design (1 / 2 / 3)', 'Сменить дизайн (1 / 2 / 3)')], A, 'layout dizayn design dashboard navbar sidebar menyu дизайн меню макет', function () { window.LULayout2 && LULayout2.toggle(); }],
+      ['layout2', '🧭', [L('Dizaynni almashtirish (1 / 2)', 'Switch design (1 / 2)', 'Сменить дизайн (1 / 2)')], A, 'layout dizayn design dashboard navbar sidebar menyu дизайн меню макет', function () { window.LULayout2 && LULayout2.toggle(); }],
       ['weekly', '📅', [L('Haftalik hisobot', 'Weekly report', 'Недельный отчёт')], A, 'weekly report hafta hisobot отчёт неделя', function () { showWeeklyReport(); }],
       ['wrap', '🗓', [L('Oylik yakun', 'Monthly wrap', 'Итоги месяца')], A, 'monthly wrap oy yakun месяц итоги', function () { window.xOpenWrap && window.xOpenWrap(); }],
       ['keys', '⌨️', [L('Klaviatura yorliqlari', 'Keyboard shortcuts', 'Горячие клавиши')], A, 'keyboard shortcuts klaviatura yorliq клавиши', function () { showShortcutsHelp(); }],

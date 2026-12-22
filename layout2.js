@@ -1,5 +1,5 @@
-// 🧭 IKKINCHI DIZAYN ("Dashboard") — html[data-lay="2"]
-// Dizayn 1 (klassik): chapda sidebar, o'ngda panel, ro'yxatlar.
+// 🧭 ILOVA DIZAYNLARI: "Dashboard" (html[data-lay="2"], standart) va "Yashil" (html[data-lay="3"]).
+// Klassik (1) olib tashlangan: saqlangan 1 yoki bo'sh tanlov Dashboard hisoblanadi. Foydalanuvchiga 1- va 2-dizayn deb ko'rinadi.
 // Dizayn 2: tepada navigatsiya paneli, bo'limlar keng kartalar va grid ko'rinishida; telefonda — suzuvchi pastki menyu.
 // Dizayn 3 ("Yashil ramka", html[data-lay="3"], layout3.css): o'z ranglari; chapda tor menyu va katta "+", o'ngda doimiy "Bugun" paneli; telefonda yashil tepa va o'rtada "+".
 // Ko'rinish layout2.css / layout3.css da; bu yerda faqat: tanlovni saqlash, desktop panellarni tepaga ko'chirish,
@@ -10,7 +10,7 @@
   function L(uz, en, ru) { try { return _cl(uz, en, ru); } catch (e) { return en; } }
   function $(id) { return document.getElementById(id); }
   function ls(v) { try { if (v === undefined) return localStorage.getItem(LS); localStorage.setItem(LS, v); } catch (e) { return null; } }
-  function norm(n) { return n === 2 || n === 3 ? n : 1; }
+  function norm(n) { return n === 3 ? 3 : 2; }
   function cur() { return norm(+root.getAttribute('data-lay')); }
   // 3-dizayn shrifti: ilova uslublaridagi 'Syne' / 'DM Sans' nomlari shu dizaynda Onest'ga ulanadi
   function font() {
@@ -20,7 +20,7 @@
     st.textContent = ['Syne', 'DM Sans'].map(function (f) { return [['latin', ''], ['cyrillic', 'unicode-range:U+0400-045F,U+0490-0491,U+2116;']].map(function (x) { return "@font-face{font-family:'" + f + "';src:url(vendor/fonts/onest-" + x[0] + "-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap;" + x[1] + '}'; }).join(''); }).join('');
     document.head.appendChild(st);
   }
-  if (norm(+ls()) > 1) root.setAttribute('data-lay', ls());
+  root.setAttribute('data-lay', String(norm(+ls())));
   font(); // birinchi chizishdan oldin (miltillamasin)
 
   // ---------- Desktop: panellarni tepaga ko'chirish (qaytarish uchun belgi qoldiriladi) ----------
@@ -109,7 +109,7 @@
   function apply(n) {
     n = norm(n);
     unmount();
-    if (n > 1) root.setAttribute('data-lay', String(n)); else root.removeAttribute('data-lay');
+    root.setAttribute('data-lay', String(n));
     font();
     ls(String(n));
     mount();
@@ -128,17 +128,15 @@
   function mini(n) {
     var i4 = '<i></i><i></i><i></i><i></i>';
     if (n === 3) return '<span class="l2-mini m3" aria-hidden="true"><span class="s"><i></i>' + i4 + '</span><span class="c"><span>' + i4 + '</span><span>' + i4 + '</span></span><span class="r"><i></i><i></i><i></i></span></span>';
-    return n === 1
-      ? '<span class="l2-mini m1" aria-hidden="true"><span class="s">' + i4 + '</span><span class="c">' + i4 + '<i></i></span><span class="r"><i></i><i></i></span></span>'
-      : '<span class="l2-mini m2" aria-hidden="true"><span class="t">' + i4 + '</span><span class="g"><i class="w"></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>';
+    return '<span class="l2-mini m2" aria-hidden="true"><span class="t">' + i4 + '</span><span class="g"><i class="w"></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>';
   }
   function cards(sel) {
-    var N = [L('1-dizayn · Klassik', 'Design 1 · Classic', 'Дизайн 1 · Классический'), L('2-dizayn · Dashboard', 'Design 2 · Dashboard', 'Дизайн 2 · Дашборд'), L('3-dizayn · Yashil', 'Design 3 · Green', 'Дизайн 3 · Зелёный')],
-      I = [L('Yon menyu va ro\'yxatlar', 'Side menu and lists', 'Боковое меню и списки'), L('Tepa menyu va keng kartalar', 'Top menu and wide cards', 'Верхнее меню и широкие карточки'), L('Yangi ranglar, bugungi natija doim ko\'rinadi', 'New colours, today\'s progress always in view', 'Новые цвета, прогресс дня всегда на виду')];
-    return [1, 2, 3].map(function (n) {
+    var N = [L('1-dizayn · Dashboard', 'Design 1 · Dashboard', 'Дизайн 1 · Дашборд'), L('2-dizayn · Yashil', 'Design 2 · Green', 'Дизайн 2 · Зелёный')],
+      I = [L('Tepa menyu va keng kartalar', 'Top menu and wide cards', 'Верхнее меню и широкие карточки'), L('Yangi ranglar, bugungi natija doim ko\'rinadi', 'New colours, today\'s progress always in view', 'Новые цвета, прогресс дня всегда на виду')];
+    return [2, 3].map(function (n) {
       return '<button type="button" class="l2-pick' + (sel === n ? ' sel' : '') + '" data-l2="' + n + '" aria-pressed="' + (sel === n) + '">' + mini(n) +
-        '<b>' + N[n - 1] + '</b>' +
-        '<small>' + I[n - 1] + '</small></button>';
+        '<b>' + N[n - 2] + '</b>' +
+        '<small>' + I[n - 2] + '</small></button>';
     }).join('');
   }
   function paint() {
@@ -187,7 +185,7 @@
   function tick() {
     if (typeof S === 'undefined' || !S) return;
     if (S.cloudLinked && !window._cloudPullDone) return;
-    if ((S.uiLayout === 1 || S.uiLayout === 2 || S.uiLayout === 3) && S.uiLayout !== cur() && !$('l2-ask')) apply(S.uiLayout); // boshqa qurilmada tanlangan
+    if (S.uiLayout && norm(S.uiLayout) !== cur() && !$('l2-ask')) apply(S.uiLayout); // boshqa qurilmada tanlangan
     if (!S.cloudLinked || S.layoutAsked || S.uiLayout || busy) return;
     if (checked !== S.cloudUserId) {
       if (!window.supabase || !supabase.auth || !supabase.auth.getSession) return;
@@ -203,7 +201,7 @@
     if (calm >= 2) { calm = 0; ask(); }
   }
 
-  window.LULayout2 = { set: set, get: cur, mount: mount, unmount: unmount, ask: ask, toggle: function () { set(cur() % 3 + 1); } };
+  window.LULayout2 = { set: set, get: cur, mount: mount, unmount: unmount, ask: ask, toggle: function () { set(cur() === 2 ? 3 : 2); } };
   function start() {
     mount(); paint();
     if (typeof luOnLang === 'function') luOnLang(paint);

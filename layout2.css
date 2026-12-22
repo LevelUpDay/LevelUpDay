@@ -11,14 +11,10 @@
 .l2-pick small { font-size: 12px; color: var(--text-muted); line-height: 1.35; }
 .l2-mini { display: flex; gap: 4px; aspect-ratio: 16 / 10; width: 100%; box-sizing: border-box; padding: 6px; margin-bottom: 6px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); overflow: hidden; }
 .l2-mini i { display: block; border-radius: 3px; background: color-mix(in srgb, var(--text) 16%, transparent); }
-.l2-mini.m1 > span { display: flex; flex-direction: column; gap: 4px; }
-.l2-mini.m1 .s { width: 20%; } .l2-mini.m1 .r { width: 20%; } .l2-mini.m1 .c { flex: 1; }
-.l2-mini.m1 .s i { height: 9%; } .l2-mini.m1 .s i:nth-child(2) { background: var(--accent); }
-.l2-mini.m1 .c i { flex: 1; } .l2-mini.m1 .r i { height: 12%; } .l2-mini.m1 .r i:last-child { flex: 1; }
 .l2-mini.m2 { flex-direction: column; }
 .l2-mini.m2 .t { display: flex; gap: 4px; height: 13%; } .l2-mini.m2 .t i { flex: 1; } .l2-mini.m2 .t i:nth-child(2) { background: var(--accent); }
 .l2-mini.m2 .g { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } .l2-mini.m2 .g .w { grid-column: span 2; background: color-mix(in srgb, var(--accent) 45%, transparent); }
-.l2-box { max-width: 720px; width: 100%; }
+.l2-box { max-width: 560px; width: 100%; }
 .l2-box h3 { margin: 0 0 6px; font-size: 20px; }
 .l2-box p { margin: 0 0 16px; font-size: 13.5px; line-height: 1.5; color: var(--text-muted); }
 .l2-box .l2-ok { width: 100%; }
@@ -181,5 +177,5 @@ html[data-lay="2"].layout-desktop .fg-demo-badge { justify-self: center; }
 html[data-lay="2"].layout-desktop .x-hub-tools { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 @media (min-width: 640px) { html[data-lay="2"].layout-mobile #x-bnav { left: 50%; right: auto; width: 560px; transform: translateX(-50%); } }
 html[data-lay="2"].layout-mobile #reyting-myrank-panel { bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important; }
-#l2-root .l2-picks { max-width: 900px; }
+#l2-root .l2-picks { max-width: 640px; }
 html[data-lay="2"].layout-desktop #l2-right #sync-pill { order: -1; }
