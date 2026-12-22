@@ -1,16 +1,27 @@
 // 🧭 IKKINCHI DIZAYN ("Dashboard") — html[data-lay="2"]
 // Dizayn 1 (klassik): chapda sidebar, o'ngda panel, ro'yxatlar.
 // Dizayn 2: tepada navigatsiya paneli, bo'limlar keng kartalar va grid ko'rinishida; telefonda — suzuvchi pastki menyu.
-// Ko'rinish layout2.css da; bu yerda faqat: tanlovni saqlash, desktop panellarni tepaga ko'chirish,
+// Dizayn 3 ("Yashil ramka", html[data-lay="3"], layout3.css): o'z ranglari; chapda tor menyu va katta "+", o'ngda doimiy "Bugun" paneli; telefonda yashil tepa va o'rtada "+".
+// Ko'rinish layout2.css / layout3.css da; bu yerda faqat: tanlovni saqlash, desktop panellarni tepaga ko'chirish,
 // Sozlamalardagi almashtirgich va yangi akkaunt uchun "qaysi dizayn qulay?" oynasi.
 (function () {
   'use strict';
-  var LS = 'uiLayout2', root = document.documentElement, moved = [], bar = null;
+  var LS = 'uiLayout2', root = document.documentElement, moved = [], bar = null, l3 = null;
   function L(uz, en, ru) { try { return _cl(uz, en, ru); } catch (e) { return en; } }
   function $(id) { return document.getElementById(id); }
   function ls(v) { try { if (v === undefined) return localStorage.getItem(LS); localStorage.setItem(LS, v); } catch (e) { return null; } }
-  function cur() { return root.getAttribute('data-lay') === '2' ? 2 : 1; }
-  if (ls() === '2') root.setAttribute('data-lay', '2'); // birinchi chizishdan oldin (miltillamasin)
+  function norm(n) { return n === 2 || n === 3 ? n : 1; }
+  function cur() { return norm(+root.getAttribute('data-lay')); }
+  // 3-dizayn shrifti: ilova uslublaridagi 'Syne' / 'DM Sans' nomlari shu dizaynda Onest'ga ulanadi
+  function font() {
+    var st = $('l3-font'), on = cur() === 3; if (on === !!st) return;
+    if (!on) { st.remove(); return; }
+    st = document.createElement('style'); st.id = 'l3-font';
+    st.textContent = ['Syne', 'DM Sans'].map(function (f) { return [['latin', ''], ['cyrillic', 'unicode-range:U+0400-045F,U+0490-0491,U+2116;']].map(function (x) { return "@font-face{font-family:'" + f + "';src:url(vendor/fonts/onest-" + x[0] + "-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap;" + x[1] + '}'; }).join(''); }).join('');
+    document.head.appendChild(st);
+  }
+  if (norm(+ls()) > 1) root.setAttribute('data-lay', ls());
+  font(); // birinchi chizishdan oldin (miltillamasin)
 
   // ---------- Desktop: panellarni tepaga ko'chirish (qaytarish uchun belgi qoldiriladi) ----------
   function move(el, to) {
@@ -18,7 +29,50 @@
     var m = document.createComment('l2'); el.parentNode.insertBefore(m, el);
     moved.push({ el: el, m: m }); to.appendChild(el);
   }
+  // ---------- 3-dizayn ----------
+  function mount3() {
+    if (l3 || !document.body) return;
+    var desk = root.classList.contains('layout-desktop'), side = $('ds-sidebar'), aside = $('ds-aside'), stats = document.querySelector('.wrapper > .stats'), head = document.querySelector('.wrapper > .header');
+    if (desk ? !side || !aside : !head) return;
+    l3 = []; function add(el, to, before) { to.insertBefore(el, before || null); l3.push(el); return el; }
+    var plus = document.createElement('button'); plus.id = 'l3-add'; plus.type = 'button';
+    plus.onclick = function (e) { openModal(e); };
+    var ring = document.createElement('div'); ring.id = 'l3-ring';
+    ring.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50"/><circle class="p" cx="60" cy="60" r="50" pathLength="100"/></svg><div class="n"><b></b><span></span></div>';
+    if (desk) {
+      add(plus, side, $('tabs-bar'));
+      move(side.querySelector('.header-left'), aside);
+      add(ring, aside);
+      if (stats) move(stats, aside);
+      move($('header-actions-right'), aside);
+      move($('x-today'), aside);
+      if ($('lub-cp-btn') && $('lub-cp-btn').parentNode !== $('header-actions-right')) move($('lub-cp-btn'), $('header-actions-right'));
+      move($('header-friends-btn'), aside);
+      move($('ds-shortcuts'), aside);
+      var dn = document.createElement('button'); dn.id = 'l3-dn'; dn.type = 'button'; dn.onclick = function () { toggleTheme(); fill3(); };
+      add(dn, aside, aside.firstChild);
+    } else {
+      add(plus, document.body);
+      var d = document.createElement('div'); d.id = 'l3-top'; add(d, head);
+      d.appendChild(ring);
+      if (stats) move(stats, d);
+    }
+    fill3();
+  }
+  // Halqa va tugma yozuvlari (qiymatlar ilovaning o'z ko'rsatkichlaridan olinadi)
+  function fill3() {
+    if (!l3) return;
+    var r = $('l3-ring'), p = parseInt(($('pct-label') || {}).textContent, 10) || 0, v = document.querySelectorAll('#ds-aside .stats .stat-val, #l3-top .stats .stat-val'), num = function (i) { return v[i] ? v[i].textContent.trim() : '0'; };
+    function put(el, t) { if (el && el.textContent !== t) el.textContent = t; }
+    r.style.setProperty('--v', p); r.classList.toggle('full', p >= 100);
+    put(r.querySelector('b'), p + '%'); put(r.querySelector('.n span'), num(0) + ' / ' + num(1));
+    var a = $('l3-add'), t = L('Vazifa', 'Task', 'Задача');
+    if (a.getAttribute('data-t') !== t) { a.setAttribute('data-t', t); a.setAttribute('aria-label', L('Yangi vazifa', 'New task', 'Новая задача')); a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>' + t + '</span>'; }
+    var dn = $('l3-dn'), day = document.body.classList.contains('light'), dt = day ? L('Tungi rang', 'Night colours', 'Ночные цвета') : L('Kunduzgi rang', 'Day colours', 'Дневные цвета');
+    if (dn && dn.title !== dt) { dn.title = dt; dn.setAttribute('aria-label', dt); dn.textContent = day ? '🌙' : '☀️'; }
+  }
   function mount() {
+    if (cur() === 3) { mount3(); return; }
     if (cur() !== 2 || bar || !root.classList.contains('layout-desktop')) return;
     var side = $('ds-sidebar'), aside = $('ds-aside'), stats = document.querySelector('.wrapper > .stats');
     if (!side || !aside) return;
@@ -36,9 +90,10 @@
     revealTab();
   }
   function unmount() {
-    if (!bar) return;
+    if (!bar && !l3) return;
     for (var i = moved.length - 1; i >= 0; i--) { var x = moved[i]; if (x.m.parentNode) { x.m.parentNode.insertBefore(x.el, x.m); x.m.remove(); } }
-    moved = []; bar.remove(); bar = null;
+    moved = []; if (bar) bar.remove(); bar = null;
+    (l3 || []).forEach(function (x) { x.remove(); }); l3 = null;
     var d = $('l2-dash'); if (d) d.remove();
   }
   function centerLevel() {
@@ -52,16 +107,18 @@
 
   // ---------- Almashtirish ----------
   function apply(n) {
-    n = n === 2 ? 2 : 1;
-    if (n === 2) root.setAttribute('data-lay', '2'); else root.removeAttribute('data-lay');
+    n = norm(n);
+    unmount();
+    if (n > 1) root.setAttribute('data-lay', String(n)); else root.removeAttribute('data-lay');
+    font();
     ls(String(n));
-    if (n === 2) mount(); else unmount();
+    mount();
     paint();
     try { window.dispatchEvent(new Event('resize')); } catch (e) {} // grafiklar yangi kenglikka moslashsin
     if (window.LUTags) LUTags.soon();
   }
   function set(n) {
-    S.uiLayout = n === 2 ? 2 : 1; S.layoutAsked = true;
+    S.uiLayout = norm(n); S.layoutAsked = true;
     try { save(); } catch (e) {}
     apply(S.uiLayout);
     try { SFX.click(); } catch (e) {}
@@ -70,15 +127,18 @@
   // ---------- Ko'rgazmali tanlov kartalari ----------
   function mini(n) {
     var i4 = '<i></i><i></i><i></i><i></i>';
+    if (n === 3) return '<span class="l2-mini m3" aria-hidden="true"><span class="s"><i></i>' + i4 + '</span><span class="c"><span>' + i4 + '</span><span>' + i4 + '</span></span><span class="r"><i></i><i></i><i></i></span></span>';
     return n === 1
       ? '<span class="l2-mini m1" aria-hidden="true"><span class="s">' + i4 + '</span><span class="c">' + i4 + '<i></i></span><span class="r"><i></i><i></i></span></span>'
       : '<span class="l2-mini m2" aria-hidden="true"><span class="t">' + i4 + '</span><span class="g"><i class="w"></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>';
   }
   function cards(sel) {
-    return [1, 2].map(function (n) {
+    var N = [L('1-dizayn · Klassik', 'Design 1 · Classic', 'Дизайн 1 · Классический'), L('2-dizayn · Dashboard', 'Design 2 · Dashboard', 'Дизайн 2 · Дашборд'), L('3-dizayn · Yashil', 'Design 3 · Green', 'Дизайн 3 · Зелёный')],
+      I = [L('Yon menyu va ro\'yxatlar', 'Side menu and lists', 'Боковое меню и списки'), L('Tepa menyu va keng kartalar', 'Top menu and wide cards', 'Верхнее меню и широкие карточки'), L('Yangi ranglar, bugungi natija doim ko\'rinadi', 'New colours, today\'s progress always in view', 'Новые цвета, прогресс дня всегда на виду')];
+    return [1, 2, 3].map(function (n) {
       return '<button type="button" class="l2-pick' + (sel === n ? ' sel' : '') + '" data-l2="' + n + '" aria-pressed="' + (sel === n) + '">' + mini(n) +
-        '<b>' + (n === 1 ? L('1-dizayn · Klassik', 'Design 1 · Classic', 'Дизайн 1 · Классический') : L('2-dizayn · Dashboard', 'Design 2 · Dashboard', 'Дизайн 2 · Дашборд')) + '</b>' +
-        '<small>' + (n === 1 ? L('Yon menyu va ro\'yxatlar', 'Side menu and lists', 'Боковое меню и списки') : L('Tepa menyu va keng kartalar', 'Top menu and wide cards', 'Верхнее меню и широкие карточки')) + '</small></button>';
+        '<b>' + N[n - 1] + '</b>' +
+        '<small>' + I[n - 1] + '</small></button>';
     }).join('');
   }
   function paint() {
@@ -127,7 +187,7 @@
   function tick() {
     if (typeof S === 'undefined' || !S) return;
     if (S.cloudLinked && !window._cloudPullDone) return;
-    if ((S.uiLayout === 1 || S.uiLayout === 2) && S.uiLayout !== cur() && !$('l2-ask')) apply(S.uiLayout); // boshqa qurilmada tanlangan
+    if ((S.uiLayout === 1 || S.uiLayout === 2 || S.uiLayout === 3) && S.uiLayout !== cur() && !$('l2-ask')) apply(S.uiLayout); // boshqa qurilmada tanlangan
     if (!S.cloudLinked || S.layoutAsked || S.uiLayout || busy) return;
     if (checked !== S.cloudUserId) {
       if (!window.supabase || !supabase.auth || !supabase.auth.getSession) return;
@@ -143,11 +203,20 @@
     if (calm >= 2) { calm = 0; ask(); }
   }
 
-  window.LULayout2 = { set: set, get: cur, mount: mount, unmount: unmount, ask: ask, toggle: function () { set(cur() === 2 ? 1 : 2); } };
+  window.LULayout2 = { set: set, get: cur, mount: mount, unmount: unmount, ask: ask, toggle: function () { set(cur() % 3 + 1); } };
   function start() {
     mount(); paint();
     if (typeof luOnLang === 'function') luOnLang(paint);
+    if (typeof luOnLang === 'function') luOnLang(fill3);
     setInterval(tick, 1500);
+    // 3-dizayn: ekran turi almashsa qayta yig'iladi; ko'rsatkich o'zgarsa halqa yangilanadi
+    new MutationObserver(function () { if (cur() === 3) mount(); }).observe(root, { attributes: true, attributeFilter: ['class'] });
+    var ob = new MutationObserver(fill3), st = document.querySelector('.stats');
+    [st, $('pct-label')].forEach(function (x) { if (x) ob.observe(x, { childList: true, characterData: true, subtree: true }); });
+    ob.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('click', function (e) { // yon paneldagi ko'rsatkichlar oynasi Vazifalar bo'limida ochiladi
+      if (l3 && e.target.closest && e.target.closest('#ds-aside .stats .stat') && (root.getAttribute('data-tab') || 'tasks') !== 'tasks') showTab('tasks');
+    }, true);
     new MutationObserver(function () { revealTab(); centerLevel(); }).observe(root, { attributes: true, attributeFilter: ['data-tab'] });
     var lp = $('all-levels-list'); if (lp) new MutationObserver(centerLevel).observe(lp, { childList: true });
   }

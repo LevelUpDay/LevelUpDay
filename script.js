@@ -1877,7 +1877,7 @@ var I18N = {
     settings_eyebrow_prefs: '🧩 Sozlamalar guruhlari',
     settings_eyebrow_data: "🗂️ Ma'lumotlar va tozalash",
     settings_sub_interface_desc: 'Tema, rejim va hisoblash usuli',
-    settings_sub_design_desc: "1 yoki 2-dizayn, ekran o'lchami",
+    settings_sub_design_desc: "1, 2 yoki 3-dizayn, ekran o'lchami",
     settings_sub_sound_desc: 'Balandlik va effektlarni sinash',
     settings_sub_game_desc: 'Qiyinchilik, jarima va bonuslar',
     layout_opt_compact: 'Kompakt',
@@ -3505,7 +3505,7 @@ var I18N = {
     settings_eyebrow_prefs: '🧩 Setting groups',
     settings_eyebrow_data: '🗂️ Data & cleanup',
     settings_sub_interface_desc: 'Theme, mode & calculation method',
-    settings_sub_design_desc: 'Design 1 or 2, screen size',
+    settings_sub_design_desc: 'Design 1, 2 or 3, screen size',
     settings_sub_sound_desc: 'Volume and effects test',
     settings_sub_game_desc: 'Difficulty, penalties & bonuses',
     layout_opt_compact: 'Compact',
@@ -5125,7 +5125,7 @@ var I18N = {
     settings_eyebrow_prefs: '🧩 Группы настроек',
     settings_eyebrow_data: '🗂️ Данные и очистка',
     settings_sub_interface_desc: 'Тема, режим и способ расчёта',
-    settings_sub_design_desc: 'Дизайн 1 или 2, размер экрана',
+    settings_sub_design_desc: 'Дизайн 1, 2 или 3, размер экрана',
     settings_sub_sound_desc: 'Громкость и тест эффектов',
     settings_sub_game_desc: 'Сложность, штрафы и бонусы',
     layout_opt_compact: 'Компактный',
@@ -23648,6 +23648,7 @@ function renderDsShortcuts() {
 }
 function buildDesktopShell() {
   if (document.getElementById('ds-sidebar')) { document.body.classList.add('layout-shell-ready'); return; }
+  try { if (window.LULayout2) LULayout2.unmount(); } catch (e) {} // telefon ko'rinishidagi 3-dizayn ko'chirganlari joyiga qaytsin
 
   var sidebar = document.createElement('div');
   sidebar.id = 'ds-sidebar';
