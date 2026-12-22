@@ -235,7 +235,9 @@ Deno.serve(async (req) => {
   if (action === "sync") {
     const token = String(body.token || "");
     if (!/^[0-9a-f]{64}$/.test(token)) return json({ error: "unauthorized" }, 401);
-    const { data: dev } = await sb.from("fg_devices").select("id,user_id,name,label,kind,parent_id,link_src,created_at").eq("token_hash", await sha256(token)).maybeSingle();
+    const { data: dev, error: devErr } = await sb.from("fg_devices").select("id,user_id,name,label,kind,parent_id,link_src,created_at").eq("token_hash", await sha256(token)).maybeSingle();
+    // Baza vaqtincha javob bermasa — bu "uzilgan" degani emas: 401 bersak, qurilma ulanishini o'chirib yuboradi
+    if (devErr) return json({ error: "try_again" }, 503);
     if (!dev) return json({ error: "unauthorized" }, 401);
     const kind = dev.kind || kindOf(String(dev.name || ""), body.version ? String(body.version) : null);
     // Tarmoq belgisi (IP o'zi saqlanmaydi): kengaytmani shu tarmoqdagi kompyuterga bog'lash uchun

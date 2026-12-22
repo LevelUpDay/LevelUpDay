@@ -1,18 +1,18 @@
 {
-  "version": "0.6.7",
-  "sha256": "41a65b39f7f9b451218e1d56b53872b5fe6e98bf1c9b4115e7904b877be36014",
+  "version": "0.6.8",
+  "sha256": "0e4fedd3ca7eb31d5f384a021d1c571a42ba2bb8b0e2745306554795e72fe07e",
   "url": "https://levelupday.github.io/LevelUpDay/downloads/Focusgate.exe",
-  "notes": "Qurilma ulanishi: qisqa tarmoq uzilishida tezroq qayta ulanadi (kutib o'tirmasdan)",
+  "notes": "Kompyuter yonganda brauzer o'zi ochilmaydi; bir marta ulangan qurilma uzilib qolmaydi",
   "ext": "0.6.8",
   "linux": {
     "amd64": {
-      "version": "0.6.7",
-      "sha256": "7c52b60542d7a452ff2a7461b6e2c184ad472287bf9c638a8df25ce6b51a2c76",
+      "version": "0.6.8",
+      "sha256": "eba1e9e415d3210822a4de5fa39a4dae7473f94f175936544cda575d458294b1",
       "url": "https://levelupday.github.io/LevelUpDay/downloads/focusgate-linux-amd64"
     },
     "arm64": {
-      "version": "0.6.7",
-      "sha256": "dc15529c7427d534a02f24ef4d53a10cb950a4d7c7c819ee44b2d61a586e3fb5",
+      "version": "0.6.8",
+      "sha256": "8eeda814b5dcb2c66e64059bb3291cb342ad66cba9f4a1c5ffc5fadcddbab61d",
       "url": "https://levelupday.github.io/LevelUpDay/downloads/focusgate-linux-arm64"
     }
   }

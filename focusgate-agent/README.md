@@ -30,6 +30,12 @@ serverga `pc_id` sifatida yuboradi (saytda kengaytma shu kompyuter ichida ko'rin
 Windows foydalanuvchisining Focusgate'i javob beradi; `Host` faqat `127.0.0.1` (DNS rebinding'dan himoya).
 Saytda qurilma uzilsa (401) — agent qoidalarni tozalaydi va bloklashni to'xtatadi.
 
+## Ulanish saqlanishi (v0.6.8)
+- Brauzerda ulash oynasi faqat o'rnatishda yoki fayl qo'lda ishga tushirilganda ochiladi (`AutoPair`); Windows/Linux bilan
+  birga yonganda (`--background`) hech qachon ochilmaydi — ulash tray menyusida.
+- Token `state.json` dan tashqari `device.json` da ham turadi; ikkalasi fsync bilan yoziladi.
+- 401 kamida 3 marta ketma-ket va 1 daqiqa davomida kelsagina qurilma uzilgan hisoblanadi (`AuthLost`).
+
 ## 🐧 Linux (v0.6.3+)
 Bir xil kod (`main_desktop.go`), tizimga xos qismlar: `plat_linux.go` (jarayonlar `/proc`, D-Bus bildirishnoma, zenity/kdialog,
 `~/.config/autostart`, flock), `x11_linux.go` (faol oyna `_NET_ACTIVE_WINDOW`, bo'sh turish — XScreenSaver yoki GNOME Mutter,

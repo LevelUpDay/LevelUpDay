@@ -160,6 +160,8 @@ type State struct {
 	ResetSeen  int64                           `json:"resetSeen"`  // qaysi tozalashgacha mahalliy hisob o'chirilgan (ms)
 	LastCmd    string                          `json:"lastCmd"`    // saytdan kelgan oxirgi bajarilgan buyruq (cfg.cmd.id)
 	lastEvent  map[string]time.Time
+	savedLink  linkFile // device.json ga oxirgi yozilgan qiymat
+	saveMu     sync.Mutex
 	mu         sync.Mutex
 }
 
@@ -300,26 +302,110 @@ func statePath() string {
 	return filepath.Join(dir, "LevelUpDay", "Focusgate", "state.json")
 }
 
+// linkPath — ulanish (token) alohida kichik faylda ham turadi: state.json har 30 soniyada qayta yoziladi va
+// kompyuter birdan o'chsa buzilishi mumkin — shunda ham qurilma akkauntdan uzilib qolmaydi.
+func linkPath() string { return filepath.Join(filepath.Dir(statePath()), "device.json") }
+
+type linkFile struct {
+	Token      string `json:"token"`
+	DeviceID   string `json:"deviceId"`
+	DeviceName string `json:"deviceName"`
+	ResetSeen  int64  `json:"resetSeen"`
+}
+
+// writeDurable — vaqtinchalik faylga yozadi, diskka tushganini kutadi (fsync), keyin almashtiradi.
+func writeDurable(p string, b []byte) error {
+	tmp := p + ".tmp"
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(b)
+	if err == nil {
+		err = f.Sync()
+	}
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	return os.Rename(tmp, p)
+}
+
 func (s *State) Save() error {
+	s.saveMu.Lock() // bir nechta oqim bitta .tmp faylga bir vaqtda yozmasin
+	defer s.saveMu.Unlock()
 	s.mu.Lock()
 	b, err := json.MarshalIndent(s, "", " ")
+	link := linkFile{s.Token, s.DeviceID, s.DeviceName, s.ResetSeen}
 	s.mu.Unlock()
 	if err != nil {
 		return err
 	}
 	p := statePath()
 	_ = os.MkdirAll(filepath.Dir(p), 0o700)
-	tmp := p + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
-		return err
+	if link.Token == "" {
+		_ = os.Remove(linkPath())
+		s.savedLink = linkFile{}
+	} else if link != s.savedLink {
+		if lb, e := json.Marshal(link); e == nil && writeDurable(linkPath(), lb) == nil {
+			s.savedLink = link
+		}
 	}
-	return os.Rename(tmp, p)
+	return writeDurable(p, b)
 }
+
+// readRetry — fayl vaqtincha band bo'lsa (antivirus, zaxira dasturi) bir necha marta qayta o'qiydi.
+func readRetry(p string) ([]byte, error) {
+	b, err := os.ReadFile(p)
+	for i := 0; i < 5 && err != nil && !os.IsNotExist(err); i++ {
+		time.Sleep(300 * time.Millisecond)
+		b, err = os.ReadFile(p)
+	}
+	return b, err
+}
+
+// AutoPair — ulanmagan bo'lsa, brauzerda ulash oynasi o'zi ochilsinmi. Faqat foydalanuvchi o'zi ishga tushirganda
+// (o'rnatish yoki faylni bosish); kompyuter yonganda, yangilanishda va ilova yorlig'ida brauzer ochilmaydi.
+func AutoPair(args []string) bool {
+	for _, a := range args {
+		if a == "--first-run" {
+			return true
+		}
+	}
+	return len(args) == 0
+}
+
+// AuthLost — server "ruxsat yo'q" (401) dedi. Bitta javobga ishonmaymiz (server vaqtincha adashgan bo'lishi mumkin):
+// kamida 3 marta ketma-ket va kamida 1 daqiqa davomida takrorlansagina qurilma uzilgan hisoblanadi.
+type AuthLost struct {
+	n     int
+	since time.Time
+}
+
+func (a *AuthLost) Fail(t time.Time) bool {
+	if a.n == 0 {
+		a.since = t
+	}
+	a.n++
+	return a.n >= 3 && t.Sub(a.since) >= time.Minute
+}
+func (a *AuthLost) Reset() { *a = AuthLost{} }
 
 func LoadState() *State {
 	s := NewState()
-	if b, err := os.ReadFile(statePath()); err == nil {
-		_ = json.Unmarshal(b, s)
+	if b, err := readRetry(statePath()); err == nil {
+		if json.Unmarshal(b, s) != nil {
+			s = NewState() // buzilgan fayl — chala o'qilgan qiymatlar qolmasin
+		}
+	}
+	if s.Token == "" {
+		var l linkFile
+		if b, err := readRetry(linkPath()); err == nil && json.Unmarshal(b, &l) == nil && l.Token != "" {
+			s.Token, s.DeviceID, s.DeviceName, s.ResetSeen = l.Token, l.DeviceID, l.DeviceName, l.ResetSeen
+		}
 	}
 	if s.Usage == nil {
 		s.Usage = map[string]map[string]*AppUsage{}

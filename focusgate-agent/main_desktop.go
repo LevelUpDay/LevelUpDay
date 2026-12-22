@@ -232,7 +232,11 @@ func onReady() {
 	go updateLoop()
 	go ensureDesktop()
 	if st.Token == "" {
-		go startPairing()
+		if AutoPair(os.Args[1:]) {
+			go startPairing()
+		} else {
+			setStatus(Tr("unpaired")) // brauzer ochilmaydi — ulash menyudagi "Akkauntga ulash" orqali
+		}
 	}
 	if n := platformNote(); n != "" {
 		go func() { time.Sleep(8 * time.Second); notify("!platform", "Focusgate", n) }()
@@ -611,6 +615,7 @@ func niceName(exe string) string {
 
 // ---------- Sinxronlash ----------
 var syncMu sync.Mutex
+var authLost AuthLost // syncMu ostida
 
 // doSync — true: sinxronlash muvaffaqiyatli (yoki hali ulanmagan — qilinadigan ish yo'q).
 // false: tarmoq/server xatosi — syncLoop buni ko'rib, keyingi odatdagi 30s o'rniga tezroq qayta urinadi.
@@ -639,7 +644,12 @@ func doSync() bool {
 	if err != nil {
 		st.ReturnEvents(events)
 	}
-	if err == ErrUnauthorized {
+	if err != ErrUnauthorized {
+		authLost.Reset()
+	} else if !authLost.Fail(time.Now()) {
+		return false // qayta tekshiramiz — ulanish saqlanadi
+	} else {
+		authLost.Reset()
 		// Saytda "Uzish" bosildi (yoki qurilma o'chirildi) — eski qoidalar bilan bloklashda davom etmaymiz
 		st.mu.Lock()
 		st.Token = ""
