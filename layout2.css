@@ -54,7 +54,8 @@ html[data-lay="2"].layout-desktop #l2-right .lub-cp-btn { display: inline-flex; 
 html[data-lay="2"].layout-desktop #l2-right .lub-cp-btn-t { display: inline; flex: 1; text-align: left; }
 html[data-lay="2"].layout-desktop #l2-right .lub-cp-btn-k { display: inline-flex; }
 @media (max-width: 1320px) {
-  html[data-lay="2"].layout-desktop #l2-right :is(.coins-text, .lub-cp-btn-k, #sync-pill) { display: none; }
+  html[data-lay="2"].layout-desktop #l2-right :is(.coins-text, .lub-cp-btn-k) { display: none; }
+  html[data-lay="2"].layout-desktop #l2-right #sync-pill { flex: none; width: 32px; height: 32px; box-sizing: border-box; padding: 0 0 0 9px; margin: 0; overflow: hidden; white-space: nowrap; letter-spacing: 12px; font-size: 13px; } /* joy tor: faqat belgisi, bosilsa markaz ochiladi */
 }
 @media (max-width: 1100px) {
   html[data-lay="2"].layout-desktop #ds-brand span, html[data-lay="2"].layout-desktop #l2-right .lub-cp-btn-t, html[data-lay="2"].layout-desktop #ds-sidebar .header-left #user-title { display: none; }

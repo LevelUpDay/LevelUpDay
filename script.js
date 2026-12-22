@@ -8382,10 +8382,11 @@ function renderSyncPill() {
   else if (!_cloudOwnerOk()) { state = 'loading'; txt = '⏳ ' + _cl('Akkaunt yuklanmoqda…', 'Loading account…', 'Загрузка аккаунта…'); }
   else if (!navigator.onLine) { state = 'offline'; txt = '📴 ' + _cl('Internet yo\'q', 'No internet', 'Нет интернета') + wait; }
   else if (window._cloudLastErr && n) { state = 'error'; txt = '⚠️ ' + _cl('Yuborilmadi', 'Not sent', 'Не отправлено') + wait; }
-  else if (n) { state = 'pending'; txt = '⏳ ' + _cl('Saqlanmoqda…', 'Saving…', 'Сохранение…'); }
-  else { state = 'ok'; txt = '✓ ' + _cl('Saqlandi', 'Saved', 'Сохранено'); }
+  else if (n) { state = 'pending'; txt = '⏳ ' + _cl('Sinxronlanmoqda…', 'Syncing…', 'Синхронизация…'); }
+  else { state = 'ok'; txt = '✓ ' + _cl('Sinxronlandi', 'Synced', 'Синхронизировано'); }
   el.className = 'sync-pill sync-' + state;
   if (el.textContent !== txt) el.textContent = txt;
+  var ps = document.getElementById('pf-sync-st'); if (ps && ps.textContent !== txt) ps.textContent = txt; // Profildagi tugma
   el.title = window._cloudLastOkAt ? _cl('Oxirgi sinxron: ', 'Last synced: ', 'Последняя синхронизация: ') + new Date(window._cloudLastOkAt).toLocaleTimeString() : _cl('Sinxronlash markazi', 'Sync center', 'Центр синхронизации');
   // Bosilganda: Sinxronlash markazi (holat, zaxiralar, tanga tarixi, qurilmalar, akkauntlar)
   if (!el._fgClick) {
@@ -11899,7 +11900,9 @@ function renderProfileQuick() {
     tile('pf-q-gems', '💎', S.gems || 0, _cl('Olmos', 'Gems', 'Алмазы')) +
     tile('pf-q-streak', '🔥', (S.streak || 0) + '<small> / ' + (S.bestStreak || S.streak || 0) + '</small>', _cl('Streak / rekord', 'Streak / best', 'Серия / рекорд')) +
     '<div class="pf-q pf-q-level"><div class="pf-q-icon">' + lv.icon + '</div><div class="pf-q-val">Lv ' + lv.level + '</div>' +
-      '<div class="pf-q-bar"><div style="width:' + pct + '%"></div></div><div class="pf-q-label">' + (S.xp || 0) + ' XP</div></div>';
+      '<div class="pf-q-bar"><div style="width:' + pct + '%"></div></div><div class="pf-q-label">' + (S.xp || 0) + ' XP</div></div>' +
+    '<button type="button" class="pf-sync" onclick="LUAccount.open(\'status\')"><span aria-hidden="true">☁️</span><b>' + _cl('Sinxronlash va akkaunt', 'Sync & account', 'Синхронизация и аккаунт') + '</b><small id="pf-sync-st"></small></button>';
+  renderSyncPill();
   var g = document.getElementById('stats-gems'); if (g) g.textContent = (S.gems || 0) + ' 💎';
   var bs = document.getElementById('stats-best-streak'); if (bs) bs.textContent = (S.bestStreak || S.streak || 0) + ' ' + t('reyting_days_unit');
 }
