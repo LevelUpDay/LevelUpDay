@@ -53,6 +53,14 @@ const TESTS = {
       await done(p);
     }
   },
+  async 'vazifa rangi kartada chiziqcha bo\'lib ko\'rinadi'() {
+    const p = await open({}); await p.evaluate(() => { S.tasks[0].label = '#F87171'; save(); render(); });
+    for (const lay of [2, 3]) for (const fx of [false, true]) {
+      await p.evaluate(([l, f]) => { LULayout2.set(l); document.documentElement.classList.toggle('design-fx', f); }, [lay, fx]); await p.waitForTimeout(400); await p.hover('.task-card.has-label');
+      const sh = await p.evaluate(() => getComputedStyle(document.querySelector('.task-card.has-label')).boxShadow); assert(/rgb\(248, 113, 113\) 5px 0px 0px 0px inset/.test(sh), lay + ' ' + fx + ' ' + sh);
+    }
+    await done(p);
+  },
   async 'internetsiz ochiladi'() {
     const p = await open({ sw: true }); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(2500);
     up = false; try { await p.reload(); await p.waitForFunction(() => window._appBooted && window.LUPlus && window.LUSimple, null, { timeout: 15000 }); } finally { up = true; } await p.context().close();
