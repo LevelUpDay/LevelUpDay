@@ -3733,7 +3733,7 @@
         '</div>' +
         '<button type="button" class="fbx-chev" data-act="toggle" aria-label="expand" aria-expanded="' + open + '">' + (open ? '▴' : '▾') + '</button>' +
       '</div>' +
-      '<div class="fbx-msg' + (open || !long ? '' : ' clamp') + '" data-act="toggle">' + H(msg) + '</div>';
+      '<div class="fbx-msg' + (open || !long ? '' : ' clamp') + '" data-act="toggle">' + H(msg) + '</div>' + (window.LUFbImg ? LUFbImg.html(f.images) : '');
     if (!open) return h + (long ? '<button type="button" class="fbx-more" data-act="toggle">' + L('Ko\'proq', 'Show more', 'Ещё') + ' ▾</button>' : '') + '</div>';
     var rl = ['uz', 'en', 'ru'].indexOf(f.lang) >= 0 ? f.lang : lang();
     h += '<div class="fbx-body">' +
@@ -3769,6 +3769,7 @@
     var rows = visibleRows();
     renderBulk();
     el.innerHTML = rows.length ? rows.map(itemHtml).join('') : '<div class="ad-empty">— ' + ((A.q || A.kind) ? L('Hech narsa topilmadi', 'Nothing found', 'Ничего не найдено') : L('Bu bo\'limda fikr yo\'q', 'No feedback here', 'Здесь пока пусто')) + ' —</div>';
+    if (window.LUFbImg) LUFbImg.hydrate(el);
   }
   function itemEl(id) {
     var list = document.getElementById('fbx-list'); if (!list) return null;
@@ -3812,6 +3813,7 @@
     var fail = 0;
     res.forEach(function (r, i) {
       if (r.error) { fail++; return; }
+      var gone = rowById(ids[i]); if (gone && gone.images && window.LUFbImg) LUFbImg.remove(gone.images);
       A.rows = (A.rows || []).filter(function (f) { return String(f.id) !== String(ids[i]); });
       delete A.sel[ids[i]]; delete A.open[ids[i]];
     });
@@ -4041,7 +4043,7 @@
       var fresh = f.admin_reply && f.reply_seen === false;
       return '<div class="fbx-thread' + (fresh ? ' is-fresh' : '') + '">' +
         '<div class="fbx-th-h">' + kindBadge(f.kind) + stChip(f.status) + '<span class="fbx-dim" title="' + H(fullDate(f.created_at)) + '">' + H(fmtDate(f.created_at)) + '</span></div>' +
-        '<div class="fbx-bubble me">' + H(f.message) + '</div>' +
+        '<div class="fbx-bubble me">' + H(f.message) + '</div>' + (window.LUFbImg ? LUFbImg.html(f.images) : '') +
         (f.admin_reply ? '<div class="fbx-bubble-w"><div class="fbx-bubble admin"><div class="fbx-bubble-who">👑 ' + L('Admin', 'Admin', 'Админ') + (fresh ? ' <span class="fbx-new-tag">' + L('yangi', 'new', 'новое') + '</span>' : '') + '</div>' + H(f.admin_reply) + '</div><div class="fbx-reply-meta">' + H(fmtDate(f.replied_at)) + '</div></div>'
           : '<div class="fbx-await">⏳ ' + L('Javob kutilmoqda', 'Awaiting reply', 'Ожидает ответа') + '</div>') +
         '</div>';
@@ -4049,7 +4051,7 @@
   }
   function renderMine() {
     var p = document.getElementById('fbx-mine-pane'); if (!p) return;
-    p.innerHTML = '<div class="fbx-mine">' + mineHtml() + '</div>';
+    p.innerHTML = '<div class="fbx-mine">' + mineHtml() + '</div>'; if (window.LUFbImg) LUFbImg.hydrate(p);
   }
   function openMine() {
     renderMine();

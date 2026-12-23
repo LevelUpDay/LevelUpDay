@@ -36664,6 +36664,8 @@ var cloudDeleteAccount = async function() {
     var uidA = S.cloudUserId;
     var ls = await supabase.storage.from('avatars').list(uidA);
     if (!ls.error && ls.data && ls.data.length) await supabase.storage.from('avatars').remove(ls.data.map(function (f) { return uidA + '/' + f.name; }));
+    var lf = await supabase.storage.from('feedback').list(uidA);
+    if (!lf.error && lf.data && lf.data.length) await supabase.storage.from('feedback').remove(lf.data.map(function (f) { return uidA + '/' + f.name; }));
   } catch (e) {}
   try { if (typeof window.xPushOffSilent === 'function') await window.xPushOffSilent(); } catch (e) {}
   var r = await supabase.rpc('delete_my_account');
@@ -37250,7 +37252,8 @@ var fbSubmit = async function() {
   btn.disabled = true; var oldTxt = btn.textContent; btn.textContent = '⏳ ...';
   try {
     var contact = (document.getElementById('fb-contact').value || '').trim() || S.cloudEmail || null;
-    var r = await supabase.from('feedback').insert({
+    var imgs = window.LUFbImg ? await LUFbImg.upload() : null;
+    var row = {
       user_id: (S.cloudLinked && S.cloudUserId) ? S.cloudUserId : null,
       kind: _fbKind,
       message: msg.slice(0, 2000),
@@ -37258,8 +37261,11 @@ var fbSubmit = async function() {
       user_name: (S.profile && S.profile.name) ? String(S.profile.name).slice(0, 60) : null,
       lang: (typeof getLang === 'function') ? getLang() : null,
       device: (navigator.userAgent || '').slice(0, 200)
-    });
+    };
+    if (imgs) row.images = imgs;
+    var r = await supabase.from('feedback').insert(row);
     if (r.error) throw r.error;
+    if (window.LUFbImg) LUFbImg.clear();
     try { localStorage.removeItem('fbDraft'); localStorage.setItem('fbLastSent', String(Date.now())); } catch (e) {}
     var m = document.getElementById('feedback-modal'); if (m) m.remove();
     toast('🙏 ' + _cl('Rahmat! Fikringiz yuborildi', 'Thank you! Your feedback was sent', 'Спасибо! Отзыв отправлен'));
@@ -37345,37 +37351,34 @@ function fbRefreshLabels() {
   setTimeout(function () { try { fbRefreshLabels(); } catch (e) {} }, 800);
 })();
 
-function _fbSelStyle(on) {
-  return 'flex:1;min-width:78px;padding:9px 6px;border-radius:12px;font-size:13px;cursor:pointer;border:1px solid ' + (on ? 'var(--accent)' : 'var(--border)') +
-    ';background:' + (on ? 'var(--accent)' : 'var(--surface2)') + ';color:' + (on ? '#fff' : 'var(--text)');
-}
 function fbPickKind(k) {
   _fbKind = k;
-  _fbKinds().forEach(function (x) { var b = document.getElementById('fb-kind-' + x[0]); if (b) b.style.cssText = _fbSelStyle(x[0] === k); });
+  _fbKinds().forEach(function (x) { var b = document.getElementById('fb-kind-' + x[0]); if (b) { b.classList.toggle('on', x[0] === k); b.setAttribute('aria-pressed', x[0] === k); } });
 }
 function openFeedbackModal() {
   var old = document.getElementById('feedback-modal'); if (old) old.remove();
   var draft = ''; try { draft = localStorage.getItem('fbDraft') || ''; } catch (e) {}
-  var isGuest = !(S.cloudLinked && S.cloudUserId);
   var ov = document.createElement('div');
   ov.id = 'feedback-modal';
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:450;display:flex;align-items:center;justify-content:center;padding:14px';
+  ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
   ov.addEventListener('mousedown', function (e) { if (e.target === ov) ov.remove(); });
-  var inp = 'width:100%;box-sizing:border-box;padding:11px 13px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:15px;font-family:inherit;outline:none';
   var box = document.createElement('div');
-  box.style.cssText = 'background:#1C1C25;border:1px solid rgba(255,255,255,0.15);border-radius:18px;padding:18px;width:100%;max-width:460px;max-height:90vh;overflow-y:auto;color:var(--text)';
+  box.className = 'fb-box';
   box.innerHTML =
-    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="margin:0;font-size:18px">💬 ' + _cl('Fikr va takliflar', 'Feedback & ideas', 'Отзывы и идеи') + '</h3>' +
-    '<button id="fb-close" style="background:none;border:none;color:var(--text-muted);font-size:20px;cursor:pointer">✕</button></div>' +
-    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">' +
-      _fbKinds().map(function (x) { return '<button type="button" id="fb-kind-' + x[0] + '" onclick="fbPickKind(\'' + x[0] + '\')" style="' + _fbSelStyle(x[0] === _fbKind) + '">' + x[1] + ' ' + x[2] + '</button>'; }).join('') +
+    '<div class="fb-head"><h3>💬 ' + _cl('Fikr va takliflar', 'Feedback & ideas', 'Отзывы и идеи') + '</h3><button type="button" id="fb-close" aria-label="' + _cl('Yopish', 'Close', 'Закрыть') + '">✕</button></div>' +
+    '<div class="fb-kinds">' +
+      _fbKinds().map(function (x) { return '<button type="button" id="fb-kind-' + x[0] + '" onclick="fbPickKind(\'' + x[0] + '\')">' + x[1] + ' ' + x[2] + '</button>'; }).join('') +
     '</div>' +
-    '<textarea id="fb-text" maxlength="2000" rows="6" placeholder="' + _cl('Nima yoqmadi yoki qanday yangi funksiya kerak? Batafsil yozing...', 'What went wrong, or what feature would you like? Details help...', 'Что не так или какой функции не хватает? Опишите подробнее...') + '" style="' + inp + ';resize:vertical;min-height:120px"></textarea>' +
-    '<div id="fb-count" style="text-align:right;font-size:11px;color:var(--text-dim);margin:3px 0 10px">0 / 2000</div>' +
-    '<input id="fb-contact" type="text" maxlength="120" placeholder="' + _cl('Aloqa uchun (ixtiyoriy): email yoki Telegram', 'Contact (optional): email or Telegram', 'Контакт (необязательно): email или Telegram') + '" style="' + inp + ';margin-bottom:' + (isGuest ? '10' : '4') + 'px" />' +
-    '<div style="font-size:11px;color:var(--text-dim);margin-bottom:12px;line-height:1.4">' + _cl('Fikrni faqat ilova muallifi ko\'radi. Boshqa foydalanuvchilarga ko\'rinmaydi.', 'Only the app author can read this. Other users cannot see it.', 'Видит только автор приложения. Другим пользователям недоступно.') + '</div>' +
-    '<button id="fb-send" style="width:100%;padding:12px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:15px;font-weight:600;cursor:pointer">' + _cl('Yuborish', 'Send', 'Отправить') + '</button>';
+    '<textarea id="fb-text" class="fb-inp" maxlength="2000" placeholder="' + _cl('Nima yoqmadi yoki qanday yangi funksiya kerak? Batafsil yozing...', 'What went wrong, or what feature would you like? Details help...', 'Что не так или какой функции не хватает? Опишите подробнее...') + '"></textarea>' +
+    '<div id="fb-count">0 / 2000</div>' +
+    '<div class="fb-att"><div id="fb-imgs"></div>' +
+      '<button type="button" id="fb-add"><span aria-hidden="true">🖼</span><span><b>' + _cl('Rasm qo\'shish', 'Add images', 'Добавить изображения') + '</b><small></small></span></button>' +
+      '<input id="fb-file" type="file" accept="image/*" multiple hidden></div>' +
+    '<input id="fb-contact" class="fb-inp" type="text" maxlength="120" placeholder="' + _cl('Aloqa uchun (ixtiyoriy): email yoki Telegram', 'Contact (optional): email or Telegram', 'Контакт (необязательно): email или Telegram') + '">' +
+    '<div class="fb-note">' + _cl('Fikr va rasmlarni faqat ilova admini ko\'radi. Boshqa foydalanuvchilarga ko\'rinmaydi.', 'Only the app admin can see your message and images. Other users cannot.', 'Сообщение и изображения видит только админ приложения. Другим они не видны.') + '</div>' +
+    '<button type="button" id="fb-send">' + _cl('Yuborish', 'Send', 'Отправить') + '</button>';
   ov.appendChild(box); document.body.appendChild(ov);
+  try { LUFbImg.mount(ov, box); } catch (e) { console.warn('[feedback img]', e); }
   var ta = document.getElementById('fb-text'), cnt = document.getElementById('fb-count');
   ta.value = draft; cnt.textContent = ta.value.length + ' / 2000';
   ta.oninput = function () { cnt.textContent = ta.value.length + ' / 2000'; try { localStorage.setItem('fbDraft', ta.value); } catch (e) {} };
