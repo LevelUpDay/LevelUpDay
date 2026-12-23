@@ -25,43 +25,52 @@ html[data-lay="2"]:not([data-x-ui]) :is(.task-card, .stat, .x-card, .x-sec, .x-s
 html[data-lay="2"]:not([data-x-ui]) :is(.task-card, .stat, .x-card, .x-sec, .lu-card, .progress-wrap) { box-shadow: 0 10px 28px -22px rgba(0, 0, 0, .55); }
 
 /* ---------- Tepa navigatsiya (noutbuk / kompyuter) ---------- */
-html[data-lay="2"].layout-desktop body.layout-shell-ready { padding: 112px 0 0 !important; }
+html[data-lay="2"].layout-desktop body.layout-shell-ready { padding: 80px 0 0 !important; }
 html[data-lay="2"].layout-desktop :is(#ds-aside, #ds-sidebar-resizer, #ds-aside-resizer) { display: none !important; }
+/* Bitta qator: logotip | bo'limlar | hisob, qidiruv, profil */
 html[data-lay="2"].layout-desktop #ds-sidebar {
-  position: fixed; inset: 0 0 auto 0; width: auto !important; height: 112px; box-sizing: border-box; margin: 0; max-width: none; z-index: 60;
-  display: grid; grid-template: 58px 54px / auto minmax(0, 1fr); align-items: center; column-gap: 20px; padding: 0 max(24px, calc((100vw - 1400px) / 2 + 32px));
+  position: fixed; inset: 0 0 auto 0; width: auto !important; height: 80px; box-sizing: border-box; margin: 0; max-width: none; z-index: 60;
+  display: grid; grid-template: 1fr / auto auto minmax(0, 1fr); align-items: center; column-gap: 22px; padding: 0 max(24px, calc((100vw - 1400px) / 2 + 32px));
   border: none; border-bottom: 1px solid var(--border); border-radius: 0; overflow: visible;
   background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
 }
-html[data-lay="2"].layout-desktop #ds-brand { border: none; margin: 0; padding: 0; cursor: pointer; }
-html[data-lay="2"].layout-desktop #l2-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+html[data-lay="2"].layout-desktop #ds-brand { grid-area: 1 / 1; gap: 12px; border: none; margin: 0 0 0 -8px; padding: 8px; font-size: 21px; white-space: nowrap; cursor: pointer; }
+html[data-lay="2"].layout-desktop #ds-brand .ds-brand-ic { width: 46px; height: 46px; border-radius: 13px; }
+html[data-lay="2"].layout-desktop #ds-brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 html[data-lay="2"].layout-desktop #tabs-bar.tabs {
-  grid-column: 1 / -1; display: flex; flex-direction: row; gap: 6px; margin: 0; padding: 0 0 10px; min-width: 0; overflow-x: auto; scrollbar-width: none; background: none; border: none; position: static; box-shadow: none;
+  grid-area: 1 / 2; display: flex; flex-direction: row; gap: 2px; margin: 0; padding: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; position: static; box-shadow: none;
+  border: 1px solid var(--border); border-radius: 999px; background: color-mix(in srgb, var(--text) 4%, transparent);
 }
 html[data-lay="2"] #tabs-bar.tabs::-webkit-scrollbar { display: none; }
-html[data-lay="2"].layout-desktop #ds-sidebar .tab { width: auto; flex: 0 0 auto; padding: 0 16px; height: 40px; border-radius: 999px; font-weight: 600; }
+html[data-lay="2"].layout-desktop #ds-sidebar .tab { width: auto; flex: 0 0 auto; padding: 0 15px; height: 40px; border-radius: 999px; font-weight: 600; }
 html[data-lay="2"].layout-desktop #ds-sidebar .tab:not(.active) { background: transparent; border-color: transparent; }
 html[data-lay="2"].layout-desktop #ds-sidebar .tab:not(.active):hover { background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); }
-html[data-lay="2"].layout-desktop #ds-sidebar .header-left { display: flex; align-items: center; gap: 10px; border: none; margin: 0 0 0 6px; padding: 0 0 0 14px; border-left: 1px solid var(--border); flex: 0 0 auto; }
-html[data-lay="2"].layout-desktop #ds-sidebar .header-left > div:first-child { margin: 0 !important; }
-html[data-lay="2"].layout-desktop #ds-sidebar .header-left #user-title { max-width: 120px; font-weight: 600; }
+html[data-lay="2"].layout-desktop #l2-right { grid-area: 1 / 3; display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+/* Profil: rasm, yonida nik, nik tagida sinxron holati */
+html[data-lay="2"].layout-desktop #ds-sidebar .header-left { display: grid; grid-template-columns: auto minmax(0, auto); align-items: center; column-gap: 11px; row-gap: 3px; border: none; margin: 0 0 0 6px; padding: 0 0 0 16px; border-left: 1px solid var(--border); flex: 0 0 auto; }
+html[data-lay="2"].layout-desktop #ds-sidebar .header-left > div:first-child { display: contents !important; }
+html[data-lay="2"].layout-desktop #ds-sidebar .header-left #level-badge { grid-row: 1 / span 2; }
+html[data-lay="2"].layout-desktop #ds-sidebar .header-left #user-title { grid-area: 1 / 2; align-self: end; max-width: 130px; font-size: 14px; font-weight: 700; line-height: 1.25; }
+html[data-lay="2"].layout-desktop #ds-sidebar .header-left #sync-pill { grid-area: 2 / 2; align-self: start; justify-self: start; display: block; max-width: 160px; margin: 0; padding: 1px 8px; font-size: 11px; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html[data-lay="2"].layout-desktop #ds-sidebar .header-left #date-label { display: none; }
 html[data-lay="2"].layout-desktop #l2-right #header-actions-right { display: flex; flex-direction: row; gap: 8px; width: auto; flex: 0 0 auto; }
 html[data-lay="2"].layout-desktop #l2-right :is(#header-coins-pill, #header-gems-pill, #header-spin-btn, #header-friends-btn, .lub-cp-btn, .ds-shortcut-btn) {
-  width: auto !important; height: 38px !important; box-sizing: border-box; margin: 0 !important; padding: 0 13px !important; border-radius: 999px !important; flex: 0 0 auto; white-space: nowrap; justify-content: center; font-size: 13px !important;
+  width: auto !important; height: 40px !important; box-sizing: border-box; margin: 0 !important; padding: 0 13px !important; border-radius: 999px !important; flex: 0 0 auto; white-space: nowrap; justify-content: center; font-size: 13px !important;
 }
-html[data-lay="2"].layout-desktop #l2-right .lub-cp-btn { display: inline-flex; align-items: center; gap: 8px; flex: 0 1 230px; min-width: 38px; border: 1px solid var(--border); background: var(--surface2); color: var(--text-muted); }
-html[data-lay="2"].layout-desktop #l2-right .lub-cp-btn-t { display: inline; flex: 1; text-align: left; }
-html[data-lay="2"].layout-desktop #l2-right .lub-cp-btn-k { display: inline-flex; }
-@media (max-width: 1320px) {
-  html[data-lay="2"].layout-desktop #l2-right :is(.coins-text, .lub-cp-btn-k) { display: none; }
-  html[data-lay="2"].layout-desktop #l2-right #sync-pill { flex: none; width: 32px; height: 32px; box-sizing: border-box; padding: 0 0 0 9px; margin: 0; overflow: hidden; white-space: nowrap; letter-spacing: 12px; font-size: 13px; } /* joy tor: faqat belgisi, bosilsa markaz ochiladi */
+html[data-lay="2"].layout-desktop #l2-right .lub-cp-btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text-muted); }
+html[data-lay="2"].layout-desktop #l2-right .lub-cp-btn-k { display: none; }
+html[data-lay="2"].layout-desktop #l2-right :is(.coins-text, .lub-cp-btn-t) { display: none; }
+@media (max-width: 1500px) {
+  html[data-lay="2"].layout-desktop #ds-sidebar { column-gap: 14px; }
+  html[data-lay="2"].layout-desktop #l2-right :is(#header-friends-btn, #header-spin-btn) > span:not(.friend-badge-count) { display: none; }
 }
-@media (max-width: 1100px) {
-  html[data-lay="2"].layout-desktop #ds-brand span, html[data-lay="2"].layout-desktop #l2-right .lub-cp-btn-t, html[data-lay="2"].layout-desktop #ds-sidebar .header-left #user-title { display: none; }
+@media (max-width: 1270px) {
+  html[data-lay="2"].layout-desktop #ds-sidebar .header-left :is(#user-title, #sync-pill) { max-width: 110px; }
+  html[data-lay="2"].layout-desktop #ds-brand span { display: none; }
+  html[data-lay="2"].layout-desktop #ds-sidebar .tab { padding: 0 11px; }
 }
 html[data-lay="2"].layout-desktop .wrapper { max-width: 1400px; margin: 0 auto; padding: 22px 32px 64px; }
-html[data-lay="2"].layout-desktop { scroll-padding-top: 124px; }
+html[data-lay="2"].layout-desktop { scroll-padding-top: 92px; }
 
 /* ---------- Dashboard tepasi: ko'rsatkichlar (daraja profilda) ---------- */
 #l2-dash { display: none; }
@@ -161,9 +170,6 @@ html[data-lay="2"].layout-mobile #focus-mini-player { bottom: calc(104px + env(s
 }
 
 /* ---------- Aniqlashtirishlar ---------- */
-html[data-lay="2"].layout-desktop #ds-brand { grid-area: 1 / 1; }
-html[data-lay="2"].layout-desktop #l2-right { grid-area: 1 / 2; }
-html[data-lay="2"].layout-desktop #tabs-bar.tabs { grid-area: 2 / 1 / 3 / 3; }
 html[data-lay="2"].layout-desktop :is(#view-goals, #view-chest) .stats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: var(--l2-gap); }
 html[data-lay="2"].layout-desktop .fg { max-width: none; }
 @media (min-width: 1000px) {
@@ -179,4 +185,3 @@ html[data-lay="2"].layout-desktop .x-hub-tools { grid-template-columns: repeat(a
 @media (min-width: 640px) { html[data-lay="2"].layout-mobile #x-bnav { left: 50%; right: auto; width: 560px; transform: translateX(-50%); } }
 html[data-lay="2"].layout-mobile #reyting-myrank-panel { bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important; }
 #l2-root .l2-picks { max-width: 640px; }
-html[data-lay="2"].layout-desktop #l2-right #sync-pill { order: -1; }

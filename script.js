@@ -17675,13 +17675,15 @@ function renderProfile() {
   var av=document.getElementById('profile-avatar');
   if(av){
     var photo=S.profile&&S.profile.photo;
+    var letter='<span style="font-size:var(--fs-4xl);font-family:Syne,sans-serif;font-weight:700;color:#fff">'+esc(name.charAt(0).toUpperCase())+'</span>';
     if(photo){
       av.style.background='none';
       av.style.padding='0';
       av.innerHTML='<img src="'+photo+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block" />';
+      av.firstChild.onerror=function(){ av.style.background='var(--accent)'; av.innerHTML=letter; }; // rasm ochilmasa — ismning bosh harfi
     } else {
       av.style.background='var(--accent)';
-      av.innerHTML='<span style="font-size:var(--fs-4xl);font-family:Syne,sans-serif;font-weight:700;color:#fff">'+name.charAt(0).toUpperCase()+'</span>';
+      av.innerHTML=letter;
     }
   }
   // XP stat
@@ -23661,10 +23663,10 @@ function buildDesktopShell() {
   var brand = document.createElement('div');
   brand.id = 'ds-brand';
   brand.innerHTML = '<img src="icons/icon-192.png" alt="" class="ds-brand-ic"><span>LevelUpDay</span>';
-  // Logotip — bosh sahifaga (Vazifalar) olib boradi
+  // Logotip — saytning bosh sahifasini ochadi (landing.js)
   brand.setAttribute('role', 'button'); brand.tabIndex = 0;
   brand.title = _cl('Bosh sahifa', 'Home', 'Главная'); brand.setAttribute('data-l3-title', 'Bosh sahifa|Home|Главная');
-  var goHome = function () { try { showTab('tasks'); } catch (e) {} try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); } };
+  var goHome = function () { if (window.LULanding) { LULanding.open(); return; } try { showTab('tasks'); } catch (e) {} try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); } };
   brand.onclick = goHome;
   brand.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); } };
   sidebar.appendChild(brand);

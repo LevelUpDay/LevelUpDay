@@ -20,26 +20,30 @@
     var app = false; try { app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) {}
     return app && get(KEY) === '0'; // o'rnatilgan ilovada mehmondan har safar so'ralmaydi
   }
-  if (skip()) return;
-  set('1');
+  window.LULanding = { open: function () { if (!document.getElementById('landing')) run(true); } }; // logotip bosilganda
+  if (!skip()) { set('1'); run(false); }
+
+  // again — ilova ichidan (logotipdan) ochildi. Akkaunt ulangan bo'lsa "Kirish/Mehmon" o'rniga faqat "Ilovani ochish"
+  function run(again) {
+  var mine = false; try { mine = again && !!S.cloudLinked; } catch (e) {}
 
   // Matn: har til uchun alohida. tasks/shop — jonli namuna (haqiqiy akkauntga yozilmaydi)
   var T = {
-    uz: { gst: 'Mehmon', nav: ['Qanday ishlaydi', 'Imkoniyatlar', 'Savollar'], howH: 'LevelUpDay qanday ishlaydi', how: [['Vazifa yozasiz', 'Qiyinligini tanlaysiz: oson ishga kam, qiyin ishga koʻp tanga beriladi.'], ['Bajarib, belgilaysiz', 'Tanga va XP tushadi. XP yigʻilsa, darajangiz oshadi.'], ['Mukofot olasiz', 'Oʻzingiz yozgan mukofotni tangaga sotib olasiz: kino, oʻyin, dam olish.']],
+    uz: { open: 'Ilovani ochish', gst: 'Mehmon', nav: ['Qanday ishlaydi', 'Imkoniyatlar', 'Savollar'], howH: 'LevelUpDay qanday ishlaydi', how: [['Vazifa yozasiz', 'Qiyinligini tanlaysiz: oson ishga kam, qiyin ishga koʻp tanga beriladi.'], ['Bajarib, belgilaysiz', 'Tanga va XP tushadi. XP yigʻilsa, darajangiz oshadi.'], ['Mukofot olasiz', 'Oʻzingiz yozgan mukofotni tangaga sotib olasiz: kino, oʻyin, dam olish.']],
       faqH: 'Savollar', faq: [['Akkaunt ochish shartmi?', 'Yoʻq. «Mehmon» tugmasini bossangiz, ilova darhol ochiladi. Lekin maʼlumotlaringiz faqat shu qurilmada saqlanadi.'], ['Akkaunt nima beradi?', 'Vazifa va tangalaringiz telefon va kompyuterda bir xil turadi. Doʻstlar va reyting ham ochiladi. Akkaunt ochish bepul.'], ['Tangalar haqiqiy pulmi?', 'Yoʻq. Ular faqat ilova ichida ishlaydi: ishlaringiz uchun olasiz, mukofotlaringizga sarflaysiz.'], ['Telefonga oʻrnatsa boʻladimi?', 'Ha. Saytni telefonda ochib, brauzer menyusidan «Ekranga qoʻshish»ni tanlang. Internetsiz ham ishlaydi.']],
       login: 'Kirish', h: 'Har kuni bir pogʻona yuqori', p: 'Vazifani bajarasiz, tanga olasiz, tangaga oʻzingiz belgilagan mukofotni sotib olasiz.', start: 'Bepul boshlash', guest: 'Akkauntsiz koʻrish',
       tryIt: 'Sinab koʻring: bajarganingizni belgilang', tasks: ['10 daqiqa kitob oʻqidim', '30 daqiqa yugurdim', 'Imtihonga tayyorlandim'], won: 'Quyosh chiqdi! Qolgan pogʻonalar ilovada.', lv: ['Yangi boshlagan', 'Harakat qiluvchi', 'Izchil oʻquvchi', 'Intizomli', 'Ustoz', 'Chempion', 'Legenda'],
       shopH: 'Tangani yoqqan narsangizga sarflang', bal: 'Sizda', shop: ['15 daqiqa dam', 'Serialdan bir qism', 'Bir soat oʻyin'], bought: 'Olindi', none: 'Tanga yoʻqmi? Yuqoridagi vazifalarni belgilang', poor: 'Tanga yetmadi. Haqiqiy hayotdagidek: tanlash kerak.', shopP: 'Ilovada roʻyxatni ham, narxni ham oʻzingiz yozasiz.',
       dayH: 'Bir kun LevelUpDay bilan', day: [['Kunni rejalang', 'Vazifalarga vaqt qoʻyasiz, vaqti kelganda ilova eslatadi.'], ['Diqqatni bir ishga qarating', 'Pomodoro taymerini telefonda boshlab, kompyuterda davom ettirasiz.'], ['Chalgʻituvchi saytlarga chek qoʻying', 'FocusGate har bir sayt va ilovaga kunlik vaqt beradi. Vaqt tugasa, yopadi.'], ['Imtihonga yaqinlashing', 'IELTS, SAT va CEFR natijalaringiz, imtihongacha necha kun qolgani bir joyda.'], ['Doʻstlar bilan bellashing', 'Kim koʻproq ish qilganini reyting koʻrsatadi.'], ['Kunni yoping', 'Ketma-ket kunlar seriyaga yigʻiladi. Hammasi telefon va kompyuterda bir xil, internetsiz ham ishlaydi.']],
       v: { t: ['Ingliz tili', 'Sport', 'Loyiha'], left: 'qoldi', min: 'daq', closed: 'yopildi', days: 'kun qoldi', you: 'Siz', row: 'kun ketma-ket', wk: ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'] }, alt: 'LevelUpDay vazifalar sahifasi', endH: 'Ertangi kun <span class="nb">1-darajadan</span> boshlanadi' },
-    en: { gst: 'Guest', nav: ['How it works', 'Features', 'Questions'], howH: 'How LevelUpDay works', how: [['Write a task', 'Pick its difficulty: easy work pays a few coins, hard work pays more.'], ['Do it and tick it off', 'You get coins and XP. Collect enough XP and your level goes up.'], ['Buy a reward', 'Spend coins on rewards you wrote yourself: a film, a game, a break.']],
+    en: { open: 'Open the app', gst: 'Guest', nav: ['How it works', 'Features', 'Questions'], howH: 'How LevelUpDay works', how: [['Write a task', 'Pick its difficulty: easy work pays a few coins, hard work pays more.'], ['Do it and tick it off', 'You get coins and XP. Collect enough XP and your level goes up.'], ['Buy a reward', 'Spend coins on rewards you wrote yourself: a film, a game, a break.']],
       faqH: 'Questions', faq: [['Do I need an account?', 'No. Press “Guest” and the app opens right away. Your data then stays on this device only.'], ['What does an account give me?', 'The same tasks and coins on your phone and computer, plus friends and the leaderboard. Creating one is free.'], ['Are the coins real money?', 'No. They only work inside the app: you earn them for tasks and spend them on your rewards.'], ['Can I install it on my phone?', 'Yes. Open the site on your phone and choose “Add to Home screen” in the browser menu. It works offline too.']],
       login: 'Sign in', h: 'One level up, every day', p: 'Finish a task, earn coins, and spend them on rewards you set yourself.', start: 'Start for free', guest: 'Look around first',
       tryIt: 'Try it: tick what you did today', tasks: ['Read for 10 minutes', 'Ran for 30 minutes', 'Studied for my exam'], won: 'The sun is up! The other steps are in the app.', lv: ['Beginner', 'Go-getter', 'Consistent', 'Disciplined', 'Master', 'Champion', 'Legend'],
       shopH: 'Spend your coins on what you love', bal: 'You have', shop: ['15-minute break', 'One episode', 'An hour of gaming'], bought: 'Yours', none: 'No coins yet? Tick the tasks above', poor: 'Not enough coins. Just like real life, you have to choose.', shopP: 'In the app you write the list and set the prices.',
       dayH: 'A day with LevelUpDay', day: [['Plan the day', 'Give your tasks a time and the app reminds you when it comes.'], ['Focus on one thing', 'Start a Pomodoro timer on your phone and continue it on your computer.'], ['Put a limit on distractions', 'FocusGate gives each site and app a daily allowance. When it runs out, it closes.'], ['Get closer to your exam', 'IELTS, SAT and CEFR results and the days left, all in one place.'], ['Compete with friends', 'The leaderboard shows who got more done.'], ['Close the day', 'Days in a row build a streak. It is all the same on phone and computer, and works offline.']],
       v: { t: ['English', 'Workout', 'Project'], left: 'left', min: 'min', closed: 'closed', days: 'days left', you: 'You', row: 'days in a row', wk: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] }, alt: 'LevelUpDay tasks page', endH: 'Tomorrow starts at level 1' },
-    ru: { gst: 'Гость', nav: ['Как это работает', 'Возможности', 'Вопросы'], howH: 'Как работает LevelUpDay', how: [['Записываете задачу', 'Выбираете сложность: за лёгкое дело монет меньше, за трудное больше.'], ['Выполняете и отмечаете', 'Приходят монеты и XP. Накопите XP — повысится уровень.'], ['Покупаете награду', 'Тратите монеты на награды, которые записали сами: кино, игра, отдых.']],
+    ru: { open: 'Открыть приложение', gst: 'Гость', nav: ['Как это работает', 'Возможности', 'Вопросы'], howH: 'Как работает LevelUpDay', how: [['Записываете задачу', 'Выбираете сложность: за лёгкое дело монет меньше, за трудное больше.'], ['Выполняете и отмечаете', 'Приходят монеты и XP. Накопите XP — повысится уровень.'], ['Покупаете награду', 'Тратите монеты на награды, которые записали сами: кино, игра, отдых.']],
       faqH: 'Вопросы', faq: [['Нужен ли аккаунт?', 'Нет. Нажмите «Гость», и приложение сразу откроется. Но данные останутся только на этом устройстве.'], ['Что даёт аккаунт?', 'Одинаковые задачи и монеты на телефоне и компьютере, а ещё друзья и рейтинг. Создать его можно бесплатно.'], ['Монеты — это настоящие деньги?', 'Нет. Они работают только внутри приложения: получаете за задачи, тратите на свои награды.'], ['Можно установить на телефон?', 'Да. Откройте сайт на телефоне и выберите «На главный экран» в меню браузера. Работает и без сети.']],
       login: 'Войти', h: 'Каждый день на ступень выше', p: 'Выполняете задачу, получаете монеты и покупаете на них награды, которые назначили сами.', start: 'Начать бесплатно', guest: 'Сначала посмотреть',
       tryIt: 'Попробуйте: отметьте, что сделали', tasks: ['Почитал(а) 10 минут', 'Пробежка 30 минут', 'Подготовка к экзамену'], won: 'Солнце взошло! Остальные ступени в приложении.', lv: ['Новичок', 'Активист', 'Стабильный', 'Собранный', 'Мастер', 'Чемпион', 'Легенда'],
@@ -53,7 +57,7 @@
   function count() { return done.filter(Boolean).length; }
   function coins() { var n = 0; done.forEach(function (d, i) { if (d) n += PAY[i]; }); own.forEach(function (d, i) { if (d) n -= COST[i]; }); return n; }
   var lang = 'en';
-  try { var m = (get('todolist_app_state') || '').match(/"language":"(uz|en|ru)"/), n = (navigator.languages || [navigator.language || '']).join(' ').toLowerCase(); lang = m ? m[1] : /(^| )uz/.test(n) ? 'uz' : /^ru| ru/.test(n) ? 'ru' : 'en'; } catch (e) {}
+  try { if (again && T[S.profile.language]) lang = S.profile.language; else { var m = (get('todolist_app_state') || '').match(/"language":"(uz|en|ru)"/), n = (navigator.languages || [navigator.language || '']).join(' ').toLowerCase(); lang = m ? m[1] : /(^| )uz/.test(n) ? 'uz' : /^ru| ru/.test(n) ? 'ru' : 'en'; } } catch (e) {}
   window._ludFirstLang = lang; // script.js: misol vazifalar ham shu tilda yaratiladi
 
   var el = document.createElement('div'); el.id = 'landing';
@@ -69,11 +73,12 @@
   }
   function draw() {
     var t = T[lang]; el.lang = lang;
+    var cta = '<div class="ld-cta">' + (mine ? '<button type="button" class="ld-btn big" data-guest>' + t.open + '</button>' : '<button type="button" class="ld-btn big" data-reg>' + t.start + '</button><button type="button" class="ld-btn big alt" data-guest>' + t.guest + '</button>') + '</div>';
     el.innerHTML = '<div class="ld-sky" aria-hidden="true"><i class="night"></i><i class="dawn"></i><i class="morning"></i><i class="noon"></i><i class="evening"></i><i class="dusk"></i></div>' +
       '<header class="ld-top"><div class="ld-in"><span class="ld-logo"><img src="icons/logo.svg" alt="" width="32" height="32"><span>LevelUpDay</span></span>' +
       '<nav class="ld-nav">' + ['how', 'day', 'faq'].map(function (id, i) { return '<button type="button" data-go="' + id + '">' + t.nav[i] + '</button>'; }).join('') + '</nav>' +
       '<div class="ld-lang" role="group" aria-label="Language">' + ['uz', 'en', 'ru'].map(function (l) { return '<button type="button" data-l="' + l + '" aria-pressed="' + (l === lang) + '">' + l.toUpperCase() + '</button>'; }).join('') + '</div>' +
-      '<button type="button" class="ld-btn alt" data-guest>' + t.gst + '</button><button type="button" class="ld-btn" data-login>' + t.login + '</button></div></header><main>' +
+      (mine ? '<button type="button" class="ld-btn" data-guest>' + t.open + '</button>' : '<button type="button" class="ld-btn alt" data-guest>' + t.gst + '</button><button type="button" class="ld-btn" data-login>' + t.login + '</button>') + '</div></header><main>' +
       // 1. Tong: vazifa belgilansa quyosh chiqadi, qahramon pog'onadan ko'tariladi
       '<section class="ld-hero" data-phase="hero"><div class="ld-sun" aria-hidden="true"><i></i></div>' +
       '<div class="ld-stairs" aria-hidden="true">' + HI.map(function (h, i) { return '<div class="st" style="--h:' + h + '%"><em>' + ICON[i] + '</em><b>' + (i + 1) + '</b><span>' + t.lv[i] + '</span></div>'; }).join('') +
@@ -81,7 +86,7 @@
       '<div class="ld-in"><div class="ld-lead"><h1>' + t.h + '</h1><p>' + t.p + '</p>' +
       '<div class="ld-try"><div class="hd"><span data-msg aria-live="polite">' + t.tryIt + '</span><strong data-coins></strong></div>' +
       t.tasks.map(function (x, i) { return '<button type="button" class="ld-task" data-task="' + i + '"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.6"/></svg></i><span>' + x + '</span><b>+' + PAY[i] + '</b></button>'; }).join('') + '</div>' +
-      '<div class="ld-cta"><button type="button" class="ld-btn big" data-reg>' + t.start + '</button><button type="button" class="ld-btn big alt" data-guest>' + t.guest + '</button></div></div></div></section>' +
+      cta + '</div></div></section>' +
       '<section class="ld-how ld-in" id="ld-how" data-phase="morning"><h2>' + t.howH + '</h2><ol>' + t.how.map(function (x) { return '<li><h3>' + x[0] + '</h3><p>' + x[1] + '</p></li>'; }).join('') + '</ol></section>' +
       // 2. Ertalab: yig'ilgan tangani sarflash
       '<section class="ld-shop ld-in" data-phase="morning"><h2>' + t.shopH + '</h2><p class="bal"><span>' + t.bal + '</span> <strong data-coins></strong> <button type="button" class="ld-link" data-up>' + t.none + '</button></p><div class="ld-tix">' +
@@ -90,7 +95,7 @@
       '<section class="ld-day ld-in" id="ld-day"><h2 data-phase="morning">' + t.dayH + '</h2><div class="ld-dayg"><div class="ld-clock" aria-hidden="true"><svg viewBox="0 0 400 210"><path d="M20 200A180 180 0 0 1 380 200"/><path class="gone" pathLength="100" d="M20 200A180 180 0 0 1 380 200"/></svg><i class="orb"></i><b data-clock>07:00</b></div><div class="ld-hrs">' +
       t.day.map(function (x, i) { return '<article data-phase="' + ['morning', 'morning', 'noon', 'evening', 'dusk', 'night'][i] + '" data-h="' + HOURS[i] + '"><time>' + ('0' + HOURS[i]).slice(-2) + ':00</time><h3>' + x[0] + '</h3><p>' + x[1] + '</p>' + visual(i, t) + '</article>'; }).join('') + '</div></div></section>' +
       // 4. Tun: haqiqiy ilova va boshlash
-      '<section class="ld-end ld-in" data-phase="night"><div class="ld-dev"><img class="pc" loading="lazy" width="1366" height="760" src="img/app-' + lang + '.webp" alt="' + t.alt + '"><img class="ph" loading="lazy" width="390" height="640" src="img/app-' + lang + '-m.webp" alt=""></div><div class="ld-faq" id="ld-faq"><h2>' + t.faqH + '</h2><div>' + t.faq.map(function (x) { return '<details><summary>' + x[0] + '</summary><p>' + x[1] + '</p></details>'; }).join('') + '</div></div><h2>' + t.endH + '</h2><div class="ld-cta"><button type="button" class="ld-btn big" data-reg>' + t.start + '</button><button type="button" class="ld-btn big alt" data-guest>' + t.guest + '</button></div></section></main>';
+      '<section class="ld-end ld-in" data-phase="night"><div class="ld-dev"><img class="pc" loading="lazy" width="1366" height="760" src="img/app-' + lang + '.webp" alt="' + t.alt + '"><img class="ph" loading="lazy" width="390" height="640" src="img/app-' + lang + '-m.webp" alt=""></div><div class="ld-faq" id="ld-faq"><h2>' + t.faqH + '</h2><div>' + t.faq.map(function (x) { return '<details><summary>' + x[0] + '</summary><p>' + x[1] + '</p></details>'; }).join('') + '</div></div><h2>' + t.endH + '</h2>' + cta + '</section></main>';
     paint(); onScroll();
   }
   // Mukofot rasmlari (chiziqli, rangi CSS'dan)
@@ -169,7 +174,9 @@
   function openAuth(mode) {
     boot(function () { if (document.getElementById('welcome-survey-modal')) return; openAccountLinkModal(); if (mode === 'register') { wsState.authMode = 'register'; wsRenderStep(); } });
   }
+  function esc(e) { if (e.key === 'Escape' && !document.getElementById('welcome-survey-modal')) leave(); }
   function leave() {
+    document.removeEventListener('keydown', esc); window.removeEventListener('popstate', leave);
     set('0'); try { sessionStorage.setItem(KEY, '0'); S.welcomeSurveyDone = true; } catch (e) {} clearInterval(tm); timers.forEach(clearInterval); window.removeEventListener('resize', onScroll); root.classList.remove('lud-land'); el.remove(); window.scrollTo(0, 0);
     try { window.dispatchEvent(new Event('resize')); } catch (e) {}
   }
@@ -187,13 +194,15 @@
     else if ('guest' in b.dataset) { b.disabled = true; boot(leave); }
   });
   document.body.insertBefore(el, document.body.firstChild); root.classList.add('lud-land'); draw();
+  if (again) { document.addEventListener('keydown', esc); window.addEventListener('popstate', leave); try { el.querySelector('.ld-top [data-guest]').focus({ preventScroll: true }); } catch (e) {} }
   var tm = setInterval(function () {
     try {
-      if (window._appBooted && S.cloudLinked) { leave(); return; }
+      if (!mine && window._appBooted && S.cloudLinked) { leave(); return; }
       // Kirish oynasida til almashtirilsa — bosh sahifa ham
       if (window._appBooted && S.profile && S.profile.language && S.profile.language !== lang && T[S.profile.language]) { lang = S.profile.language; draw(); }
     } catch (e) {}
   }, 300);
   // "Akkauntlar" ro'yxatidan "Kirish" bosilgan — oyna darhol ochiladi
   try { if (sessionStorage.getItem('ludLoginEmail')) openAuth('login'); } catch (e) {}
+  }
 })();
