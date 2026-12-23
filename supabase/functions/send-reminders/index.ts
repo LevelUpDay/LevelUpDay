@@ -80,6 +80,12 @@ function quiet(lk: Link, now: number) {
   return a < b ? now >= a && now < b : now >= a || now < b;
 }
 const taskKb = (t: any, G: any) => ({ inline_keyboard: [[{ text: G.doneB, callback_data: "d:" + t.id }, { text: "⏰ 15′", callback_data: `z:${t.id}:15` }, { text: "⏰ 1h", callback_data: `z:${t.id}:60` }], [{ text: G.btn, url: APP_URL }]] });
+// Takrorlanadigan vazifa faqat shu kunga boshqa vaqtga surilgan bo'lsa (tbDay) — o'sha kungi vaqt
+const onDay = (t: any, date: string) => {
+  const o = t?.tbDay?.[date];
+  if (!Array.isArray(o)) return t;
+  return { ...t, startTime: o[0] || null, endTime: o[1] || null, remindAt: t.remindAt && t.remindAt === t.startTime ? o[0] || null : t.remindAt };
+};
 const taskLine = (t: any, done = false) => `${done ? "✅" : "▫️"} ${t.startTime ? `<code>${esc(t.startTime)}</code> ` : ""}${t.emoji ? esc(t.emoji) + " " : ""}${esc(t.name)}`;
 async function tgCall(method: string, body: Record<string, unknown>) {
   const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -196,7 +202,7 @@ Deno.serve(async (req) => {
     // ✈️ Telegram xabarlari
     if (link) {
       const L = local(link.tz || s?.tz || "Asia/Tashkent"), G = TG[link.lang || s?.lang || "uz"] || TG.uz, pf = link.prefs || {};
-      const due = tasks.filter((t) => dueToday(t, L.date, L.dow));
+      const due = tasks.filter((t) => dueToday(t, L.date, L.dow)).map((t) => onDay(t, L.date));
       const qt = quiet(link, L.min);
       const push = (key: string, text: string, kb?: unknown) => tgJobs.push({ user, chat: link.chat_id, key: "tg:" + key, text, kb });
       // ⏰ "Keyinroq" bosilgan eslatmalar
@@ -250,8 +256,8 @@ Deno.serve(async (req) => {
     if (!s) continue;
     const L = local(s.tz), T = TXT[s.lang || "uz"] || TXT.uz, prefs = s.prefs || {};
     if (prefs.tasks !== false) {
-      for (const t of tasks) {
-        const rm = toMin(t?.remindAt);
+      for (const t0 of tasks) {
+        const t = onDay(t0, L.date), rm = toMin(t?.remindAt);
         if (rm === null || !dueToday(t, L.date, L.dow) || doneToday(t, L.date)) continue;
         if (L.min >= rm && L.min - rm < 10) {
           jobs.push({ user, key: `t:${t.id}:${L.date}`, payload: { title: T.task, body: `${t.emoji ? t.emoji + " " : ""}${t.name}${t.startTime ? " · " + t.startTime : ""}`, tag: `task-${t.id}`, url: "./?tab=tasks" } });

@@ -1252,13 +1252,6 @@ html.design-fx .xs-foot { background: #15141c; }
 .x-tg-card .x-push-h > span { color: #29B6F6; }
 .x-tg-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .x-tg-act .x-tg-un { color: var(--red); }
-.x-inst-win { border: 1px solid var(--border, rgba(255,255,255,.1)); border-radius: 14px; padding: 14px; margin-top: 10px; background: color-mix(in srgb, var(--accent) 7%, transparent); }
-.x-inst-win-h { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
-.x-inst-win-h img { width: 44px; height: 44px; border-radius: 11px; flex-shrink: 0; }
-.x-inst-win-h b { display: block; font-size: 15px; }
-.x-inst-win-h span { font-size: 12.5px; color: var(--text2, var(--muted)); line-height: 1.4; }
-.x-inst-win > .x-btn { display: flex; justify-content: center; text-decoration: none; width: 100%; box-sizing: border-box; }
-.x-inst-alt { margin-top: 12px; font-size: 12.5px; color: var(--text2, var(--muted)); }
 
 /* ✈️ Telegram xabarlari — yoqish/o'chirish tugmasi */
 .x-tg-sw { flex-shrink: 0; width: 46px; height: 26px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface2); position: relative; cursor: pointer; padding: 0; transition: background .2s, border-color .2s; }

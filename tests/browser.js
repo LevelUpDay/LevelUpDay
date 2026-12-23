@@ -160,6 +160,28 @@ const TESTS = {
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await done(p);
     }
   },
+  async 'jadval: belgi, faqat shu kun, har doim, tez qo\'shish, surish'() {
+    for (const o of [{}, { w: 390, touch: 1 }]) {
+      const p = await open(o), W = () => p.waitForTimeout(300), T = (id) => p.evaluate((i) => S.tasks.find((x) => x.id === i), id);
+      const td = await p.evaluate(() => {
+        const mk = (id, name, s, e, x) => Object.assign({ id, name, diff: 1, coins: 2, penalty: 1, repeat: 'daily', done: false, skipped: false, createdAt: addDays(today(), -3), startTime: s, endTime: e, subtasks: [] }, x);
+        S.simple = { on: 0 }; S.tasks = [mk(1, 'Dars', '08:00', '09:00'), mk(2, 'Bir', '10:00', '11:00', { repeat: 'once' }), mk(3, 'Kitob', null, null)]; S.timeView = true; S.tbWeek = false; S.tbFullDay = true; save(); showTab('tasks'); render(); tbSetDate(addDays(today(), 1)); return today();
+      });
+      const nd = await p.evaluate(() => addDays(today(), 1)); await W();
+      await p.click('.tbl-block[data-id="1"] .tbl-ck'); await W(); assert.deepStrictEqual(await p.evaluate(() => S.taskDoneLog[1]), [nd]); assert(!(await T(1)).done);
+      await p.click('.tbl-block[data-id="1"] .tbl-ck'); await W(); assert.deepStrictEqual(await p.evaluate(() => S.taskDoneLog[1]), []);
+      await p.evaluate(() => tbScheduleTask(1, 12 * 60, 60)); await W(); let t = await T(1); assert.deepStrictEqual([t.startTime, t.tbDay[nd]], ['08:00', ['12:00', '13:00']]);
+      assert.strictEqual(await p.evaluate(() => tbTime(S.tasks[0]).s), '08:00', 'bugungi vaqt o\'zgarmasin');
+      await p.click('[data-act="askundo"]'); assert(!(await T(1)).tbDay);
+      await p.click('.tbl-chip[data-id="3"]'); await p.click('#tbt-scope [data-all="1"]'); await p.click('#tbt-save'); await W(); assert((await T(3)).startTime && !(await T(3)).tbDay);
+      await p.click('.tbl-add'); await p.fill('.tbl-pop input', 'Kino'); await p.evaluate(() => renderTaskList()); await p.click('.tbl-pop-f button'); await W();
+      assert.deepStrictEqual(await p.evaluate(() => { const x = S.tasks[S.tasks.length - 1]; return [x.name, x.postponedTo, !!x.startTime]; }), ['Kino', nd, true]);
+      await p.evaluate(() => tbSetDate(today())); await p.clock.setFixedTime(new Date(td + 'T09:30:00')); await p.evaluate(() => { S.tasks = S.tasks.slice(0, 2); render(); }); await W();
+      await p.click('[data-act="replan"]'); await W(); assert.strictEqual((await T(1)).tbDay[td][0], '11:00', 'band vaqtdan keyin tushsin');
+      await p.evaluate(() => tbShiftRest(30)); await W(); assert.strictEqual((await T(2)).startTime, '10:30'); assert.strictEqual((await T(1)).tbDay[td][0], '11:30');
+      assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await done(p);
+    }
+  },
   async 'yangi versiya: ko\'z oldida qayta yuklanmaydi, fonda yangilanadi'() {
     const p = await open({ sw: true }); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(1500); let loads = 0; p.on('load', () => loads++);
     await p.reload(); await p.waitForFunction(() => window._appBooted); loads = 0; ver = 'v9999';

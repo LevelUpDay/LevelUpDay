@@ -10755,6 +10755,7 @@ function saveTask() {
       tk.dueDate = dueDate;
       if (tk.remindAt !== remindAt && S.remindSent) delete S.remindSent[tk.id];
       tk.remindAt = remindAt;
+      if ((tk.startTime || null) !== startTime || (tk.endTime || null) !== endTime) delete tk.tbDay;
       tk.startTime = startTime;
       tk.endTime = endTime;
       if (!!tk.autoPomo !== autoPomo && S.pomoAutoSent) delete S.pomoAutoSent[tk.id];
@@ -12053,13 +12054,14 @@ function tkCheckReminders() {
   if (!S.remindSent) S.remindSent = {};
   var changed = false;
   S.tasks.forEach(function (tk) {
-    if (!tk.remindAt || tk.done || tk.skipped || tk.isFrozen) return;
+    var _ra = tbRemindAt(tk);
+    if (!_ra || tk.done || tk.skipped || tk.isFrozen) return;
     if (S.remindSent[tk.id] === td) return;
     if (!taskDueToday(tk) || (tk.postponedTo && tk.postponedTo > td)) return;
-    if (hm < tk.remindAt) return;
+    if (hm < _ra) return;
     S.remindSent[tk.id] = td; changed = true;
     // 2 soatdan ko'p kechikkan eslatma jimgina o'tkazib yuboriladi (ilova yopiq bo'lgan)
-    var p = tk.remindAt.split(':'), due = new Date(); due.setHours(+p[0], +p[1], 0, 0);
+    var p = _ra.split(':'), due = new Date(); due.setHours(+p[0], +p[1], 0, 0);
     if (now - due > 2 * 3600000) return;
     var title = '⏰ ' + _cl("Eslatma", "Reminder", "Напоминание");
     tkShowNotification(title, (tk.emoji ? tk.emoji + ' ' : '') + tk.name);
@@ -13273,11 +13275,52 @@ function tbRelLabel(mins) {
   return h + ' ' + _cl("soat", "h", "ч") + (m ? ' ' + m + ' ' + _cl("daq", "min", "мин") : '');
 }
 // Bugungi holat: 'now' (vaqti ichida), 'past' (vaqti o'tdi, bajarilmagan), 'upcoming', 'done' yoki null
+// 🕒 Vazifaning berilgan kundagi vaqti. Takrorlanadigan vazifa bitta kunda boshqa vaqtga surilgan bo'lsa —
+// tk.tbDay = { 'YYYY-MM-DD': ['09:00','10:00'] | [null,null] } (faqat shu kun), aks holda doimiy startTime/endTime.
+function tbTime(tk, ds) {
+  var o = tk && tk.tbDay && tk.tbDay[ds || today()];
+  if (Array.isArray(o)) return { s: o[0] || null, e: o[1] || null, day: true };
+  return { s: (tk && tk.startTime) || null, e: (tk && tk.endTime) || null, day: false };
+}
+window.tbTime = tbTime;
+function tbIsRepeat(tk) { return !!tk && tk.repeat !== 'once'; }
+function tbSetTime(tk, ds, s, e, always) {
+  var rem = tk.remindAt && tk.remindAt === tk.startTime;
+  if (tbIsRepeat(tk) && !always) {
+    var m = tk.tbDay && typeof tk.tbDay === 'object' ? tk.tbDay : {}, old = addDays(today(), -60);
+    Object.keys(m).forEach(function (k) { if (k < old) delete m[k]; });
+    if ((tk.startTime || null) === (s || null) && (tk.endTime || null) === (e || null)) delete m[ds]; else m[ds] = [s || null, e || null];
+    if (Object.keys(m).length) tk.tbDay = m; else delete tk.tbDay;
+  } else {
+    tk.startTime = s || null; tk.endTime = s ? (e || null) : null;
+    if (rem) tk.remindAt = s || null;
+    if (tk.tbDay) { delete tk.tbDay[ds]; if (!Object.keys(tk.tbDay).length) delete tk.tbDay; }
+  }
+  if (S.pomoAutoSent) delete S.pomoAutoSent[tk.id];
+  if (rem && S.remindSent) delete S.remindSent[tk.id];
+}
+// Vaqtlarni eslab qolish → qaytaruvchi funksiya ("Qaytarish" uchun)
+function tbSnapTimes(ids) {
+  var a = ids.map(function (id) { var tk = (S.tasks || []).find(function (x) { return x.id === id; }); return tk && { id: id, s: tk.startTime || null, e: tk.endTime || null, r: tk.remindAt || null, d: tk.tbDay ? JSON.parse(JSON.stringify(tk.tbDay)) : null }; }).filter(Boolean);
+  return function () {
+    a.forEach(function (o) {
+      var tk = (S.tasks || []).find(function (x) { return x.id === o.id; }); if (!tk) return;
+      tk.startTime = o.s; tk.endTime = o.e; tk.remindAt = o.r; if (o.d) tk.tbDay = o.d; else delete tk.tbDay;
+    });
+  };
+}
+// Bugungi eslatma vaqti (boshlanishga bog'langan bo'lsa — shu kungi vaqtga qarab)
+function tbRemindAt(tk) {
+  if (!tk.remindAt) return null;
+  if (tk.remindAt !== tk.startTime) return tk.remindAt;
+  var x = tbTime(tk); return x.day ? x.s : tk.remindAt;
+}
 function tbState(t, future) {
-  if (!t.startTime || future) return null;
+  if (!t || future) return null;
+  var _tt = tbTime(t); if (!_tt.s) return null;
   if (t.done) return { state: 'done' };
   var now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
-  var a = _tbMin(t.startTime), b = _tbMin(t.endTime);
+  var a = _tbMin(_tt.s), b = _tbMin(_tt.e);
   if (b === null) b = a + 60; // tugash vaqti yo'q bo'lsa — 1 soatlik blok deb olinadi
   if (nm < a) return { state: 'upcoming', mins: a - nm };
   if (nm < b) return { state: 'now', mins: b - nm };
@@ -13310,9 +13353,9 @@ setInterval(function () {
 // ⏱ O'z vaqtida bajarish bonusi
 var TB_ONTIME_BONUS = 1;
 function tbIsOnTimeNow(tsk) {
-  if (!tsk || !tsk.startTime) return false;
+  var _tt = tsk && tbTime(tsk); if (!_tt || !_tt.s) return false;
   var now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
-  var a = _tbMin(tsk.startTime), b = tsk.endTime ? _tbMin(tsk.endTime) : a + 60;
+  var a = _tbMin(_tt.s), b = _tt.e ? _tbMin(_tt.e) : a + 60;
   return nm >= a && nm <= b;
 }
 function tbGrantOnTimeBonus(tsk, dateStr) {
@@ -13344,11 +13387,12 @@ function tbCheckAutoPomo() {
   if (!S.pomoAutoSent) S.pomoAutoSent = {};
   var changed = false;
   S.tasks.forEach(function (tk) {
-    if (!tk.autoPomo || !tk.startTime || tk.done || tk.skipped || tk.isFrozen) return;
+    var _tt = tbTime(tk, td);
+    if (!tk.autoPomo || !_tt.s || tk.done || tk.skipped || tk.isFrozen) return;
     if (S.pomoAutoSent[tk.id] === td) return;
     if (tk.postponedTo && tk.postponedTo > td) return;
     if (!(taskDueToday(tk) || tk.repeat === 'once')) return;
-    var a = _tbMin(tk.startTime), b = tk.endTime ? _tbMin(tk.endTime) : a + 60;
+    var a = _tbMin(_tt.s), b = _tt.e ? _tbMin(_tt.e) : a + 60;
     if (nm < a || nm >= b) return;
     S.pomoAutoSent[tk.id] = td; changed = true;
     if (nm - a > 15) return; // ilova yopiq bo'lgan — kech qolgan avto-start o'tkazib yuboriladi
@@ -13357,7 +13401,7 @@ function tbCheckAutoPomo() {
       if (act) {
         var msg = '🍅 ' + _cl("Pomodoro boshlandi", "Pomodoro started", "Pomodoro запущен") + ': ' + tk.name;
         toast(msg);
-        if (typeof tkShowNotification === 'function') tkShowNotification(msg, (tk.startTime || '') + (tk.endTime ? '–' + tk.endTime : ''));
+        if (typeof tkShowNotification === 'function') tkShowNotification(msg, _tt.s + (_tt.e ? '–' + _tt.e : ''));
       }
     } catch (e) { console.warn('auto pomo', e); }
   });
@@ -13376,7 +13420,7 @@ setTimeout(tbCheckAutoPomo, 5000);
 //   S.tbNotes, S.tbZoom, S.tbSnap, S.tbFullDay, S.tbWeek, S.tbCollapsed (app_state).
 //   Ko'rilayotgan sana faqat sessiya uchun (_tbView) — yangi kunda bugunga qaytadi.
 // =====================================================================
-var TB_PX_DEFAULT = 0.8, TB_PX_MIN = 0.35, TB_PX_MAX = 3, TB_MIN_LEN = 10;
+var TB_PX_DEFAULT = 1.05, TB_PX_MIN = 0.35, TB_PX_MAX = 3, TB_MIN_LEN = 10;
 // 🔍 Masshtab (soatlar ustida g'ildirak, pinch yoki ⚙ menyudagi ＋/－ bilan)
 function tbPx() { var z = Number(S.tbZoom); return (z >= TB_PX_MIN && z <= TB_PX_MAX) ? z : TB_PX_DEFAULT; }
 function tbSnap() { return Number(S.tbSnap) === 15 ? 15 : 5; }
@@ -13384,6 +13428,7 @@ function tbScroller() { var box = document.getElementById('tb-timeline'); return
 function tbSetZoom(z, anchorMin, anchorY) {
   z = Math.max(TB_PX_MIN, Math.min(TB_PX_MAX, Math.round(z * 100) / 100));
   if (z === tbPx()) return;
+  tbClosePop();
   S.tbZoom = z; save(); renderTimeline();
   // kursor ostidagi vaqt joyida qolsin
   try {
@@ -13475,7 +13520,7 @@ function tbTaskOnDate(tk, ds) {
   return false;
 }
 function tbTasksOnDate(ds) { return (S.tasks || []).filter(function (tk) { return tbTaskOnDate(tk, ds); }); }
-function tbTodayTimedTasks() { return tbTasksOnDate(today()).filter(function (tk) { return !!tk.startTime; }); }
+function tbTodayTimedTasks() { return tbTasksOnDate(today()).filter(function (tk) { return !!tbTime(tk).s; }); }
 // Sanadagi holat: 'done' | 'skipped' | 'now' | 'missed' | ''
 function tbTaskStatus(tk, ds) {
   var td = today();
@@ -13489,17 +13534,17 @@ function tbTaskStatus(tk, ds) {
     if (wasTaskSkippedOnDate(tk, ds)) return 'skipped';
     return 'missed';
   }
-  return '';
+  return taskDoneOnDate(tk.id, ds) ? 'done' : '';
 }
 function tbW(v) { v = Number(v); return (v >= 0.2 && v <= 5) ? v : 1; }
 // Sanadagi vaqtli bloklar (vazifalar + 📌 eslatmalar)
 function tbItemsForDate(ds) {
   var out = [];
   tbTasksOnDate(ds).forEach(function (tk) {
-    if (!tk.startTime) return;
-    var a = _tbMin(tk.startTime), b = tk.endTime ? _tbMin(tk.endTime) : a + 60;
+    var tt = tbTime(tk, ds); if (!tt.s) return;
+    var a = _tbMin(tt.s), b = tt.e ? _tbMin(tt.e) : a + 60;
     if (a === null || isNaN(a)) return;
-    out.push({ kind: 'task', key: 't' + tk.id, tk: tk, a: a, b: Math.min(24 * 60, Math.max(b, a + TB_MIN_LEN)), w: tbW(tk.tbWeight) });
+    out.push({ kind: 'task', key: 't' + tk.id, tk: tk, hasEnd: !!tt.e, day: tt.day, a: a, b: Math.min(24 * 60, Math.max(b, a + TB_MIN_LEN)), w: tbW(tk.tbWeight) });
   });
   tbNotesForDate(ds).forEach(function (n) {
     var a = _tbMin(n.start), b = _tbMin(n.end);
@@ -13511,7 +13556,7 @@ function tbItemsForDate(ds) {
 function tbUnscheduled(ds) {
   var td = today();
   if (ds < td) return [];
-  return tbTasksOnDate(ds).filter(function (tk) { return !tk.startTime && !(ds === td && (tk.done || tk.skipped)); });
+  return tbTasksOnDate(ds).filter(function (tk) { return !tbTime(tk, ds).s && tbTaskStatus(tk, ds) !== 'done' && !(ds === td && tk.skipped); });
 }
 // Band oraliqlarni birlashtirish → [[a,b], ...]
 function tbBusyMerge(items) {
@@ -13585,28 +13630,27 @@ var _tbLay = null; // oxirgi chizilgan kun: { ds, items, clusters, r0 }
 function tbItemByKey(key) { return _tbLay && _tbLay.items.find(function (it) { return it.key === key; }); }
 
 // ---- HTML qismlari ----
+function tbSvg(d) { return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; }
 function tbHeadHtml(ds, collapsed, week) {
-  var td = today();
-  return '<div class="tbl-head"><button type="button" class="tbl-title" data-act="collapse" aria-expanded="' + (!collapsed) + '">📅 ' + _cl('Kun jadvali', 'Day schedule', 'Расписание дня') +
+  var td = today(), ib = function (act, title, svg, cls, extra) { return '<button type="button" class="tbl-ib' + (cls || '') + '" data-act="' + act + '" title="' + title + '" aria-label="' + title + '"' + (extra || '') + '>' + svg + '</button>'; };
+  return '<div class="tbl-head"><button type="button" class="tbl-title" data-act="collapse" aria-expanded="' + (!collapsed) + '">' + _cl('Kun jadvali', 'Day schedule', 'Расписание дня') +
     ' <span class="tbl-caret">' + (collapsed ? '▸' : '▾') + '</span>' + (collapsed && ds !== td ? ' <small class="tbl-title-d">' + esc(tbDateLabel(ds)) + '</small>' : '') + '</button>' +
-    (collapsed ? '' : '<div class="tbl-tools">' +
+    (collapsed ? '' : tbNavHtml(ds, week) + '<div class="tbl-tools">' +
       '<div class="tbl-seg" role="tablist"><button type="button" data-act="day" class="' + (week ? '' : 'on') + '">' + _cl('Kun', 'Day', 'День') + '</button><button type="button" data-act="week" class="' + (week ? 'on' : '') + '">' + _cl('Hafta', 'Week', 'Неделя') + '</button></div>' +
-      (ds >= td && !week ? '<button type="button" class="tbl-ib" data-act="add" title="' + _cl("Qo'shish", 'Add', 'Добавить') + '" aria-label="' + _cl("Qo'shish", 'Add', 'Добавить') + '">＋</button>' : '') +
-      '<button type="button" class="tbl-ib" data-act="menu" title="' + _cl('Sozlamalar', 'Settings', 'Настройки') + '" aria-label="' + _cl('Sozlamalar', 'Settings', 'Настройки') + '">⚙</button>' +
-      // ⛶ To'liq ekran — jadval butun oynani egallaydi
-      '<button type="button" class="tbl-ib tbl-exp" data-act="expand" aria-pressed="' + (!!_tbView.full) + '" title="' + (_tbView.full ? _cl('Kichraytirish (Esc)', 'Exit full screen (Esc)', 'Свернуть (Esc)') : _cl('Butun oynaga kattalashtirish', 'Expand to full window', 'Развернуть на всё окно')) + '" aria-label="' + (_tbView.full ? _cl('Kichraytirish', 'Exit full screen', 'Свернуть') : _cl('Kattalashtirish', 'Expand', 'Развернуть')) + '">' +
-        (_tbView.full ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'
-          : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>') + '</button></div>') +
+      (ds >= td && !week ? ib('add', _cl("Qo'shish", 'Add', 'Добавить'), tbSvg('M12 5v14M5 12h14'), ' tbl-add') : '') +
+      ib('menu', _cl('Sozlamalar', 'Settings', 'Настройки'), tbSvg('M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5')) +
+      (_tbView.full ? ib('expand', _cl('Kichraytirish', 'Exit full screen', 'Свернуть'), tbSvg('M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'), ' tbl-exp', ' aria-pressed="true"')
+        : ib('expand', _cl('Kattalashtirish', 'Expand', 'Развернуть'), tbSvg('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'), ' tbl-exp', ' aria-pressed="false"')) + '</div>') +
     '</div>' + (collapsed ? '' : tbMenuHtml(ds));
 }
 function tbMenuHtml(ds) {
   var px = tbPx(), sn = tbSnap();
   return '<div class="tbl-menu" role="menu">' +
+    (ds === today() && !tbIsWeek() ? '<div class="tbl-m-row tbl-m-shift"><span>' + _cl("Kechikdim — qolgan rejani surish", "Running late — shift the rest", 'Опаздываю — сдвинуть остальное') + '</span><span class="tbl-seg">' + [15, 30, 60].map(function (m) { return '<button type="button" data-act="shift" data-m="' + m + '">+' + tbShortDur(m) + '</button>'; }).join('') + '</span></div>' : '') +
     '<div class="tbl-m-row"><span>🔍 ' + _cl('Masshtab', 'Zoom', 'Масштаб') + '</span><span class="tbl-zoom"><button type="button" data-act="zout" aria-label="−">－</button><b>' + Math.round(px / TB_PX_DEFAULT * 100) + '%</b><button type="button" data-act="zin" aria-label="+">＋</button></span></div>' +
     '<div class="tbl-m-row"><span>🧲 ' + _cl('Sudrash qadami', 'Drag step', 'Шаг перетаскивания') + '</span><span class="tbl-seg"><button type="button" data-act="snap5" class="' + (sn === 5 ? 'on' : '') + '">5 ' + _cl('daq', 'min', 'мин') + '</button><button type="button" data-act="snap15" class="' + (sn === 15 ? 'on' : '') + '">15</button></span></div>' +
     '<div class="tbl-m-row"><span>🕛 ' + _cl("Butun kun (24 soat)", 'Whole day (24h)', 'Весь день (24 ч)') + '</span><button type="button" class="tbl-sw' + (S.tbFullDay ? ' on' : '') + '" data-act="full" role="switch" aria-checked="' + (!!S.tbFullDay) + '"><i></i></button></div>' +
     '<div class="tbl-m-row"><span>🗂 ' + _cl("Bloklar bo'lim rangida", 'Color blocks by category', 'Цвет блоков по разделу') + '</span><button type="button" class="tbl-sw' + (S.tbCatColor ? ' on' : '') + '" data-act="catcolor" role="switch" aria-checked="' + (!!S.tbCatColor) + '"><i></i></button></div>' +
-    (ds >= today() && tbUnscheduled(ds).length ? '<button type="button" class="tbl-m-btn" data-act="autoplace">✨ ' + _cl("Vaqtsiz vazifalarni bo'sh joylarga joylashtirish", 'Auto-place untimed tasks into free slots', 'Расставить задачи без времени по свободным окнам') + '</button>' : '') +
     (ds >= today() ? '<button type="button" class="tbl-m-btn" data-act="addnote">📌 ' + _cl("Eslatma qo'shish (vazifa emas)", 'Add a schedule note (not a task)', 'Добавить заметку (не задача)') + '</button>' : '') +
     '<button type="button" class="tbl-m-btn" data-act="copy">📋 ' + _cl("Shu kun eslatmalarini boshqa kunga nusxalash", "Copy this day's notes to another day", 'Скопировать заметки дня на другой день') + '</button>' +
     '<div class="tbl-m-hint">' + _cl("Blokni bosib turing va suring — vaqti o'zgaradi. Yuqori/pastki chetidan suring — cho'ziladi. Yonma-yon bloklar orasidagi chiziqni suring — eni o'zgaradi (2× bosish — teng).",
@@ -13634,39 +13678,100 @@ function tbStripHtml(ds) {
   }
   return h + '</div>';
 }
+// ---- Yon qism: hozir nima, kun qanday ketyapti, vaqti belgilanmaganlar ----
+function tbName(it) { return it.tk ? (it.tk.emoji ? it.tk.emoji + ' ' : '') + esc(it.tk.name) : (it.note.emoji ? it.note.emoji + ' ' : '') + esc(it.note.text); }
+function tbMissed(ds, items) { return ds !== today() ? [] : items.filter(function (it) { return it.tk && tbTaskStatus(it.tk, ds) === 'missed'; }); }
+function tbNowHtml(ds, items, nm) {
+  if (ds !== today()) return '';
+  var open = items.filter(function (it) { return !it.tk || (!it.tk.done && !it.tk.skipped); });
+  var cur = open.filter(function (it) { return it.a <= nm && it.b > nm; }).sort(function (x, y) { return (y.tk ? 1 : 0) - (x.tk ? 1 : 0) || y.a - x.a; })[0];
+  var next = open.filter(function (it) { return it.a > nm; })[0], miss = tbMissed(ds, items), h = '';
+  if (cur) {
+    var pc = Math.round((nm - cur.a) / (cur.b - cur.a) * 100);
+    h = '<div class="tbl-nw on"' + '><small>' + _cl('Hozir', 'Now', 'Сейчас') + ' · ' + _tbHM(cur.a) + '–' + _tbHM(cur.b) + '</small><b>' + tbName(cur) + '</b>' +
+      '<div class="tbl-bar"><i style="width:' + pc + '%"></i></div><span>' + tbShortDur(cur.b - nm) + ' ' + _cl('qoldi', 'left', 'осталось') + '</span>' +
+      (cur.tk ? '<div class="tbl-nw-b"><button type="button" class="pri" data-act="ck" data-id="' + cur.tk.id + '">✓ ' + _cl('Bajardim', 'Done', 'Готово') + '</button><button type="button" data-act="focus" data-id="' + cur.tk.id + '" data-m="' + (cur.b - nm) + '">🎯 ' + _cl('Fokus', 'Focus', 'Фокус') + '</button></div>' : '') +
+      (next ? '<div class="tbl-nx">' + _cl('Keyin', 'Next', 'Далее') + ': ' + _tbHM(next.a) + ' · ' + tbName(next) + '</div>' : '') + '</div>';
+  } else if (next) {
+    h = '<div class="tbl-nw"><small>' + _cl('Hozir boʻsh vaqt', 'Free time now', 'Сейчас свободно') + ' · ' + tbShortDur(next.a - nm) + '</small><b>' + tbName(next) + '</b><span>' + _cl('Keyingisi', 'Next', 'Следующее') + ' · ' + _tbHM(next.a) + '</span></div>';
+  } else if (items.length && !miss.length) {
+    h = '<div class="tbl-nw"><b>🎉 ' + _cl('Bugungi reja tugadi', "Today's plan is finished", 'План на сегодня выполнен') + '</b></div>';
+  }
+  if (miss.length) h += '<div class="tbl-miss"><span>' + miss.length + ' ' + _cl('ta vazifaning vaqti oʻtib ketdi', miss.length > 1 ? 'tasks missed their time' : 'task missed its time', 'задач(и) пропущено по времени') + '</span><button type="button" data-act="replan">' + _cl('Qolgan vaqtga surish', 'Move to free time', 'Перенести на свободное время') + '</button></div>';
+  return h;
+}
 function tbSummaryHtml(ds, items, nm, clusters) {
-  var td = today(), merged = tbBusyMerge(items), busy = 0;
-  merged.forEach(function (m) { busy += m[1] - m[0]; });
-  var tasks = items.filter(function (it) { return it.kind === 'task'; }), planned = 0;
-  tasks.forEach(function (it) { planned += it.b - it.a; });
-  var parts = ['<span title="' + _cl('Vaqtli vazifalar', 'Timed tasks', 'Задачи со временем') + '">🗓 ' + _cl('Rejada', 'Planned', 'В плане') + ': <b>' + (planned ? tbShortDur(planned) : '0') + '</b>' + (tasks.length ? ' · ' + tasks.length + ' ' + _cl('ta', tasks.length > 1 ? 'tasks' : 'task', 'задач') : '') + '</span>'];
-  if (ds < td) {
-    var dn = tasks.filter(function (it) { return tbTaskStatus(it.tk, ds) === 'done'; }).length;
-    if (tasks.length) parts.push('<span>✅ <b>' + dn + '/' + tasks.length + '</b></span>');
-  } else {
+  var td = today(), merged = tbBusyMerge(items), tasks = items.filter(function (it) { return it.kind === 'task'; });
+  if (!items.length) return '';
+  var parts = [], dn = tasks.filter(function (it) { return tbTaskStatus(it.tk, ds) === 'done'; }).length;
+  if (ds >= td) {
     // Bo'sh vaqt — 07:00–23:00 oralig'ida (bugun: hozirdan boshlab)
     var W0 = 7 * 60, W1 = 23 * 60, from = ds === td ? Math.max(W0, nm) : W0, free = Math.max(0, W1 - from);
     merged.forEach(function (m) { var a = Math.max(m[0], from), b = Math.min(m[1], W1); if (b > a) free -= b - a; });
-    parts.push('<span title="07:00–23:00">🟩 ' + (ds === td ? _cl("Bo'sh (qolgan)", 'Free (left)', 'Свободно (осталось)') : _cl("Bo'sh vaqt", 'Free time', 'Свободно')) + ': <b>' + tbShortDur(free) + '</b></span>');
+    parts.push('<span title="07:00–23:00">' + tbShortDur(free) + ' ' + _cl('boʻsh vaqt', 'free', 'свободно') + '</span>');
   }
-  if (busy && busy !== planned) parts.push('<span>🟦 ' + _cl('Band', 'Busy', 'Занято') + ': <b>' + tbShortDur(busy) + '</b></span>');
   var ov = (clusters || []).filter(function (c) { return c.cols.length > 1; }).length;
-  if (ov) parts.push('<span class="tbl-sum-warn">⚠️ ' + ov + ' ' + _cl('ustma-ust', 'overlap' + (ov > 1 ? 's' : ''), 'пересеч.') + '</span>');
-  return '<div class="tbl-sum">' + parts.join('') + '</div>';
+  if (ov) parts.push('<span class="tbl-sum-warn">' + ov + ' ' + _cl('joyda vaqtlar ustma-ust', ov > 1 ? 'overlaps' : 'overlap', 'пересечение') + '</span>');
+  return '<div class="tbl-sum">' + (tasks.length ? '<div class="tbl-sum-t"><span>' + _cl('Bajarildi', 'Done', 'Выполнено') + '</span><b>' + dn + '/' + tasks.length + '</b></div><div class="tbl-bar"><i style="width:' + Math.round(dn / tasks.length * 100) + '%"></i></div>' : '') + parts.join('') + '</div>';
 }
 function tbTrayHtml(ds) {
   var un = tbUnscheduled(ds);
   if (!un.length) return '';
-  return '<div class="tbl-tray"><span class="tbl-tray-t" title="' + _cl("Bosing — vaqt tanlang, yoki bosib turib jadvalga sudrang", 'Tap to pick a time, or press-and-hold and drag onto the schedule', 'Нажмите — выбрать время, или удерживайте и перетащите в расписание') + '">⏱ ' + _cl('Vaqtsiz', 'No time', 'Без времени') + ' · ' + un.length + '</span>' +
-    '<button type="button" class="tbl-tray-auto" data-act="autoplace" title="' + _cl("Bo'sh vaqtlarga avtomatik joylashtirish", 'Auto-place into free time', 'Автоматически расставить по свободному времени') + '">✨ ' + _cl('Joylashtirish', 'Auto-place', 'Расставить') + '</button>' +
+  return '<div class="tbl-tray"><div class="tbl-tray-h"><span class="tbl-tray-t">' + _cl('Vaqti belgilanmagan', 'No time yet', 'Без времени') + ' · ' + un.length + '</span>' +
+    '<button type="button" class="tbl-tray-auto" data-act="autoplace" title="' + _cl("Bo'sh vaqtlarga avtomatik joylashtirish", 'Auto-place into free time', 'Автоматически расставить по свободному времени') + '">✨ ' + _cl('Oʻzi joylasin', 'Auto-place', 'Расставить') + '</button></div>' +
     '<div class="tbl-tray-list">' + un.map(function (tk) {
       return '<button type="button" class="tbl-chip" data-id="' + tk.id + '"' + (tk.label ? ' style="--tbl-c:' + esc(tk.label) + '"' : '') + '>' + (tk.emoji ? tk.emoji + ' ' : '') + esc(tk.name) + '</button>';
-    }).join('') + '</div></div>';
+    }).join('') + '</div><div class="tbl-tray-n">' + _cl('Jadvalga suring yoki bosib vaqt tanlang', 'Drag onto the schedule or tap to set a time', 'Перетащите в расписание или нажмите') + '</div></div>';
+}
+// Takrorlanadigan vazifa surilgandan keyin: faqat shu kunmi yoki doim?
+function tbAskHtml() {
+  var k = _tbView.ask; if (!k || Date.now() - k.at > 12000 || k.ds !== tbViewDate()) { _tbView.ask = null; return ''; }
+  return '<div class="tbl-ask" role="status"><span><b>' + (k.s ? k.s + (k.e ? '–' + k.e : '') : _cl('Vaqtsiz', 'No time', 'Без времени')) + '</b> · ' + (k.ds === today() ? _cl('faqat bugun', 'today only', 'только сегодня') : _cl('faqat shu kun', 'this day only', 'только этот день')) + '</span>' +
+    '<button type="button" data-act="askall">' + _cl('Har doim shunday', 'Every time', 'Всегда так') + '</button><button type="button" data-act="askundo">↩ ' + _cl('Qaytarish', 'Undo', 'Отменить') + '</button></div>';
+}
+// Vaqt o'zgardi → saqlash, chizish va "Qaytarish" (takrorlanadigan bo'lsa — "Har doim" ham)
+function tbAfterMove(tk, ds, undo, always) {
+  var tt = tbTime(tk, ds), a = _tbMin(tt.s), clash = tt.s ? tbFindConflictOn(ds, 't' + tk.id, a, tt.e ? _tbMin(tt.e) : a + 60) : null;
+  _tbHaptic();
+  _tbView.ask = tbIsRepeat(tk) && !always && tt.day && S.timeView ? { id: tk.id, ds: ds, s: tt.s, e: tt.e, undo: undo, at: Date.now() } : null;
+  save(); renderTaskList();
+  if (_tbView.ask) { setTimeout(function () { if (_tbView.ask && Date.now() - _tbView.ask.at > 11900) { _tbView.ask = null; var el = document.querySelector('.tbl-ask'); if (el) el.remove(); } }, 12100); if (clash) toast('⚠️ ' + _cl('Ustma-ust tushdi', 'Overlaps', 'Пересекается') + ': «' + clash + '»'); return; }
+  showUndoToast(tk.name + (tt.s ? ' · ' + tt.s + (tt.e ? '–' + tt.e : '') : ' · ' + _cl('vaqtsiz', 'no time', 'без времени')) + (clash ? ' · ⚠️ ' + _cl('ustma-ust', 'overlaps', 'пересекается') + ': «' + clash + '»' : ''), undo);
+}
+// ⏰ Vaqti o'tib ketgan vazifalarni bugungi bo'sh vaqtga surish
+function tbReplan() {
+  var ds = today(), miss = tbMissed(ds, tbItemsForDate(ds)), undo = tbSnapTimes(miss.map(function (it) { return it.tk.id; })), n = 0;
+  miss.forEach(function (it) {
+    var dur = it.b - it.a, st = tbNextFree(ds, dur);
+    if (st + dur > 24 * 60 - 15 || tbFindConflictOn(ds, it.key, st, st + dur)) return;
+    tbSetTime(it.tk, ds, _tbHM(st), _tbHM(st + dur)); n++;
+  });
+  if (!n) { toast('⏳ ' + _cl("Bugun bo'sh vaqt qolmadi", 'No free time left today', 'Свободного времени не осталось')); return; }
+  _tbView.ask = null; _tbView.scrolled = false; save(); renderTaskList();
+  showUndoToast(n + ' ' + _cl('ta vazifa bugungi boʻsh vaqtga surildi', 'task(s) moved to free time today', 'задач(и) перенесено на свободное время') + (n < miss.length ? ' · ' + (miss.length - n) + ' ' + _cl('tasi sigʻmadi', "didn't fit", 'не поместилось') : ''), undo);
+}
+// Kechikdim: hali bajarilmagan qolgan vazifalarning hammasi birga suriladi
+function tbShiftRest(m) {
+  var ds = today(), nm = _tbNowMin(), its = tbItemsForDate(ds).filter(function (it) { return it.tk && !it.tk.done && !it.tk.skipped && it.b > nm; });
+  if (!its.length) { toast(_cl('Suradigan vazifa qolmagan', 'Nothing left to shift', 'Нечего сдвигать')); return; }
+  if (its.some(function (it) { return it.b + m > 24 * 60 - 1; })) { toast('⏳ ' + _cl('Kun oxiriga sigʻmayapti', "It doesn't fit before midnight", 'Не помещается до конца дня')); return; }
+  var undo = tbSnapTimes(its.map(function (it) { return it.tk.id; }));
+  its.forEach(function (it) { tbSetTime(it.tk, ds, _tbHM(it.a + m), it.hasEnd ? _tbHM(it.b + m) : null); });
+  _tbView.ask = null; save(); renderTaskList();
+  showUndoToast(its.length + ' ' + _cl('ta vazifa surildi', 'task(s) shifted', 'задач(и) сдвинуто') + ': +' + tbShortDur(m), undo);
+}
+window.tbReplan = tbReplan; window.tbShiftRest = tbShiftRest;
+// Bajarildi / bajarilmadi — istalgan kun uchun
+function tbToggleDone(id, ds) {
+  var tk = (S.tasks || []).find(function (x) { return x.id === id; }); if (!tk) return;
+  if (ds === today() && tk.skipped && !tk.done) { try { unskipTask(id); } catch (e) {} return; }
+  if (ds === today() || (ds > today() && tk.repeat === 'once')) toggleTask(id); else calToggleTaskDone(id, ds);
+  renderTimeline();
 }
 function tbBlockHtml(it, ds, r0, px, editable) {
   var top = (it.a - r0) * px, hh = (it.b - it.a) * px;
   var pos = 'top:' + top + 'px;height:' + Math.max(8, hh - 2) + 'px;left:calc(' + it.left + '% + 2px);width:calc(' + it.width + '% - 4px)';
-  var size = hh < 22 ? ' tiny short' : (hh < 36 ? ' short' : '');
+  var size = hh < 22 ? ' tiny short' : (hh < 42 ? ' short' : '');
   var handles = editable ? '<span class="tbl-h tbl-h-top" aria-hidden="true"></span><span class="tbl-h tbl-h-bot" aria-hidden="true"></span>' : '';
   if (it.kind === 'note') {
     var n = it.note, nm = ds === today() ? _tbNowMin() : -1;
@@ -13679,10 +13784,12 @@ function tbBlockHtml(it, ds, r0, px, editable) {
   var tk = it.tk, stt = tbTaskStatus(tk, ds), cls = 'tbl-block' + size + (stt ? ' ' + stt : '');
   var _bc = tk.label;
   if (S.tbCatColor) { try { var _cc = taskCatOf(tk); if (_cc && _cc.color) _bc = _cc.color; } catch (e) {} }
+  var _tm = _tbHM(it.a) + (it.hasEnd ? '–' + _tbHM(it.b) + ' · ' + tbShortDur(it.b - it.a) : ''), _dl = stt === 'done' ? _cl('Bajarilmagan qilish', 'Mark not done', 'Снять отметку') : _cl('Bajarildi', 'Mark done', 'Выполнено');
   return '<div class="' + cls + '" data-key="' + esc(it.key) + '" data-id="' + tk.id + '" role="button" tabindex="0" style="' + pos + (_bc ? ';--tbl-c:' + esc(_bc) : '') + '">' + handles +
-    '<div class="tbl-b-main"><div class="tbl-b-name">' + (stt === 'done' ? '✅ ' : '') + (tk.emoji ? tk.emoji + ' ' : '') + esc(tk.name) + '</div>' +
-    '<div class="tbl-b-time">' + tk.startTime + (tk.endTime ? '–' + tk.endTime : '') + (tk.endTime ? ' · ' + tbShortDur(it.b - it.a) : '') + (tk.autoPomo ? ' · 🍅' : '') + '</div></div>' +
-    '<div class="tbl-b-mini"><span>' + (stt === 'done' ? '✅' : (tk.emoji || esc(String(tk.name || '•').slice(0, 1)))) + '</span><small>' + tk.startTime + '</small></div></div>';
+    '<button type="button" class="tbl-ck" data-act="ck" data-id="' + tk.id + '" aria-pressed="' + (stt === 'done') + '" aria-label="' + _dl + ': ' + esc(tk.name) + '" title="' + _dl + '">' + tbSvg('M5 12.5l4.5 4.5L19 7.5') + '</button>' +
+    '<div class="tbl-b-main"><div class="tbl-b-name">' + (tk.emoji ? tk.emoji + ' ' : '') + esc(tk.name) + '</div>' +
+    '<div class="tbl-b-time">' + _tm + (tk.autoPomo ? ' · 🍅' : '') + (it.day ? ' · ' + _cl('faqat shu kun', 'this day only', 'только этот день') : '') + (stt === 'missed' && ds === today() ? ' · <em>' + _cl('vaqti oʻtdi', 'time passed', 'время прошло') + '</em>' : '') + '</div></div>' +
+    '<div class="tbl-b-mini"><span>' + (stt === 'done' ? '✅' : (tk.emoji || esc(String(tk.name || '•').slice(0, 1)))) + '</span><small>' + _tbHM(it.a) + '</small></div></div>';
 }
 function tbHoursHtml(h0, h1, r0, px) {
   var h = '';
@@ -13697,6 +13804,7 @@ function tbDayGridHtml(ds, items, clusters, nm) {
   var rg = tbRange(items, isToday ? nm : null), r0 = rg.h0 * 60, r1 = rg.h1 * 60;
   _tbLay = { ds: ds, items: items, clusters: clusters, r0: r0, r1: r1 };
   var h = '<div class="tbl-grid' + (editable ? '' : ' ro') + '" style="height:' + ((r1 - r0) * px) + 'px" data-r0="' + r0 + '" data-r1="' + r1 + '">' + tbHoursHtml(rg.h0, rg.h1, r0, px);
+  if (isToday && nm > r0) h += '<div class="tbl-gone" style="height:' + ((Math.min(nm, r1) - r0) * px) + 'px"></div>';
   if (editable) {
     // bo'sh vaqtlar (bugun — faqat hozirdan keyingilari)
     var from = isToday ? Math.max(r0, Math.ceil(nm / 5) * 5) : r0, cursor = from;
@@ -13730,8 +13838,8 @@ function tbWeekHtml(ds, nm) {
   var flat = [].concat.apply([], all), hasToday = days.indexOf(td) !== -1;
   var rg = tbRange(flat, hasToday ? nm : null), r0 = rg.h0 * 60, r1 = rg.h1 * 60;
   var h = '<div class="tbl-wk-head">' + days.map(function (d) {
-    var dt = new Date(d + 'T00:00:00');
-    return '<button type="button" class="tbl-wk-d' + (d === td ? ' today' : '') + (d === ds ? ' sel' : '') + '" data-date="' + d + '"><span>' + sd[dt.getDay()] + '</span><b>' + dt.getDate() + '</b></button>';
+    var dt = new Date(d + 'T00:00:00'), tks = all[days.indexOf(d)].filter(function (it) { return it.tk; }), dn = tks.filter(function (it) { return tbTaskStatus(it.tk, d) === 'done'; }).length;
+    return '<button type="button" class="tbl-wk-d' + (d === td ? ' today' : '') + (d === ds ? ' sel' : '') + '" data-date="' + d + '"><span>' + sd[dt.getDay()] + '</span><b>' + dt.getDate() + '</b><small>' + (tks.length ? (d <= td ? dn + '/' + tks.length : tks.length) : '–') + '</small></button>';
   }).join('') + '</div>';
   h += '<div class="tbl-grid tbl-wk-grid ro" style="height:' + ((r1 - r0) * px) + 'px" data-r0="' + r0 + '" data-px="' + px + '">' + tbHoursHtml(rg.h0, rg.h1, r0, px);
   days.forEach(function (d, i) {
@@ -13753,6 +13861,7 @@ function renderTimeline() {
   if (!box) return;
   var q = ((document.getElementById('task-search') || {}).value || '').trim();
   if (!S.timeView || q) { if (_tbView.full) { _tbView.full = false; tbFullDom(false); } box.style.display = 'none'; box.innerHTML = ''; return; }
+  if (box.querySelector('.tbl-pop')) return; // tez qo'shish oynasi ochiq (yozilayotgan matn o'chmasin)
   if (_tbDrag) return; // sudrash / bosib turish davomida qayta chizilmaydi
   var sc0 = box.querySelector('.tbl-scroll'), keep = sc0 ? sc0.scrollTop : null;
   var ds = tbViewDate(), td = today(), week = tbIsWeek(), nm = _tbNowMin();
@@ -13767,12 +13876,12 @@ function renderTimeline() {
   tbBindBox(box);
   var html = tbHeadHtml(ds, collapsed, week);
   if (collapsed) { box.innerHTML = html; box.dataset.date = ds; box.dataset.week = week ? '1' : '0'; return; }
-  html += tbNavHtml(ds, week);
   var items = null, clusters = null;
   if (!week) {
     items = tbItemsForDate(ds); clusters = tbLayout(items);
-    html += tbStripHtml(ds) + tbSummaryHtml(ds, items, nm, clusters) + tbTrayHtml(ds);
-    html += '<div class="tbl-scroll">' + tbDayGridHtml(ds, items, clusters, nm) + '</div>';
+    var side = tbNowHtml(ds, items, nm) + tbSummaryHtml(ds, items, nm, clusters) + tbTrayHtml(ds);
+    html += tbStripHtml(ds) + '<div class="tbl-body' + (side ? '' : ' solo') + '">' + (side ? '<div class="tbl-side">' + side + '</div>' : '') +
+      '<div class="tbl-main"><div class="tbl-scroll">' + tbDayGridHtml(ds, items, clusters, nm) + '</div>' + tbAskHtml() + '</div></div>';
   } else {
     _tbLay = null;
     html += '<div class="tbl-scroll tbl-wk">' + tbWeekHtml(ds, nm) + '</div>';
@@ -13822,20 +13931,18 @@ function tbAutoPlace() {
   var ds = tbViewDate(), un = tbUnscheduled(ds);
   if (!un.length) { toast('✅ ' + _cl("Hamma vazifalarning vaqti bor", 'Every task already has a time', 'У всех задач уже есть время')); return; }
   var DUR = { 0: 15, 1: 30, 2: 45, 3: 60, 4: 90 };
-  var snap = un.map(function (tk) { return { id: tk.id, s: tk.startTime || null, e: tk.endTime || null }; });
+  var undo = tbSnapTimes(un.map(function (tk) { return tk.id; }));
   var placed = 0, LATE = 23 * 60;
   // Qiyinroq vazifalar oldinroq (ertalabki kuch bilan)
   un.slice().sort(function (a, b) { return (taskDiffOrDefault(b) - taskDiffOrDefault(a)); }).forEach(function (tk) {
     var dur = DUR[taskDiffOrDefault(tk)] || 30, st = tbNextFree(ds, dur);
     if (st + dur > LATE) return;
-    tk.startTime = _tbHM(st); tk.endTime = _tbHM(st + dur);
+    tbSetTime(tk, ds, _tbHM(st), _tbHM(st + dur));
     placed++;
   });
   if (!placed) { toast('⏳ ' + _cl("Bugun bo'sh vaqt qolmadi", 'No free time left today', 'Свободного времени не осталось')); return; }
-  save(); renderTaskList();
-  showUndoToast('✨ ' + placed + ' ' + _cl("ta vazifa jadvalga joylashtirildi", 'task(s) placed on the schedule', 'задач(и) добавлено в расписание'), function () {
-    snap.forEach(function (o) { var t = (S.tasks || []).find(function (x) { return x.id === o.id; }); if (t) { t.startTime = o.s; t.endTime = o.e; } });
-  });
+  _tbView.ask = null; save(); renderTaskList();
+  showUndoToast('✨ ' + placed + ' ' + _cl("ta vazifa jadvalga joylashtirildi", 'task(s) placed on the schedule', 'задач(и) добавлено в расписание'), undo);
 }
 window.tbAutoPlace = tbAutoPlace;
 window.tbToggleCollapse = tbToggleCollapse;
@@ -13978,10 +14085,10 @@ function tbBindBox(box) {
   box.addEventListener('contextmenu', function (e) { if (e.target.closest('.tbl-block, .tbl-note, .tbl-chip, .tbl-split')) e.preventDefault(); });
   box.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    var blk = e.target.closest && e.target.closest('.tbl-block, .tbl-note');
+    var blk = e.target.closest && !e.target.closest('.tbl-ck') && e.target.closest('.tbl-block, .tbl-note');
     if (!blk) return;
     e.preventDefault();
-    if (blk.dataset.nid) tbOpenNoteEditor(blk.dataset.nid); else editTask(+blk.dataset.id);
+    if (blk.dataset.nid) tbOpenNoteEditor(blk.dataset.nid); else tbOpenTimePicker(+blk.dataset.id);
   });
   window.addEventListener('pointermove', tbOnMove, { passive: false });
   window.addEventListener('pointerup', tbOnUp);
@@ -14067,6 +14174,16 @@ function tbOnClick(e) {
     if (act === 'snap5' || act === 'snap15') { S.tbSnap = act === 'snap15' ? 15 : 5; save(); renderTimeline(); return; }
     if (act === 'full') { S.tbFullDay = !S.tbFullDay; _tbView.scrolled = false; save(); renderTimeline(); return; }
     if (act === 'expand') { tbToggleFull(); return; }
+    if (act === 'ck') { tbToggleDone(+b.dataset.id, tbViewDate()); return; }
+    if (act === 'focus') { if (window.xOpenFocus) { if (_tbView.full) tbToggleFull(false); window.xOpenFocus(+b.dataset.id, true, Math.max(5, Math.min(180, +b.dataset.m || 25))); } return; }
+    if (act === 'replan') { tbReplan(); return; }
+    if (act === 'shift') { _tbView.menu = false; box.classList.remove('menu-open'); tbShiftRest(+b.dataset.m); return; }
+    if (act === 'askall' || act === 'askundo') {
+      var k = _tbView.ask, ktk = k && (S.tasks || []).find(function (x) { return x.id === k.id; }); _tbView.ask = null;
+      if (ktk && act === 'askall') { tbSetTime(ktk, k.ds, k.s, k.e, true); toast('🔁 ' + _cl('Endi har doim shu vaqtda', 'Now always at this time', 'Теперь всегда в это время')); }
+      else if (k && act === 'askundo') k.undo();
+      save(); renderTaskList(); return;
+    }
     if (act === 'catcolor') { S.tbCatColor = !S.tbCatColor; save(); renderTimeline(); return; }
     if (act === 'autoplace') { _tbView.menu = false; box.classList.remove('menu-open'); tbAutoPlace(); return; }
     if (act === 'addnote') { _tbView.menu = false; box.classList.remove('menu-open'); tbOpenNoteEditor(null); return; }
@@ -14095,7 +14212,7 @@ function tbOnDown(e) {
   if (e.button !== undefined && e.button !== 0) return;
   if (_tbDrag) { tbCancelGesture(); return; } // ikkinchi barmoq (pinch)
   var box = e.currentTarget, t = e.target;
-  if (t.closest('.tbl-pop, .tbl-menu, button.tbl-sd, .tbl-wk-head, .tbl-head, .tbl-nav')) return;
+  if (t.closest('.tbl-pop, .tbl-menu, .tbl-ck, .tbl-ask, button.tbl-sd, .tbl-wk-head, .tbl-head, .tbl-nav')) return;
   var sc = box.querySelector('.tbl-scroll');
   var grid = t.closest('.tbl-grid');
   var g = { pid: e.pointerId, type: e.pointerType || 'mouse', x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, st0: sc ? sc.scrollTop : 0, t0: Date.now(), box: box, sc: sc, grid: grid, active: false, moved: false };
@@ -14182,7 +14299,7 @@ function tbBeginDrag(g) {
   if (g.kind === 'block') {
     var it = tbItemByKey(g.key); if (!it) { g.active = false; return; }
     g.it = it; g.a0 = it.a; g.b0 = it.b; g.a = it.a; g.b = it.b; g.r0 = _tbLay.r0;
-    g.hadEnd = it.tk ? !!it.tk.endTime : true;
+    g.hadEnd = it.tk ? !!it.hasEnd : true;
     g.el.classList.add('dragging');
     if (g.mode !== 'move') g.el.classList.add('resizing');
     tbTip(g, _tbHM(g.a) + '–' + _tbHM(g.b), (g.a - g.r0) * tbPx());
@@ -14286,21 +14403,16 @@ function tbEndDrag(g, cancelled) {
   var ds = tbViewDate();
   if (g.kind === 'block' && g.it) {
     if (g.a === g.a0 && g.b === g.b0) { renderTimeline(); return; }
-    var ns = _tbHM(g.a), ne = (g.mode !== 'move' || g.hadEnd) ? _tbHM(g.b) : null, label;
+    var ns = _tbHM(g.a), ne = (g.mode !== 'move' || g.hadEnd) ? _tbHM(g.b) : null;
     if (g.it.tk) {
-      var tk = g.it.tk;
-      var remindWasStart = tk.remindAt && tk.remindAt === tk.startTime;
-      tk.startTime = ns; tk.endTime = ne;
-      if (remindWasStart) { tk.remindAt = ns; if (S.remindSent) delete S.remindSent[tk.id]; }
-      if (S.pomoAutoSent) delete S.pomoAutoSent[tk.id];
-      label = tk.name;
-    } else {
-      var n = g.it.note; n.start = ns; n.end = _tbHM(g.b); label = '📌 ' + n.text;
+      var tk = g.it.tk, undo = tbSnapTimes([tk.id]);
+      tbSetTime(tk, ds, ns, ne);
+      tbAfterMove(tk, ds, undo);
+      return;
     }
-    _tbHaptic();
-    save(); renderTaskList();
-    var clash = tbFindConflictOn(ds, g.key, g.a, g.b);
-    toast('🕒 ' + label + ': ' + ns + (ne ? '–' + ne : '') + (clash ? ' · ⚠️ ' + _cl('ustma-ust', 'overlaps', 'пересекается') + ': «' + clash + '»' : ''));
+    var n = g.it.note; n.start = ns; n.end = _tbHM(g.b);
+    _tbHaptic(); save(); renderTaskList();
+    toast('📌 ' + n.text + ': ' + ns + '–' + n.end);
     return;
   }
   if (g.kind === 'chip') {
@@ -14326,16 +14438,13 @@ function tbResetSplit(el) {
   tbPersistWeights(cl); save(); renderTimeline();
   toast('↔️ ' + _cl('Enlar tenglashtirildi', 'Widths reset', 'Ширина выровнена'));
 }
-function tbScheduleTask(id, startMin, dur) {
+function tbScheduleTask(id, startMin, dur, always) {
   var tk = (S.tasks || []).find(function (x) { return x.id === id; }); if (!tk) return;
   dur = Math.max(TB_MIN_LEN, dur || 30);
   startMin = Math.max(0, Math.min(24 * 60 - dur, startMin));
-  tk.startTime = _tbHM(startMin); tk.endTime = _tbHM(Math.min(startMin + dur, 24 * 60 - 1));
-  if (S.pomoAutoSent) delete S.pomoAutoSent[tk.id];
-  _tbHaptic();
-  save(); renderTaskList();
-  var clash = tbFindConflictOn(tbViewDate(), 't' + tk.id, startMin, startMin + dur);
-  toast('🕒 ' + tk.name + ': ' + tk.startTime + '–' + tk.endTime + (clash ? ' · ⚠️ ' + _cl('ustma-ust', 'overlaps', 'пересекается') + ': «' + clash + '»' : ''));
+  var ds = tbViewDate(), undo = tbSnapTimes([id]);
+  tbSetTime(tk, ds, _tbHM(startMin), _tbHM(Math.min(startMin + dur, 24 * 60 - 1)), always);
+  tbAfterMove(tk, ds, undo, always);
 }
 window.tbScheduleTask = tbScheduleTask;
 
@@ -14351,11 +14460,13 @@ function tbOpenSlotPop(startMin) {
   mark.style.top = ((startMin - r0) * px) + 'px'; mark.style.height = Math.max(10, 30 * px) + 'px';
   grid.appendChild(mark);
   var pop = document.createElement('div'); pop.className = 'tbl-pop'; pop.setAttribute('role', 'menu');
-  pop.innerHTML = '<div class="tbl-pop-t">🕒 ' + _tbHM(startMin) + ' · ' + esc(tbDateLabel(ds)) + '</div>' +
-    '<button type="button" data-pa="task">＋ ' + _cl("Vazifa qo'shish", 'Add a task', 'Добавить задачу') + '</button>' +
-    '<button type="button" data-pa="note">📌 ' + _cl('Eslatma (vazifa emas)', 'Note (not a task)', 'Заметка (не задача)') + '</button>' +
-    (un.length ? '<div class="tbl-pop-s">' + _cl('Vaqtsiz vazifani shu vaqtga', 'Schedule an untimed task here', 'Запланировать задачу сюда') + '</div>' +
-      un.map(function (tk) { return '<button type="button" data-pa="sched" data-id="' + tk.id + '">⏱ ' + (tk.emoji ? tk.emoji + ' ' : '') + esc(tk.name) + '</button>'; }).join('') : '');
+  var qd = 30;
+  pop.innerHTML = '<div class="tbl-pop-t">' + _tbHM(startMin) + ' · ' + esc(tbDateLabel(ds)) + '</div>' +
+    '<form class="tbl-pop-f"><input type="text" maxlength="120" enterkeyhint="done" autocomplete="off" placeholder="' + _cl('Nima qilasiz?', 'What will you do?', 'Что будете делать?') + '" aria-label="' + _cl('Vazifa nomi', 'Task name', 'Название задачи') + '"><button type="submit" aria-label="' + _cl("Qo'shish", 'Add', 'Добавить') + '">' + tbSvg('M12 5v14M5 12h14') + '</button></form>' +
+    '<div class="tbl-pop-d">' + [15, 30, 60, 90].map(function (m) { return '<button type="button" data-d="' + m + '" class="' + (m === qd ? 'on' : '') + '">' + tbShortDur(m) + '</button>'; }).join('') + '</div>' +
+    (un.length ? '<div class="tbl-pop-s">' + _cl('Yoki tayyor vazifani shu vaqtga', 'Or put a task here', 'Или поставить задачу сюда') + '</div>' +
+      un.map(function (tk) { return '<button type="button" data-pa="sched" data-id="' + tk.id + '">' + (tk.emoji ? tk.emoji + ' ' : '') + esc(tk.name) + '</button>'; }).join('') : '') +
+    '<div class="tbl-pop-x"><button type="button" data-pa="task">' + _cl('Batafsil', 'More options', 'Подробнее') + '</button><button type="button" data-pa="note">📌 ' + _cl('Eslatma', 'Note', 'Заметка') + '</button></div>';
   grid.appendChild(pop);
   var top = (startMin - r0) * px + Math.max(10, 30 * px) + 4;
   if (top + pop.offsetHeight > H) top = Math.max(0, (startMin - r0) * px - pop.offsetHeight - 4);
@@ -14365,12 +14476,26 @@ function tbOpenSlotPop(startMin) {
     if (pr.bottom > sr.bottom) sc.scrollTop += pr.bottom - sr.bottom + 8;
     else if (pr.top < sr.top) sc.scrollTop -= sr.top - pr.top + 8;
   } catch (e) {}
+  var qi = pop.querySelector('input');
+  try { qi.focus({ preventScroll: true }); } catch (e) {}
+  pop.querySelector('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = qi.value.trim(); if (!v) { qi.focus(); return; }
+    tbClosePop();
+    var tk = window.xInboxAddText && window.xInboxAddText(v); if (!tk) return;
+    if (!tk.postponedTo && ds > today()) tk.postponedTo = ds;
+    tk.startTime = _tbHM(startMin); tk.endTime = _tbHM(Math.min(startMin + qd, 24 * 60 - 1));
+    _tbView.ask = null; save(); render();
+    toast('✓ ' + tk.name + ' · ' + (tk.postponedTo && tk.postponedTo !== ds ? tkShortDate(tk.postponedTo) + ', ' : '') + tk.startTime + '–' + tk.endTime);
+  });
   pop.addEventListener('click', function (e) {
+    var dd = e.target.closest('button[data-d]');
+    if (dd) { qd = +dd.dataset.d; pop.querySelectorAll('[data-d]').forEach(function (x) { x.classList.toggle('on', x === dd); }); mark.style.height = Math.max(10, qd * px) + 'px'; qi.focus({ preventScroll: true }); return; }
     var b = e.target.closest('button[data-pa]'); if (!b) return;
     var pa = b.dataset.pa; tbClosePop();
-    if (pa === 'task') tbAddInGap(_tbHM(startMin), _tbHM(Math.min(startMin + 60, 24 * 60 - 1)));
+    if (pa === 'task') { var _nm = qi.value.trim(); tbAddInGap(_tbHM(startMin), _tbHM(Math.min(startMin + qd, 24 * 60 - 1))); if (_nm) { var _ni = document.getElementById('m-name'); if (_ni) _ni.value = _nm; } }
     else if (pa === 'note') tbOpenNoteEditor(null, startMin);
-    else if (pa === 'sched') tbScheduleTask(+b.dataset.id, startMin, 30);
+    else if (pa === 'sched') tbScheduleTask(+b.dataset.id, startMin, qd);
   });
 }
 window.tbOpenSlotPop = tbOpenSlotPop;
@@ -14380,28 +14505,44 @@ function tbOpenTimePicker(id) {
   var tk = (S.tasks || []).find(function (x) { return x.id === id; }); if (!tk) return;
   var old = document.getElementById('tbn-ov'); if (old) old.remove();
   var ds = tbViewDate(), dur = 30, st = tbNextFree(ds, dur), openedAt = Date.now();
-  var _hasT = !!tk.startTime, _s0 = _hasT ? _tbMin(tk.startTime) : null, _e0 = (_hasT && tk.endTime) ? _tbMin(tk.endTime) : null;
+  var _tt = tbTime(tk, ds), past = ds < today(), rep = tbIsRepeat(tk), stt = tbTaskStatus(tk, ds), always = rep && !_tt.s && !tk.startTime;
+  var _hasT = !!_tt.s, _s0 = _hasT ? _tbMin(_tt.s) : null, _e0 = (_hasT && _tt.e) ? _tbMin(_tt.e) : null;
   if (_hasT && _s0 !== null && !isNaN(_s0)) { st = _s0; if (_e0 !== null && !isNaN(_e0) && _e0 > _s0) dur = _e0 - _s0; }
   var ov = document.createElement('div'); ov.id = 'tbn-ov'; ov.className = 'tbn-ov';
   ov.innerHTML = '<div class="tbn-box" role="dialog" aria-modal="true">' +
     '<div class="tbn-title">🕒 ' + (tk.emoji ? tk.emoji + ' ' : '') + esc(tk.name) + '</div>' +
-    '<div class="tbn-sub">' + esc(tbDateLabel(ds)) + ' · ' + _cl('vaqtini belgilang', 'set a time', 'укажите время') + '</div>' +
+    '<div class="tbn-sub">' + esc(tbDateLabel(ds)) + (rep ? ' · 🔁 ' + esc(repeatLabel(tk).text) : '') + '</div>' +
+    '<div class="tbt-acts"><button type="button" id="tbt-done" class="' + (stt === 'done' ? 'on' : '') + '">' + (stt === 'done' ? '↩ ' + _cl('Bajarilmadi', 'Not done', 'Не выполнено') : '✓ ' + _cl('Bajarildi', 'Done', 'Выполнено')) + '</button>' +
+    (!past && stt !== 'done' && window.xOpenFocus && ds === today() ? '<button type="button" id="tbt-focus">🎯 ' + _cl('Fokus', 'Focus', 'Фокус') + '</button>' : '') +
+    (!past && stt !== 'done' && (tk.repeat === 'once' || tk.repeat === 'interval') ? '<button type="button" id="tbt-next">' + _cl('Ertasiga', 'Next day', 'На след. день') + ' →</button>' : '') + '</div>' +
+    (past ? '' :
     '<div class="tbn-times"><label>' + _cl('Boshlanish', 'Start', 'Начало') + '<input id="tbt-start" type="time" step="300" value="' + _tbHM(st) + '"></label>' +
     '<span class="tbn-dash">–</span><label>' + _cl('Tugash', 'End', 'Конец') + '<input id="tbt-end" type="time" step="300" value="' + _tbHM(st + dur) + '"></label></div>' +
     '<div class="tbn-row tbn-reps" id="tbt-durs">' + [15, 30, 45, 60, 90, 120].map(function (m) { return '<button type="button" data-m="' + m + '" class="' + (m === dur ? 'on' : '') + '">' + tbShortDur(m) + '</button>'; }).join('') + '</div>' +
+    (rep ? '<div class="tbl-seg tbt-scope" id="tbt-scope"><button type="button" data-all="0" class="' + (always ? '' : 'on') + '">' + (ds === today() ? _cl('Faqat bugun', 'Today only', 'Только сегодня') : _cl('Faqat shu kun', 'This day only', 'Только этот день')) + '</button><button type="button" data-all="1" class="' + (always ? 'on' : '') + '">' + _cl('Har doim', 'Every time', 'Всегда') + '</button></div>' : '')) +
     '<div class="tbn-err" id="tbt-err"></div>' +
-    '<div class="tbn-actions"><button type="button" class="tbn-cancel" id="tbt-cancel">' + _cl('Bekor', 'Cancel', 'Отмена') + '</button>' +
-    '<button type="button" class="tbn-save" id="tbt-save">' + _cl('Saqlash', 'Save', 'Сохранить') + '</button></div>' +
-    '<div class="tbn-more">' + (_hasT ? '<button type="button" id="tbt-clear">🗑 ' + _cl('Vaqtni olib tashlash', 'Remove time', 'Убрать время') + '</button>' : '') +
+    '<div class="tbn-actions"><button type="button" class="tbn-cancel" id="tbt-cancel">' + (past ? _cl('Yopish', 'Close', 'Закрыть') : _cl('Bekor', 'Cancel', 'Отмена')) + '</button>' +
+    (past ? '' : '<button type="button" class="tbn-save" id="tbt-save">' + _cl('Saqlash', 'Save', 'Сохранить') + '</button>') + '</div>' +
+    '<div class="tbn-more">' + (_hasT && !past ? '<button type="button" id="tbt-clear">🗑 ' + _cl('Vaqtni olib tashlash', 'Remove time', 'Убрать время') + '</button>' : '') +
     '<button type="button" id="tbt-full">✏️ ' + _cl("Vazifani to'liq tahrirlash", 'Edit the whole task', 'Редактировать задачу целиком') + '</button></div></div>';
   document.body.appendChild(ov);
   var $ = function (s) { return ov.querySelector(s); };
   if ($('#tbt-full')) $('#tbt-full').onclick = function () { close(); editTask(tk.id); };
-  if ($('#tbt-clear')) $('#tbt-clear').onclick = function () { tk.startTime = null; tk.endTime = null; if (tk.remindAt && tk.remindAt === _tbHM(_s0)) tk.remindAt = null; close(); save(); render(); toast('🕒 ' + _cl('Vaqt olib tashlandi', 'Time removed', 'Время убрано')); };
+  if ($('#tbt-clear')) $('#tbt-clear').onclick = function () { var undo = tbSnapTimes([tk.id]); close(); tbSetTime(tk, ds, null, null, always); tbAfterMove(tk, ds, undo, always); };
+  $('#tbt-done').onclick = function () { close(); tbToggleDone(tk.id, ds); };
+  if ($('#tbt-focus')) $('#tbt-focus').onclick = function () { close(); if (_tbView.full) tbToggleFull(false); window.xOpenFocus(tk.id, true, Math.max(5, Math.min(180, dur))); };
+  if ($('#tbt-next')) $('#tbt-next').onclick = function () {
+    var nd = addDays(ds, 1), o = { p: tk.postponedTo || null, n: tk.nextDate || null, f: tk.overdueFrom || null, v: tk.overdueOn || null };
+    close(); if (!_tmPostponeOne(tk, nd)) return;
+    save(); render();
+    showUndoToast(tk.name + ' → ' + tkShortDate(nd), function () { tk.postponedTo = o.p; tk.nextDate = o.n; tk.overdueFrom = o.f; tk.overdueOn = o.v; });
+  };
+  if ($('#tbt-scope')) $('#tbt-scope').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; always = b.dataset.all === '1'; this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); });
   var close = function () { ov.remove(); document.removeEventListener('keydown', onKey, true); };
   var onKey = function (e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   document.addEventListener('keydown', onKey, true);
   ov.addEventListener('click', function (e) { if (e.target === ov && Date.now() - openedAt > 400) close(); });
+  if (!past) {
   $('#tbt-durs').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-m]'); if (!b) return;
     dur = +b.dataset.m;
@@ -14409,13 +14550,14 @@ function tbOpenTimePicker(id) {
     var s = _tbMin($('#tbt-start').value); if (s !== null && !isNaN(s)) $('#tbt-end').value = _tbHM(Math.min(s + dur, 24 * 60 - 1));
   });
   $('#tbt-start').addEventListener('change', function () { var s = _tbMin(this.value); if (s !== null && !isNaN(s)) $('#tbt-end').value = _tbHM(Math.min(s + dur, 24 * 60 - 1)); });
+  }
   $('#tbt-cancel').onclick = close;
-  $('#tbt-save').onclick = function () {
+  if (!past) $('#tbt-save').onclick = function () {
     var s = $('#tbt-start').value, en = $('#tbt-end').value;
     if (!/^\d{2}:\d{2}$/.test(s) || !/^\d{2}:\d{2}$/.test(en)) { $('#tbt-err').textContent = _cl('Vaqtni kiriting', 'Enter the time', 'Укажите время'); return; }
     if (_tbMin(en) <= _tbMin(s)) { $('#tbt-err').textContent = _cl("Tugash vaqti boshlanishdan keyin bo'lishi kerak", 'End time must be after start', 'Конец должен быть позже начала'); return; }
     close();
-    tbScheduleTask(id, _tbMin(s), _tbMin(en) - _tbMin(s));
+    tbScheduleTask(id, _tbMin(s), _tbMin(en) - _tbMin(s), always);
   };
 }
 window.tbOpenTimePicker = tbOpenTimePicker;
@@ -14521,16 +14663,17 @@ function makeTaskEl(t, future) {
   const subsDoneN = subs.filter(function (s) { return subtaskDoneOnDate(t.id, s.id, today()); }).length;
   if (t.label) d.style.setProperty('--tk-label', t.label);
   if (t.label) d.classList.add('has-label');
-  const tbOn = !!(S.timeView && t.startTime);
+  const tbT = future ? { s: t.startTime, e: t.endTime } : tbTime(t);
+  const tbOn = !!(S.timeView && tbT.s);
   const tbS = tbOn ? tbState(t, future) : null;
   if (tbOn) d.classList.add('tk-timed');
   if (tbS && tbS.state === 'now') d.classList.add('tk-now');
   if (tbS && tbS.state === 'past') d.classList.add('tk-time-missed');
-  const tbCol = tbOn ? `<div class="tk-time-col"><b>${t.startTime}</b>${t.endTime ? `<span>${t.endTime}</span>` : ''}</div>` : '';
+  const tbCol = tbOn ? `<div class="tk-time-col"><b>${tbT.s}</b>${tbT.e ? `<span>${tbT.e}</span>` : ''}</div>` : '';
   const tbChip = !tbS ? '' : tbS.state === 'now' ? `<span class="tk-chip tk-chip-now">▶ ${_cl('Hozir', 'Now', 'Сейчас')} · ${tbRelLabel(tbS.mins)} ${_cl('qoldi', 'left', 'осталось')}</span>`
     : tbS.state === 'past' ? `<span class="tk-chip tk-chip-over">⌛ ${_cl("Vaqti o'tdi", 'Time is over', 'Время вышло')}</span>`
     : tbS.state === 'upcoming' ? `<span class="tk-chip tk-chip-info">⏭ ${tbRelLabel(tbS.mins)} ${_cl('dan keyin', 'from now', 'спустя')}</span>` : '';
-  const tbDur = tbOn && t.endTime ? `<span class="tk-chip tk-chip-dur">⏱ ${tbDurLabel(t)}</span>` : '';
+  const tbDur = tbOn && tbT.e ? `<span class="tk-chip tk-chip-dur">⏱ ${tbDurLabel({ startTime: tbT.s, endTime: tbT.e })}</span>` : '';
 
   d.innerHTML=`
     <div class="task-card-top tk-row">
@@ -16374,7 +16517,7 @@ function renderTaskList() {
     if (S.timeView) {
       // 🕒 Vaqt ko'rinishi: vaqti bor vazifalar boshlanish vaqti bo'yicha, qolganlari keyin
       return base.slice().sort(function (a, b) {
-        var ta = a.startTime || '99:99', tb = b.startTime || '99:99';
+        var ta = tbTime(a).s || '99:99', tb = tbTime(b).s || '99:99';
         if (ta !== tb) return ta < tb ? -1 : 1;
         return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
       });
@@ -26447,7 +26590,7 @@ function tmSetLabel(target, color) {
 function _tmApplyTime(ts, st, en) {
   ts.forEach(function (tk) {
     if (S.pomoAutoSent && (tk.startTime !== st)) delete S.pomoAutoSent[tk.id];
-    tk.startTime = st; tk.endTime = st ? en : null;
+    tk.startTime = st; tk.endTime = st ? en : null; delete tk.tbDay;
     if (!st) tk.autoPomo = false;
   });
 }

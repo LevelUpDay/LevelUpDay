@@ -1717,7 +1717,7 @@
   var FX = null;
   function focusPickTask() {
     var open = todaysOpenTasks(), nm = nowMin();
-    var cur = open.find(function (t) { var a = hm2m(t.startTime), b = t.endTime ? hm2m(t.endTime) : a + 60; return a != null && nm >= a && nm < b; });
+    var cur = open.find(function (t) { var x = tbTime(t), a = hm2m(x.s), b = x.e ? hm2m(x.e) : a + 60; return a != null && nm >= a && nm < b; });
     return cur || open.find(function (t) { return t.quad === 1; }) || open.find(function (t) { return t.pinned; }) || open[0] || null;
   }
   function openFocus(taskId, autoStart, minutes) {
@@ -1743,9 +1743,9 @@
     ov.querySelector('.x-fc-quote').textContent = Q[Math.floor(Math.random() * Q.length)];
     var setTask = function (t) {
       FX.tk = t;
-      ov.querySelector('.x-fc-task').innerHTML = t ? '<b>' + H((t.emoji ? t.emoji + ' ' : '') + t.name) + '</b>' + (t.startTime ? '<span>' + t.startTime + (t.endTime ? '–' + t.endTime : '') + '</span>' : '') : '';
+      ov.querySelector('.x-fc-task').innerHTML = t ? '<b>' + H((t.emoji ? t.emoji + ' ' : '') + t.name) + '</b>' + (tbTime(t).s ? '<span>' + tbTime(t).s + (tbTime(t).e ? '–' + tbTime(t).e : '') + '</span>' : '') : '';
       ov.querySelector('.x-fc-done').style.display = t ? '' : 'none';
-      var bl = ov.querySelector('[data-m="block"]'); bl.style.display = (t && t.startTime) ? '' : 'none';
+      var bl = ov.querySelector('[data-m="block"]'); bl.style.display = (t && tbTime(t).s) ? '' : 'none';
     };
     setTask(tk);
     var draw = function () {
@@ -1783,7 +1783,7 @@
     ov.querySelectorAll('.x-fc-presets button').forEach(function (b) {
       b.onclick = function () {
         ov.querySelectorAll('.x-fc-presets button').forEach(function (z) { z.classList.toggle('on', z === b); });
-        if (b.dataset.m === 'block') { var e = FX.tk.endTime ? hm2m(FX.tk.endTime) : hm2m(FX.tk.startTime) + 60; setDur(Math.max(1, e - nowMin())); }
+        if (b.dataset.m === 'block') { var _x = tbTime(FX.tk), e = _x.e ? hm2m(_x.e) : hm2m(_x.s) + 60; setDur(Math.max(1, e - nowMin())); }
         else setDur(+b.dataset.m);
       };
     });
@@ -3040,49 +3040,24 @@
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); _installEvt = e; renderInstallUI(); });
   window.addEventListener('appinstalled', function () {
     _installEvt = null; toast('🎉 ' + L('LevelUpDay o\'rnatildi!', 'LevelUpDay installed!', 'LevelUpDay установлен!')); renderInstallUI();
-    // Brauzer orqali o'rnatilganda Focusgate (ilova bloklovchi) birga o'rnatilmaydi — darhol taklif qilamiz
-    if (isWin() && dlOn()) setTimeout(function () { doInstall(true); }, 900);
   });
-  function isWin() { return /Windows NT/i.test(navigator.userAgent || ''); }
-  // "Ilovani o'rnatish" oynasida Windows o'rnatuvchisi (Setup.exe) taklif qilinmaydi — faqat brauzer orqali o'rnatish.
-  // Focusgate kuzatuvchilari (exe + kengaytma) Focusgate bo'limida yuklab olinadi (blocker.js: DOWNLOADS_ON).
-  function dlOn() { return false; }
-  function canOfferInstall() { return !isStandalone() && (!!_installEvt || isIOS() || isWin()); }
+  // Faqat telefonda (bosh ekranga qo'shish). Kompyuterga yuklash / o'rnatish taklif qilinmaydi.
+  function canOfferInstall() { return !isStandalone() && (isIOS() || (!!_installEvt && /Android/i.test(navigator.userAgent || ''))); }
   function pwaPrompt() {
     if (!_installEvt) return false;
     _installEvt.prompt();
     _installEvt.userChoice.then(function (c) { if (c && c.outcome === 'accepted') { _installEvt = null; } renderInstallUI(); }).catch(function () {});
     return true;
   }
-  function doInstall(afterPwa) {
-    var html = afterPwa === true
-      ? '<h3 class="x-h">✅ ' + L('Ilova o\'rnatildi — endi Focusgate', 'App installed — now add Focusgate', 'Приложение установлено — теперь Focusgate') + '</h3><p style="margin:0 0 4px;font-size:13.5px;color:var(--text-muted)">' + L('Brauzer orqali o\'rnatilganda ilova bloklovchi birga o\'rnatilmaydi. Dasturlarni bloklash va ekran vaqti uchun quyidagi faylni ham o\'rnating.', 'Installing from the browser doesn\'t include the app blocker. To block programs and track screen time, also install this file.', 'При установке из браузера блокировщик не ставится. Чтобы блокировать программы и считать экранное время, установите и этот файл.') + '</p>'
-      : '<h3 class="x-h">📲 ' + L('Ilovani o\'rnatish', 'Install the app', 'Установить приложение') + '</h3>';
-    if (isWin() && dlOn()) {
-      // Windows: bitta o'rnatuvchi — LevelUpDay oynasi (Ish stoli + Start menyusi) va Focusgate birga
-      var ver = (window.LUFocusgate && window.LUFocusgate.version) || '';
-      html += '<div class="x-inst-win"><div class="x-inst-win-h"><img src="icons/icon-192.png" alt=""><div><b>LevelUpDay ' + L('Windows uchun', 'for Windows', 'для Windows') + '</b>' +
-        '<span>' + L('Telegram kabi alohida dastur + Focusgate (ilova/sayt bloklovchi) — bitta faylda', 'A real desktop app like Telegram + Focusgate (app & site blocker) — in one file', 'Настоящее приложение как Telegram + Focusgate (блокировщик) — одним файлом') + '</span></div></div>' +
-        '<a class="x-btn" id="x-inst-win-dl" href="downloads/Focusgate.exe?v=' + encodeURIComponent(ver) + '" download="LevelUpDay-Setup.exe">⬇️ ' + L('Yuklab olish', 'Download', 'Скачать') + ' (Windows 10/11, 7 MB)</a>' +
-        '<div class="x-inst-steps"><div><b>1</b><span>' + L('<b>LevelUpDay-Setup.exe</b> ni oching (Windows «Noma\'lum dastur» desa: <b>Batafsil → Baribir ishga tushirish</b>)', 'Open <b>LevelUpDay-Setup.exe</b> (if Windows warns: <b>More info → Run anyway</b>)', 'Откройте <b>LevelUpDay-Setup.exe</b> (если Windows предупредит: <b>Подробнее → Выполнить в любом случае</b>)') + '</span></div>' +
-        '<div><b>2</b><span>' + L('O\'zi o\'rnatiladi: Ish stoli va Start menyusida <b>LevelUpDay</b> belgisi paydo bo\'ladi, soat yonida 🛡 Focusgate', 'It installs itself: a <b>LevelUpDay</b> icon appears on the desktop and Start menu, plus 🛡 Focusgate by the clock', 'Установится само: значок <b>LevelUpDay</b> на рабочем столе и в Пуске, 🛡 Focusgate возле часов') + '</span></div>' +
-        '<div><b>3</b><span>' + L('Ochilgan oynada <b>«Ulash»</b> ni tasdiqlang — tayyor. O\'chirish: Sozlamalar → Dasturlar → LevelUpDay', 'Confirm <b>“Connect”</b> in the window that opens — done. To remove: Settings → Apps → LevelUpDay', 'Подтвердите <b>«Подключить»</b> в открывшемся окне — готово. Удаление: Параметры → Приложения → LevelUpDay') + '</span></div></div></div>' +
-        '<div class="x-inst-alt">' + L('Yoki faqat brauzer orqali (Focusgate\'siz):', 'Or browser-only (without Focusgate):', 'Или только через браузер (без Focusgate):') + ' ' +
-        (_installEvt ? '<button class="x-link" id="x-inst-pwa">🖥 ' + L('Brauzerdan o\'rnatish', 'Install from browser', 'Установить из браузера') + '</button>' : L('manzil satridagi <b>⊕</b> belgisi', 'the <b>⊕</b> icon in the address bar', 'значок <b>⊕</b> в адресной строке')) + '</span></div>';
-      var m = xModal(html, 'x-inst-box');
-      var pb = document.getElementById('x-inst-pwa'); if (pb) pb.onclick = function () { pwaPrompt(); };
-      var dl = document.getElementById('x-inst-win-dl'); if (dl) dl.onclick = function () { setTimeout(function () { toast('⬇️ ' + L('Yuklangan faylni oching', 'Open the downloaded file', 'Откройте скачанный файл')); }, 600); };
-      return m;
-    }
+  function doInstall() {
+    var html = '<h3 class="x-h">📲 ' + L('Ilovani o\'rnatish', 'Install the app', 'Установить приложение') + '</h3>';
     if (pwaPrompt()) return;
     if (isIOS()) {
       html += '<div class="x-inst-steps"><div><b>1</b><span>' + L('Safari pastidagi <b>Ulashish ⬆️</b> tugmasini bosing', 'Tap the <b>Share ⬆️</b> button in Safari', 'Нажмите <b>Поделиться ⬆️</b> в Safari') + '</span></div>' +
         '<div><b>2</b><span>' + L('<b>«Bosh ekranga qo\'shish»</b> ni tanlang', 'Choose <b>“Add to Home Screen”</b>', 'Выберите <b>«На экран Домой»</b>') + '</span></div>' +
         '<div><b>3</b><span>' + L('<b>Qo\'shish</b> ni bosing — tayyor!', 'Tap <b>Add</b> — done!', 'Нажмите <b>Добавить</b> — готово!') + '</span></div></div>';
     } else {
-      html += '<div class="x-inst-steps"><div><b>1</b><span>' + L('Chrome yoki Edge\'da manzil satrining o\'ng tomonidagi <b>⊕ / 🖥 O\'rnatish</b> belgisini bosing', 'In Chrome or Edge, click the <b>⊕ / 🖥 Install</b> icon at the right of the address bar', 'В Chrome или Edge нажмите значок <b>⊕ Установить</b> в адресной строке') + '</span></div>' +
-        '<div><b>2</b><span>' + L('Yoki menyu <b>⋮ → «LevelUpDay\'ni o\'rnatish»</b>', 'Or menu <b>⋮ → “Install LevelUpDay”</b>', 'Или меню <b>⋮ → «Установить LevelUpDay»</b>') + '</span></div>' +
-        '<div><b>3</b><span>' + L('Ilova alohida oynada ochiladi va ish stolida belgisi paydo bo\'ladi', 'It opens in its own window with an icon on your desktop', 'Приложение откроется в отдельном окне со значком на рабочем столе') + '</span></div></div>';
+      html += '<p>' + L('Brauzer menyusi <b>⋮ → «Bosh ekranga qo\'shish»</b>', 'Browser menu <b>⋮ → “Add to Home screen”</b>', 'Меню браузера <b>⋮ → «На главный экран»</b>') + '</p>';
     }
     xModal(html, 'x-inst-box');
   }
@@ -3097,7 +3072,7 @@
       if (host) {
         bn = document.createElement('div'); bn.id = 'x-install-banner'; bn.className = 'x-install-banner';
         bn.innerHTML = '<img src="icons/icon-192.png" alt=""><div class="x-ib-t"><b>' + L('LevelUpDay\'ni o\'rnating', 'Install LevelUpDay', 'Установите LevelUpDay') + '</b><span>' +
-          L('Ish stoli / bosh ekrandan bir bosishda ochiladi, oflayn ham ishlaydi', 'Open it in one tap from your desktop / home screen, works offline', 'Открывается в одно касание, работает офлайн') + '</span></div>' +
+          L('Bosh ekrandan bir bosishda ochiladi, oflayn ham ishlaydi', 'Open it in one tap from your home screen, works offline', 'Открывается в одно касание, работает офлайн') + '</span></div>' +
           '<button class="x-btn sm" id="x-ib-go">📲 ' + L('O\'rnatish', 'Install', 'Установить') + '</button><button class="x-link" id="x-ib-x" aria-label="close">✕</button>';
         host.insertBefore(bn, host.firstChild);
         bn.querySelector('#x-ib-go').onclick = doInstall;
@@ -3108,7 +3083,7 @@
     var st = document.getElementById('profile-subtab-settings'), sb = document.getElementById('x-install-settings');
     if (show && st && !sb) {
       sb = document.createElement('button'); sb.id = 'x-install-settings'; sb.type = 'button'; sb.className = 'ad-open-btn x-inst-btn';
-      sb.innerHTML = '📲 ' + L('Ilovani kompyuter / telefonga o\'rnatish', 'Install the app on this device', 'Установить приложение на устройство');
+      sb.innerHTML = '📲 ' + L('Ilovani telefonga o\'rnatish', 'Install the app on this phone', 'Установить приложение на телефон');
       sb.onclick = doInstall; st.insertBefore(sb, st.firstChild);
     } else if (!show && sb) sb.remove();
   }
@@ -6517,7 +6492,7 @@
     if (!day && d > td()) p.push('<u>' + H(tkShortDate(d)) + '</u>');
     if (no) p.push('<u>' + H(L('Sanasi yo\'q', 'No date', 'Без даты')) + '</u>');
     if (t.skipped && d === td() && !t.done) p.push('⏭ ' + H(L('o\'tkazilgan', 'skipped', 'пропущено')));
-    if (t.startTime) p.push('🕒 ' + H(t.startTime + (t.endTime ? '–' + t.endTime : '')));
+    var _x = tbTime(t, d); if (_x.s) p.push('🕒 ' + H(_x.s + (_x.e ? '–' + _x.e : '')));
     if (t.dueDate) p.push('⏳ ' + H(tkShortDate(t.dueDate)));
     if (t.repeat !== 'once') { try { p.push('🔁 ' + H(repeatLabel(t).text)); } catch (e) {} }
     if (t.isFrozen && t.frozenUntil) p.push('🧊 ' + H(tkShortDate(t.frozenUntil)));
