@@ -55,7 +55,7 @@
   function prof(sub, sel) { return go('profile', function () { showProfileSubtab(sub); if (sel) setTimeout(function () { flash(document.querySelector(sel)); }, 200); }); }
   function hub(sec, sel) { return function () { window.xOpenHub(sec); if (sel) setTimeout(function () { flash(document.querySelector(sel)); }, 350); }; }
   function acc(tab) { return function () { window.LUAccount.open(tab); }; }
-  function fg(tab) { return function () { window.xOpenBlocker(tab); }; }
+  function fg(tab) { return function () { luNeed('focus').then(function () { window.xOpenBlocker(tab); }); }; }
   // [id, ikon, [uz,en,ru], guruh, kalit so'zlar, amal, shart?]
   function commands() {
     var A = 'act', N = 'nav', T = 'tool', C = 'acc';

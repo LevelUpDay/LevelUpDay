@@ -182,6 +182,19 @@ const TESTS = {
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await done(p);
     }
   },
+  async 'til almashsa hamma joy yangi tilda; hub ixcham; 3 kunlik yo\'l'() {
+    const p = await open({ w: 390, touch: 1 });
+    await p.evaluate(() => { S.simple = { on: 0 }; delete S.firstAsk; S.profile.language = 'uz'; applyLanguage(); }); await p.waitForFunction(() => I18N.uz && LU_LANG === 'uz');
+    await p.evaluate(() => { S.tasks = [{ id: 1, name: 'A', repeat: 'daily', diff: 1, coins: 2, createdAt: today(), startTime: '09:00', endTime: '12:20', subtasks: [], doneDate: today(), done: true }]; S.timeView = true; S.path3 = { k: 1, d: '2020-01-01', ids: [1] }; save(); render(); });
+    await p.waitForTimeout(1200); assert(/3 soat 20 daq/.test(await p.textContent('#tb-timeline'))); assert(/2-kun/.test(await p.textContent('#path3')));
+    await p.evaluate(() => { S.profile.language = 'en'; save(); applyLanguage(); }); await p.waitForTimeout(1200);
+    await p.evaluate(() => { S.tarix.unshift({ type: 'in', desc: '🏅 🖼️ 3 ta (+1 💎)', amount: 0, date: today() }); showTab('tarix'); }); await p.waitForTimeout(300); assert(/×3/.test(await p.textContent('#tarix-list')) && !/3 ta/.test(await p.textContent('#tarix-list')));
+    const tx = await p.textContent('#tb-timeline'); assert(/3h 20m/.test(tx) && !/soat|daq|Bugun|Kun /.test(tx), tx.slice(0, 200)); assert(/Day 2/.test(await p.textContent('#path3')));
+    await p.evaluate(() => { S.tasks.push({ id: 2, name: 'B', repeat: 'once', done: true, doneDate: today(), createdAt: today(), subtasks: [] }); LUPath3.tick(); }); assert.strictEqual(await p.evaluate(() => S.path3.k), 2);
+    await p.evaluate(() => showTab('hub')); assert(await p.evaluate(() => document.querySelectorAll('#view-hub > .x-secs > *').length) <= 7);
+    await p.click('[data-hub-g="people"]'); assert(await p.isVisible('#view-hub [data-sec-go="friends"]')); await p.click('[data-hub-g="game"]'); await p.click('[data-sec="shop"]'); assert.strictEqual(await p.evaluate(() => S.xHubSec), 'shop');
+    await p.evaluate(() => showTab('blocker')); await p.waitForFunction(() => window.LUFocusgate && document.querySelector('#view-blocker .fg')); await done(p);
+  },
   async 'yangi versiya: ko\'z oldida qayta yuklanmaydi, fonda yangilanadi'() {
     const p = await open({ sw: true }); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(1500); let loads = 0; p.on('load', () => loads++);
     await p.reload(); await p.waitForFunction(() => window._appBooted); loads = 0; ver = 'v9999';

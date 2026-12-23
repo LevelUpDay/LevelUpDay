@@ -99,6 +99,8 @@ function local(tz: string) {
   const dows: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
   return { date: `${p.year}-${p.month}-${p.day}`, dow: dows[p.weekday as string] ?? 0 };
 }
+// Faqat shu kunga boshqa vaqtga surilgan (tbDay) — o'sha kungi vaqt (send-reminders/index.ts bilan bir xil)
+const onDay = (t: any, date: string) => { const o = t?.tbDay?.[date]; return Array.isArray(o) ? { ...t, startTime: o[0] || null, endTime: o[1] || null } : t; };
 function dueToday(t: any, date: string, dow: number) {
   if (!t || t.isFrozen) return false;
   if (t.postponedTo && t.postponedTo > date) return false;
@@ -169,7 +171,7 @@ async function todayData(sb: any, userId: string, tz: string) {
     pendingSubtaskDone(sb, userId),
     subtaskDoneLogOf(sb, userId),
   ]);
-  const tasks = (data || []).map((r: any) => r.task_data).filter((t: any) => dueToday(t, L.date, L.dow));
+  const tasks = (data || []).map((r: any) => r.task_data).filter((t: any) => dueToday(t, L.date, L.dow)).map((t: any) => onDay(t, L.date));
   tasks.sort((a: any, b: any) => String(a.startTime || "99").localeCompare(String(b.startTime || "99")));
   const isDone = (t: any) => doneToday(t, L.date) || pd.has(Number(t.id));
   // Hali bajarilmagan, bugunga tegishli sub-tasklar (telegramda bosilib navbatga qo'yilganlari bundan mustasno)

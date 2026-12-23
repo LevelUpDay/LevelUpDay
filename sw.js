@@ -10,7 +10,7 @@
 // MUHIM: har safar index.html/styles.css/script.js (yoki boshqa kod)ni
 // yangilab qayta joylashtirganingizda, bu raqamni oshiring (v19 -> v20 -> ...).
 // Shunda eski kesh butunlay o'chiriladi va yangi fayllar qayta yuklanadi.
-const CACHE_VERSION = 'v183';
+const CACHE_VERSION = 'v184';
 const CACHE_NAME = `todolist-cache-${CACHE_VERSION}`;
 // Fon tovushlari (sounds/*.mp3, ~0.8 MB) — alohida, versiyalar o'rtasida o'chirilmaydigan kesh
 const SOUND_CACHE = 'lud-sounds-v2';
@@ -24,6 +24,9 @@ const PRECACHE_URLS = [
   './index.html',
   './min/styles.css',
   './min/script.js',
+  './min/i18n-uz.js',
+  './min/i18n-en.js',
+  './min/i18n-ru.js',
   './min/extras.js',
   './min/extras.css',
   './min/designs.js',
@@ -78,8 +81,6 @@ const PRECACHE_URLS = [
   './icons/favicon-32.png',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png',
   './vendor/supabase-2.117.2.js',
   './vendor/Sortable-1.15.0.min.js'
 ];
@@ -116,8 +117,10 @@ self.addEventListener('install', (event) => {
         PRECACHE_URLS.map(async (url) => {
           try {
             // ?v= — CDN eski nusxani berib yubormasin (keshga oddiy manzil bilan yoziladi); boshqa domenlarga qo'shilmaydi
-            const same = new URL(url, self.location.href).origin === self.location.origin;
-            const request = new Request(same ? url + (url.includes('?') ? '&' : '?') + 'v=' + CACHE_VERSION : url, { cache: 'reload' });
+            // min/ fayllar sahifadagi bilan BIR XIL manzilda (?v=versiya) so'raladi: sahifa hozirgina yuklab olgan nusxa brauzer keshidan olinadi,
+            // birinchi kirishda hamma narsa ikki marta yuklanmaydi. vendor/ — nomida versiyasi bor. Qolganlari (HTML, ikonka) har doim serverdan.
+            const own = url.startsWith('./min/') ? url + '?v=' + CACHE_VERSION : url;
+            const request = /^\.\/(min|vendor)\//.test(url) ? new Request(own) : new Request(own + '?v=' + CACHE_VERSION, { cache: 'reload' });
             const response = await fetch(request);
             if (response && (response.ok || response.type === 'opaque')) {
               await cache.put(url, response);

@@ -1314,7 +1314,6 @@
       return IDS.map(function (id) { var o = D[id]; return { id: id, n: o.n.slice(), d: o.d.slice(), price: o.price ? { coins: o.price.coins, gems: o.price.gems } : null }; });
     }
   };
-  window.changeAppTheme = function (id) { apply(id); }; // eski nom bilan moslik
 
   function boot() {
     if (current === 'prism') R.introStart = 0;

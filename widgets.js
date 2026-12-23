@@ -541,6 +541,7 @@
   }
 
   window.LUWidgets = {
+    remount: function () { if (LUWidgets.active()) { mountNotifBell(); mountBranchMenu(); } }, // til almashganda
     active: active, classic: classic, sync: sync,
     toast: swipeToast, plainToast: plainToast, undoToast: undoToast, dismiss: dismissToast,
     stepperDots: stepperDots, stepperAnimate: stepperAnimate,

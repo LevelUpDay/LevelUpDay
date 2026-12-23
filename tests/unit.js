@@ -19,7 +19,12 @@ const fs = require('fs');
 assert.strictEqual(fs.readFileSync(path.join(root, 'ics.js'), 'utf8'), fs.readFileSync(path.join(root, 'supabase/functions/calendar/ics.js'), 'utf8'), 'ics.js nusxasi eskirgan');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), idx = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 assert.strictEqual(/CACHE_VERSION = '(v\d+)'/.exec(sw)[1], /APP_VERSION = '(v\d+)'/.exec(fs.readFileSync(path.join(root, 'ops.js'), 'utf8'))[1], 'sw.js va ops.js versiyasi har xil');
-[...idx.matchAll(/(?:src|href)="(min\/[^"]+|vendor\/[^"]+\.js)"/g)].forEach((m) => { assert(fs.existsSync(path.join(root, m[1])), m[1]); assert(sw.includes("'./" + m[1] + "'"), 'oflayn ro\'yxatda yo\'q: ' + m[1]); });
+[...idx.matchAll(/(?:src|href)="(min\/[^"'?]+|vendor\/[^"]+\.js)(?:\?v=[^"]*)?"/g)].forEach((m) => { assert(fs.existsSync(path.join(root, m[1])), m[1]); assert(sw.includes("'./" + m[1] + "'"), 'oflayn ro\'yxatda yo\'q: ' + m[1]); });
+assert(idx.includes("LU_V='" + /CACHE_VERSION = '(v\d+)'/.exec(sw)[1] + "'"), 'index.html versiyasi eski: bash tools/build.sh');
+// 🌐 Uchala lug'atda bir xil kalitlar
+['uz', 'en', 'ru'].forEach((l) => require(path.join(root, 'i18n-' + l + '.js')));
+const ks = (l) => Object.keys(global.I18N[l]).sort().join(); assert.strictEqual(ks('uz'), ks('en')); assert.strictEqual(ks('uz'), ks('ru'));
+Object.keys(I18N.uz).forEach((k) => ['en', 'ru'].forEach((l) => assert.deepStrictEqual((I18N[l][k].match(/\{\w+\}/g) || []).sort(), (I18N.uz[k].match(/\{\w+\}/g) || []).sort(), l + ' ' + k)));
 // 🔔 Kunlik push mantiqi
 import(path.join(root, 'supabase/functions/send-reminders/daily.js')).then(({ dailyPush }) => {
   const go = (o) => dailyPush(Object.assign({ due: 5, done: 0, anyDone: false, date: T0, min: 480, prefs: {}, lang: 'uz', streak: 4, idle: 0, tg: {} }, o)).map((j) => j.key[0]).join('');

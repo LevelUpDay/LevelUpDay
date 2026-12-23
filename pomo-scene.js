@@ -556,7 +556,7 @@
     ov.querySelector('.ps-x').onclick = close;
     ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
   }
-  window.LUPomoScene = { apply: apply, openPicker: openPicker, scenes: Object.keys(SCENES), backgrounds: Object.keys(BGS) };
+  window.LUPomoScene = { remount: injectShadeStyle, apply: apply, openPicker: openPicker, scenes: Object.keys(SCENES), backgrounds: Object.keys(BGS) };
   // 📱 Bildirishnoma ko'rinishi (Umumiy bo'limga): media-pleyer yoki oddiy
   function injectShadeStyle() {
     var g = document.getElementById('pomo-settings-panel-general'); if (!g || document.getElementById('ps-shade-row')) return;

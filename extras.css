@@ -116,7 +116,16 @@ textarea.x-in { width: 100%; resize: vertical; }
 .x-hub-tools button:hover { border-color: var(--accent); }
 .x-hub-nav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 12px; padding-bottom: 2px; }
 .x-hub-nav::-webkit-scrollbar { display: none; }
-.x-hub-nav button { flex-shrink: 0; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); font-size: var(--fs-sm, 13px); font-weight: 600; cursor: pointer; font-family: inherit; }
+.x-hub-nav button em { font-style: normal; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: #dc2626; color: #fff; }
+.x-hub-sub { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.x-hub-sub button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 68px; padding: 11px 4px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; }
+.x-hub-sub button > span { font-size: 21px; line-height: 1; }
+.x-hub-sub button:only-child { flex-direction: row; justify-content: center; gap: 10px; min-height: 52px; }
+html.layout-mobile .x-secs.x-secs.four { grid-template-columns: 1fr 1fr; }
+html.layout-desktop .x-secs.x-secs.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.x-hub-sub button:hover, .x-hub-sub button.on { border-color: var(--accent); }
+.x-hub-sub button.on { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.x-hub-nav button { flex: 1 0 auto; min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); font-size: var(--fs-sm, 13px); font-weight: 600; cursor: pointer; font-family: inherit; }
 .x-hub-nav button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 @media (max-width: 420px) { .x-hub-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; } .x-hub-tools button { font-size: 10px; padding: 10px 2px; } .x-hub-tools button span { font-size: 19px; } }
 
@@ -1885,3 +1894,4 @@ html.layout-mobile .ib4-bulk { bottom: calc(92px + env(safe-area-inset-bottom));
 html.layout-mobile #reyting-myrank-panel { bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important; }
 /* 📅 Tor telefonda taqvim kartasi ichidagi qatorlar sig'may chiqib ketmasin */
 @media (max-width: 420px) { #calendar-section > div, #goals-calendar-section > div { flex-wrap: wrap; min-width: 0; } }
+.lu-later { padding: 60px 16px; text-align: center; color: var(--text-muted); font-size: 14px; }

@@ -25,7 +25,6 @@
   function parseD(ds) { return new Date(ds + 'T00:00:00'); }
   function nowMin() { var n = new Date(); return n.getHours() * 60 + n.getMinutes(); }
   function hm2m(hm) { if (!hm) return null; var p = hm.split(':'); return (+p[0]) * 60 + (+p[1]); }
-  function m2hm(m) { m = ((Math.round(m) % 1440) + 1440) % 1440; return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60); }
   function safe(fn) { return function () { try { return fn.apply(this, arguments); } catch (e) { console.warn('[extras]', e); } }; }
   function mondayOf(ds) { var d = parseD(ds); var wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd); return dkey(d); }
   function monthsArr() { try { return getMonthsFullArr(); } catch (e) { return ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']; } }
@@ -53,20 +52,6 @@
   }
 
   // ---------- vazifa yaratish ----------
-  function xMakeTask(o) {
-    var t = {
-      id: newLudId(), name: o.name, diff: 1, coins: o.coins == null ? 1 : o.coins, penalty: o.penalty == null ? 1 : o.penalty,
-      repeat: 'once', days: null, interval: null, nextDate: null, strictSchedule: false, dueDate: null,
-      remindAt: null, startTime: o.startTime || null, endTime: o.endTime || null, autoPomo: false,
-      pinned: !!o.pinned, done: false, doneDate: null, skipped: false, skippedDate: null, lastDoneDate: null,
-      createdAt: today(), label: null, note: o.note || null, emoji: o.emoji || null,
-      isFrozen: false, frozenAt: null, subtasks: []
-    };
-    if (o.date && o.date > today()) t.postponedTo = o.date;
-    if (o.quad) t.quad = o.quad;
-    S.tasks.push(t);
-    return t;
-  }
   function todaysOpenTasks() {
     var td = today();
     return (S.tasks || []).filter(function (t) {
@@ -249,8 +234,8 @@
   function fmtLeft(ms) {
     ms = Math.max(0, ms);
     var d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
-    if (d > 0) return d + L('k', 'd', 'д') + ' ' + h + L('s', 'h', 'ч');
-    if (h > 0) return h + L('s', 'h', 'ч') + ' ' + m + L('d', 'm', 'м');
+    if (d > 0) return d + L(' kun', 'd', 'д') + ' ' + h + L(' soat', 'h', 'ч');
+    if (h > 0) return h + L(' soat', 'h', 'ч') + ' ' + m + L(' daq', 'm', 'м');
     return Math.max(1, m) + L(' daq', 'm', ' мин');
   }
   function rwText(rw) { return '+' + rw.coins + '🪙' + (rw.gems ? ' +' + rw.gems + '💎' : ''); }
@@ -499,14 +484,14 @@
       chips.push('<button class="x-tchip' + (ready ? ' x-tchip-hot' : '') + '" data-tc="quests"><span>🎯</span><b>' + dn + '/' + Q.daily.length + '</b><small>' + L('Topshiriq', 'Quests', 'Задания') + '</small>' + (ready ? '<em>' + ready + '</em>' : '') + '</button>');
     } catch (e) {}
     var sl = (S.health && S.health[today()] && S.health[today()].sleep) || null;
-    chips.push('<button class="x-tchip" data-tc="sleep"><span>😴</span><b>' + (sl ? sl + L(' s', 'h', ' ч') : '—') + '</b><small>' + L('Uyqu', 'Sleep', 'Сон') + '</small></button>');
+    chips.push('<button class="x-tchip" data-tc="sleep"><span>😴</span><b>' + (sl ? sl + L(' soat', 'h', ' ч') : '—') + '</b><small>' + L('Uyqu', 'Sleep', 'Сон') + '</small></button>');
     chips.push('<button class="x-tchip" data-tc="matrix"><span>▦</span><b>' + L('Matritsa', 'Matrix', 'Матрица') + '</b></button>');
     // 📱 Focusgate: bugungi ekran vaqti (qurilma ulangan bo'lsa); maqsaddan oshsa — qizil
     try {
       var FGa = window.LUDFocusgate;
       if (FGa && FGa.real()) {
         var fm = FGa.todayMin(), fgl = FGa.goalMin(), fh = Math.floor(fm / 60), fmm = Math.round(fm % 60);
-        chips.push('<button class="x-tchip' + (fgl && fm > fgl ? ' x-tchip-over' : '') + '" data-tc="screen" title="Focusgate"><span>📱</span><b>' + (fh ? fh + L(' s ', 'h ', ' ч ') : '') + fmm + L(' d', 'm', ' м') + '</b><small>' + L('Ekran', 'Screen', 'Экран') + '</small></button>');
+        chips.push('<button class="x-tchip' + (fgl && fm > fgl ? ' x-tchip-over' : '') + '" data-tc="screen" title="Focusgate"><span>📱</span><b>' + (fh ? fh + L(' soat ', 'h ', ' ч ') : '') + fmm + L(' daq', 'm', ' м') + '</b><small>' + L('Ekran', 'Screen', 'Экран') + '</small></button>');
       }
     } catch (e) {}
     var nn = notesList().length;
@@ -1651,10 +1636,10 @@
       '<div class="x-wrap-grid">' +
       '<div><b>' + s.active + '/' + dim + '</b><span>📆 ' + L('faol kun', 'active days', 'активных дней') + '</span></div>' +
       '<div><b>+' + s.coins + '</b><span>🪙 ' + L('tanga', 'coins', 'монет') + '</span></div>' +
-      '<div><b>' + (s.pomoMin >= 60 ? Math.round(s.pomoMin / 6) / 10 + 'h' : s.pomoMin + 'm') + '</b><span>🍅 Pomodoro</span></div>' +
+      '<div><b>' + wrapDur(s.pomoMin) + '</b><span>🍅 Pomodoro</span></div>' +
       '<div><b>' + (s.bestV || 0) + '</b><span>🚀 ' + L('eng zo\'r kun', 'best day', 'лучший день') + (s.bestDay ? ' · ' + parseD(s.bestDay).getDate() : '') + '</span></div>' +
       '<div><b>' + s.bosses + '</b><span>🐉 ' + L('boss yengildi', 'bosses beaten', 'боссов') + '</span></div>' +
-      '<div><b>' + (s.focus >= 60 ? Math.round(s.focus / 6) / 10 + 'h' : s.focus + 'm') + '</b><span>🎯 ' + L('fokus', 'focus', 'фокус') + '</span></div>' +
+      '<div><b>' + wrapDur(s.focus) + '</b><span>🎯 ' + L('fokus', 'focus', 'фокус') + '</span></div>' +
       '</div>' +
       (s.top.length ? '<div class="x-wrap-top3"><div class="x-wrap-lbl">🏅 ' + L('Eng ko\'p bajarilganlar', 'Top habits', 'Топ привычек') + '</div>' + s.top.map(function (x, i) {
         return '<div><span>' + ['🥇', '🥈', '🥉'][i] + ' ' + (x.t.emoji || '') + ' ' + H(x.t.name) + '</span><b>×' + x.n + '</b></div>';
@@ -1684,7 +1669,7 @@
     F(220, 800); x.fillText(String(s.tasks), 80, 230);
     F(52, 600); x.fillText(L('ta vazifa bajarildi', 'tasks completed', 'задач выполнено') + (diff != null ? '  ' + (diff >= 0 ? '▲' : '▼') + Math.abs(diff) + '%' : ''), 84, 470);
     var cells = [[s.active + '/' + dim, '📆 ' + L('faol kun', 'active days', 'активных дней')], ['+' + s.coins, '🪙 ' + L('tanga', 'coins', 'монет')],
-      [(s.pomoMin >= 60 ? Math.round(s.pomoMin / 6) / 10 + 'h' : s.pomoMin + 'm'), '🍅 Pomodoro'], [String(s.bestV || 0), '🚀 ' + L('eng zo\'r kun', 'best day', 'лучший день')]];
+      [wrapDur(s.pomoMin), '🍅 Pomodoro'], [String(s.bestV || 0), '🚀 ' + L('eng zo\'r kun', 'best day', 'лучший день')]];
     cells.forEach(function (cc, i) {
       var cx = 80 + (i % 2) * 470, cy = 590 + Math.floor(i / 2) * 200;
       x.fillStyle = 'rgba(255,255,255,0.14)'; roundRect(x, cx, cy, 440, 170, 28); x.fill();
@@ -1828,6 +1813,7 @@
     for (var k = 6; k >= 0; k--) { var ds = addDays(today(), -k), v = sleepOf(ds); vals.push(v || 0); lbls.push(weekdaysShort()[(parseD(ds).getDay() + 6) % 7]); if (v) { sum += v; cnt++; } }
     return { vals: vals, lbls: lbls, avg: cnt ? sum / cnt : null, cnt: cnt };
   }
+  function wrapDur(m) { return m >= 60 ? Math.round(m / 6) / 10 + L(' soat', 'h', ' ч') : m + L(' daq', 'm', ' мин'); }
   function fmtH(v) { return (Math.round(v * 10) / 10) + ' ' + L('soat', 'h', 'ч'); }
   function sleepSet(h) {
     var d = hDay();
@@ -2132,7 +2118,7 @@
     var html = '<div class="x-card x-wk-card"><div class="x-card-h"><b>📊 ' + L('Haftalik tahlil', 'Weekly analysis', 'Недельный анализ') + (isNew ? ' <span class="x-new">' + L('Yangi', 'New', 'Новое') + '</span>' : '') + '</b><span>' + L('So\'nggi 7 kun', 'Last 7 days', 'Последние 7 дней') + '</span></div>' +
       '<div class="x-wk-grid">' +
       stat(moodE, L('Kayfiyat', 'Mood', 'Настроение'), w.mood == null ? '—' : r1(w.mood) + '<small>/5</small>', wkDelta(w.mood, p.mood, '', true)) +
-      stat('😴', L('Uyqu', 'Sleep', 'Сон'), w.sleep == null ? '—' : r1(w.sleep) + '<small>' + L('soat', 'h', 'ч') + '</small>', wkDelta(w.sleep, p.sleep, L('s', 'h', 'ч'), true)) +
+      stat('😴', L('Uyqu', 'Sleep', 'Сон'), w.sleep == null ? '—' : r1(w.sleep) + '<small>' + L('soat', 'h', 'ч') + '</small>', wkDelta(w.sleep, p.sleep, L(' soat', 'h', 'ч'), true)) +
       stat('✅', L('Vazifa/kun', 'Tasks/day', 'Задач/день'), r1(w.tasks), wkDelta(w.tasks, p.tasks, '', true)) +
       '</div>' + bars +
       '<div class="x-wk-cmp">' + L('O\'tgan haftaga nisbatan', 'vs previous week', 'по сравнению с прошлой неделей') + ': ' + w.total + ' / ' + p.total + ' ' + L('ta vazifa', 'tasks', 'задач') + '</div>' +
@@ -2400,30 +2386,49 @@
   // =========================================================
   // 🚀 HUB sahifasi
   // =========================================================
-  var HUB_SECS = [
-    ['boss', '🐉', ['Boss', 'Boss', 'Босс']],
-    ['shop', '🛍', ['Do\'kon', 'Shop', 'Магазин']],
-    ['health', '🧘', ['Salomatlik', 'Wellbeing', 'Самочувствие']],
-    ['together', '🤝', ['Birga', 'Together', 'Вместе']],
-    ['feed', '📰', ['Lenta', 'Feed', 'Лента']]
+  // Hub tartibi: tepada asosiy bo'limlar (guruhlarga kirmaganlar), pastda uch guruh. Guruh ichida: bo'limga olib boradigan tugmalar (go) va shu yerning o'zida ochiladigan qismlar (S.xHubSec).
+  // Boshqa joyda turganlar bu yerda takrorlanmaydi: Statistika — Profilda, Matritsa va "Nimadan boshlay?" — Vazifalar tepasida.
+  var HUB_SECS = { boss: ['🐉', ['Boss', 'Boss', 'Босс']], shop: ['🛍', ['Do\'kon', 'Shop', 'Магазин']], health: 0, together: 0, feed: 0 };
+  var HUB_GROUPS = [
+    { id: 'game', e: '🎮', n: ['O\'yin', 'Game', 'Игра'], secs: ['boss', 'shop'], go: ['spin', 'chest'] },
+    { id: 'people', e: '👥', n: ['Do\'stlar', 'Friends', 'Друзья'], secs: ['together', 'feed'], go: ['friends', 'reyting', 'invite'] },
+    { id: 'health', e: '🧘', n: ['Salomatlik', 'Wellbeing', 'Самочувствие'], secs: ['health'], go: ['secret'] }
   ];
+  function hubInGroups(id) { return HUB_GROUPS.some(function (g) { return g.go.indexOf(id) !== -1; }); }
+  function friendReqs() { try { var F = S.friends || {}, seen = F.seenRequestIds || {}; return (F.incoming || []).filter(function (r) { return !seen[r.id]; }).length; } catch (e) { return 0; } }
   function renderHub() {
     var v = document.getElementById('view-hub'); if (!v) return;
     // 📥 Inbox — Hub ichidagi alohida ko'rinish (pastdagi IIFE: window.xInbox)
     if (window.xInbox && window.xInbox.isOpen()) { window.xInbox.render(v); return; }
-    var sec = S.xHubSec || 'boss';
-    if (!HUB_SECS.some(function (x) { return x[0] === sec; })) sec = 'boss'; // eski "Tahlil" bo'limi Statistikaga ko'chdi
-    var tools = [['wheel', '🎡', L('Nimadan boshlay?', 'What first?', 'С чего начать?')],
-      ['matrix', '▦', L('Matritsa', 'Matrix', 'Матрица')],
-      ['stats', '📊', L('Statistika', 'Statistics', 'Статистика')]];
-    if (window._isAdmin) tools.push(['admin', '👑', L('Admin', 'Admin', 'Админ')]);
-    var SM = window.LUSimple && LUSimple.on() ? LUSimple : null, secs = SM ? HUB_SECS.filter(function (x) { return !SM.hides(x[0]); }) : HUB_SECS; // 🌱
-    if (SM) { tools = tools.filter(function (x) { return !SM.hides(x[0]); }); if (!secs.some(function (x) { return x[0] === sec; })) sec = secs.length ? secs[0][0] : ''; }
-    v.innerHTML = '<div id="x-hub-pomo"></div>' + (SM ? SM.hubHtml() : '') + (SM && !secList().length ? '' : sectionsGrid()) + '<div class="x-hub-tools">' + tools.map(function (t) { return '<button data-tool="' + t[0] + '"><span>' + t[1] + '</span>' + t[2] + '</button>'; }).join('') + '</div>' +
-      '<div class="x-hub-nav"' + (secs.length ? '' : ' hidden') + '>' + secs.map(function (s) { return '<button class="' + (s[0] === sec ? 'on' : '') + '" data-sec="' + s[0] + '">' + s[1] + ' ' + L(s[2][0], s[2][1], s[2][2]) + '</button>'; }).join('') + '</div>' +
-      '<div id="x-hub-body"></div>';
-    v.querySelectorAll('[data-tool]').forEach(function (b) { b.onclick = function () { ({ wheel: function () { window.LUWheel.open(); }, matrix: openMatrix, stats: function () { showTab('profile'); try { showProfileSubtab('stats'); } catch (e) {} }, admin: function () { window.openAdminPanel(); } })[b.dataset.tool](); }; });
-    v.querySelectorAll('[data-sec]').forEach(function (b) { b.onclick = function () { S.xHubSec = b.dataset.sec; save(); renderHub(); }; });
+    var SM = window.LUSimple && LUSimple.on() ? LUSimple : null, free = secList(), map = navItems().map, // 🌱
+      desk = document.documentElement.classList.contains('layout-desktop'); // kompyuterda Do'stlar va Spin menyuda doim turadi — Hub'da takrorlanmaydi
+    var groups = HUB_GROUPS.map(function (g) {
+      return { g: g, secs: g.secs.filter(function (x) { return !SM || !SM.hides(x); }), go: g.go.filter(function (x) { return free.indexOf(x) !== -1 && !(desk && (x === 'friends' || x === 'spin')); }) };
+    }).filter(function (x) { return x.secs.length || x.go.length; });
+    var sec = S.xHubSec || 'boss', cur = groups.filter(function (x) { return x.g.secs.indexOf(sec) !== -1; })[0] || groups[0];
+    if (cur && cur.secs.indexOf(sec) === -1) sec = cur.secs[0] || '';
+    var h = '<div id="x-hub-pomo"></div>' + (SM ? SM.hubHtml() : '') + sectionsGrid();
+    if (cur) {
+      h += '<div class="x-hub-nav" role="tablist">' + groups.map(function (x) {
+        var n = x.g.id === 'people' ? friendReqs() : 0;
+        return '<button type="button" role="tab" aria-selected="' + (x === cur) + '" class="' + (x === cur ? 'on' : '') + '" data-hub-g="' + x.g.id + '">' + x.g.e + ' ' + L.apply(null, x.g.n) + (n ? ' <em>' + n + '</em>' : '') + '</button>';
+      }).join('') + '</div>';
+      var inl = cur.g.id === 'game' ? cur.secs : [];
+      if (inl.length + cur.go.length > 0) h += '<div class="x-hub-sub">' +
+        inl.map(function (k) { return '<button type="button" class="' + (k === sec ? 'on' : '') + '" aria-pressed="' + (k === sec) + '" data-sec="' + k + '"><span>' + HUB_SECS[k][0] + '</span>' + L.apply(null, HUB_SECS[k][1]) + '</button>'; }).join('') +
+        cur.go.map(function (id) {
+          var n = id === 'friends' ? friendReqs() : 0;
+          return '<button type="button" data-sec-go="' + id + '" data-xdrag="sec"><span>' + map[id].icon + '</span>' + map[id].label + (id === 'friends' ? '<em class="x-sec-badge" id="x-hub-fr-badge"' + (n ? '' : ' style="display:none"') + '>' + n + '</em>' : '') + '</button>';
+        }).join('') + '</div>';
+      h += '<div id="x-hub-body"></div>';
+    }
+    if (window._isAdmin) h += '<div class="x-hub-tools"><button data-tool="admin"><span>👑</span>' + L('Admin', 'Admin', 'Админ') + '</button></div>';
+    v.innerHTML = h;
+    var ad = v.querySelector('[data-tool="admin"]'); if (ad) ad.onclick = function () { window.openAdminPanel(); };
+    var pick = function (k) { S.xHubSec = k; save(); renderHub(); };
+    v.querySelectorAll('[data-sec]').forEach(function (b) { b.onclick = function () { pick(b.dataset.sec); }; });
+    v.querySelectorAll('[data-hub-g]').forEach(function (b) { b.onclick = function () { var x = HUB_GROUPS.filter(function (g) { return g.id === b.dataset.hubG; })[0]; pick(x.secs[0]); }; });
+    window._xSecActions = {}; free.forEach(function (id) { window._xSecActions[id] = map[id].act; });
     bindSections(v);
     try { if (typeof window.pomoSyncHubBar === 'function') window.pomoSyncHubBar(); } catch (e) {}
     if (sec) renderHubSection(sec, true);
@@ -2442,10 +2447,9 @@
       h = wellbeingHtml(h);
     } else if (sec === 'shop') {
       h = '<div class="x-card">' + shopHtml() + '</div>';
-    } else if (sec === 'together') {
-      h = '<div id="fg-together"></div><div id="x-hub-shared"></div>';
-    } else if (sec === 'feed') {
-      h = '<div id="x-hub-feed"></div>';
+    } else if (sec === 'together' || sec === 'feed') {
+      h = '<div id="fg-together"></div>' + (cloudOk() ? '<div id="x-hub-shared"></div><div id="x-hub-feed"></div>' :
+        '<div class="x-empty">🔐 ' + L('Do\'stlar bilan umumiy vazifa va lenta uchun hisobingizga kiring.', 'Sign in for shared tasks and the friends feed.', 'Войдите, чтобы видеть общие задачи и ленту друзей.') + '</div>');
     }
     body.innerHTML = h;
     if (sec === 'health') bindWellbeing(body);
@@ -2459,10 +2463,12 @@
       body.querySelectorAll('.x-shop-fx').forEach(function (f) { f.onmouseenter = function () { var r = f.getBoundingClientRect(); var it = SHOP.find(function (z) { return z.id === f.dataset.fx; }); if (it) fxBurst(it.v, r.left + r.width / 2, r.top + r.height / 2); }; });
     }
     if (sec === 'boss') bindBossHub(body);
-    if (sec === 'together') { if (sharedCache && !force) renderShared(); else loadShared(); }
-    if (sec === 'together') { try { if (window.LUFocusgate) window.LUFocusgate.renderTogether(); } catch (e) {} }
-    if (sec === 'feed') { if (feedCache && !force) renderFeed(); else loadFeed(); }
-
+    if (sec === 'together' || sec === 'feed') {
+      if (sharedCache && !force) renderShared(); else loadShared();
+      try { if (window.LUFocusgate) window.LUFocusgate.renderTogether(); } catch (e) {}
+      if (feedCache && !force) renderFeed(); else loadFeed();
+      if (sec === 'feed') { var fd = document.getElementById('x-hub-feed'); if (fd) setTimeout(function () { fd.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); S.xHubSec = 'together'; }
+    }
   }
 
   // =========================================================
@@ -2698,47 +2704,6 @@
 
   // admin.js (yangi panel) "Statistika" bo'limida shu chizgichdan foydalanadi
   window._adRenderDashboard = renderAdminDashboard;
-  window.openAdminPanel = async function () {
-    if (!cloudOk()) { toast('🔐 ' + L('Avval hisobingizga kiring', 'Sign in first', 'Сначала войдите')); return; }
-    var old = document.getElementById('admin-panel-modal'); if (old) old.remove();
-    var ov = document.createElement('div'); ov.id = 'admin-panel-modal'; ov.className = 'ad-ov';
-    ov.innerHTML = '<div class="ad-box"><div class="ad-head"><div><div class="ad-title">📊 ' + L('Admin paneli', 'Admin dashboard', 'Панель администратора') + '</div><div class="ad-upd" id="ad-upd"></div></div>' +
-      '<div class="ad-head-b"><button class="x-btn ghost sm" id="ad-refresh">↻</button><button class="x-close" id="ad-close" aria-label="close" style="position:static">✕</button></div></div>' +
-      '<div class="ad-tabs"><button class="ad-tab on" data-adt="stats">📊 ' + L('Statistika', 'Stats', 'Статистика') + '</button>' +
-      '<button class="ad-tab" data-adt="fb">📨 ' + L('Fikrlar', 'Feedback', 'Отзывы') + ' <span class="ad-tab-n" id="ad-fb-n"></span></button></div>' +
-      '<div id="ad-body"><div class="ad-empty">⏳ ' + L('Yuklanmoqda...', 'Loading...', 'Загрузка...') + '</div></div>' +
-      '<div class="ad-card" id="ad-fb-wrap" style="display:none"><div id="admin-feedback-box"></div></div></div><div id="ad-tip" class="ad-tip"></div>';
-    document.body.appendChild(ov);
-    var close = function () { ov.remove(); if (location.hash === '#admin') history.replaceState(null, '', location.pathname + location.search); };
-    ov.querySelector('#ad-close').onclick = close;
-    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
-    var load = async function () {
-      var body = ov.querySelector('#ad-body');
-      var r = await supabase.rpc('get_admin_dashboard');
-      if (r.error) { body.innerHTML = '<div class="ad-empty" style="color:#F87171">⚠️ ' + H(r.error.message) + '</div>'; return; }
-      renderAdminDashboard(body, r.data || {});
-      var u = ov.querySelector('#ad-upd'); if (u) u.textContent = L('Yangilangan', 'Updated', 'Обновлено') + ': ' + new Date().toLocaleTimeString();
-    };
-    var showTabAd = function (t) {
-      ov.querySelectorAll('.ad-tab').forEach(function (b) { b.classList.toggle('on', b.dataset.adt === t); });
-      ov.querySelector('#ad-body').style.display = t === 'stats' ? '' : 'none';
-      ov.querySelector('#ad-fb-wrap').style.display = t === 'fb' ? '' : 'none';
-    };
-    ov.querySelectorAll('.ad-tab').forEach(function (b) { b.onclick = function () { showTabAd(b.dataset.adt); }; });
-    // Yangi (o'qilmagan) fikrlar soni — bo'lsa, darhol "Fikrlar" bo'limini ochamiz
-    var countNew = function (open) {
-      supabase.rpc('admin_list_feedback', { p_status: 'new', p_limit: 500 }).then(function (r) {
-        var n = (!r.error && Array.isArray(r.data)) ? r.data.length : 0;
-        var el = ov.querySelector('#ad-fb-n'); if (el) el.textContent = n ? String(n) : '';
-        if (open && n) showTabAd('fb');
-      });
-    };
-    ov.querySelector('#ad-refresh').onclick = function () { load(); countNew(false); try { adminRenderFeedback(); } catch (e) {} };
-    load();
-    try { if (typeof adminRenderFeedback === 'function') adminRenderFeedback('new'); } catch (e) {}
-    countNew(true);
-  };
-
   // Admin bo'lsa — Profil → Sozlamalar va Hub'da "Admin paneli" tugmasi chiqadi
   var _adminChecked = false;
   function adminButtonCheck() {
@@ -2857,12 +2822,11 @@
   }
   function markMovedTabs() { applyNav(); }
   function sectionsGrid() {
-    var it = navItems(), items = secList().map(function (id) { return it.map[id]; });
-    window._xSecActions = {}; items.forEach(function (x) { window._xSecActions[x.id] = x.act; });
-    return '<div class="x-secs-t">🧩 ' + L('Bo\'limlar', 'Sections', 'Разделы') + '<small class="x-secs-hint">✋ ' + L('Ushlab turib suring: joyini almashtiring yoki menyuga qo\'ying', 'Hold & drag: swap places or drop into the menu', 'Удерживайте и тяните: меняйте местами или перенесите в меню') + '</small></div><div class="x-secs" data-xdz="secs">' + items.map(function (x) {
+    var it = navItems(), items = secList().filter(function (id) { return !hubInGroups(id); }).map(function (id) { return it.map[id]; });
+    if (!items.length) return '';
+    return '<div class="x-secs' + (items.length === 4 ? ' four' : '') + '" data-xdz="secs" title="' + L('Ushlab turib suring: joyini almashtiring yoki menyuga qo\'ying', 'Hold & drag: swap places or drop into the menu', 'Удерживайте и тяните: меняйте местами или перенесите в меню') + '">' + items.map(function (x) {
       return '<button type="button" class="x-sec" data-sec-go="' + x.id + '" data-xdrag="sec"><span>' + x.icon + '</span>' + x.label +
         (x.id === 'pomo' ? '<em class="x-pomo-live" aria-hidden="true"></em>' : '') +
-        (x.id === 'friends' ? (function () { var n = 0; try { var F = S.friends || {}, seen = F.seenRequestIds || {}; n = (F.incoming || []).filter(function (r) { return !seen[r.id]; }).length; } catch (e) {} return '<em class="x-sec-badge" id="x-hub-fr-badge"' + (n ? '' : ' style="display:none"') + '>' + n + '</em>'; })() : '') +
         (x.id === 'inbox' ? (function () { var n = 0; try { n = window.xInbox.openCount(); } catch (e) {} return n ? '<em class="x-sec-badge" aria-label="' + n + '">' + (n > 99 ? '99+' : n) + '</em>' : ''; })() : '') + '</button>';
     }).join('') + '</div>';
   }
@@ -3328,7 +3292,6 @@
   // 🕒 "Vaqt — davlat bo'yicha" olib tashlandi: ilova faqat qurilma vaqtida ishlaydi.
   //   Eski sozlama qolgan foydalanuvchilarda bir marta tozalanadi (soat-himoyasi qayta tiklanadi).
   // =========================================================
-  window.xTzApply = function () { return false; };
   window.xRenderTzSettings = function () { var c = document.getElementById('x-tz-card'); if (c) c.remove(); };
   setTimeout(function () {
     try {
@@ -3402,7 +3365,7 @@
       if (a === 'new-task') setTimeout(function () { showTab('tasks'); openModal(); }, 400);
       if (a === 'pomodoro') setTimeout(function () { pomoOpenModal(); }, 400);
       if (a === 'tasks') setTimeout(function () { showTab('tasks'); }, 300);
-      if (a === 'focusgate') setTimeout(function () { if (window.xOpenBlocker) window.xOpenBlocker('today'); else showTab('blocker'); }, 400);
+      if (a === 'focusgate') setTimeout(function () { showTab('blocker'); }, 400);
       if (a === 'inbox') setTimeout(function () { showTab('hub'); if (window.xInbox) window.xInbox.open(); }, 400);
     } catch (e) {}
   }
@@ -3427,14 +3390,9 @@
       var Q = QUADS[t.quad - 1]; return Q ? '<span class="tk-chip x-qchip ' + Q.cls + '" title="' + H(Q.t()) + '">' + Q.icon + ' ' + H(Q.s()) + '</span>' : '';
     } catch (e) { return ''; }
   };
-  // Olib tashlangan vositalar (Shablonlar, Kun yakuni, Suv) — eski keshlangan HTML xato bermasligi uchun bo'sh stublar
-  window.xOpenTemplates = function () {};
   window.xOpenMatrix = safe(openMatrix);
-  window.xOpenReview = function () {};
   window.xOpenWrap = safe(function (ym) { openWrap(ym); });
   window.xOpenFocus = safe(function (id, autoStart, minutes) { openFocus(id, autoStart, minutes); });
-  window.xWaterAdd = function () {};
-  window.xDismissReview = function () {};
   window.xSleepSet = safe(sleepSet);
   window.xOpenHub = function (sec) { if (sec) S.xHubSec = sec; showTab('hub'); };
   // 🛍 Do'konni ochib, kerakli mahsulotga aylantirish (Sozlamalardagi qulflangan dizayn/effektdan)
@@ -4084,7 +4042,6 @@
     paintUserBadges();
     show(tab);
   }
-  window.openMyFeedback = function () { window.openFeedbackModal('mine'); };
 
   // ---------- ishga tushirish ----------
   function boot() {
@@ -5472,6 +5429,7 @@
     sv(); try { toast('🎯 ' + L('Kunlik fokus maqsadi bajarildi! +', 'Daily focus goal reached! +', 'Дневная цель достигнута! +') + b + ' 🪙'); } catch (e) {}
     try { SFX.coin(); } catch (e) {}
   }
+  luOnLang(function () { if (document.getElementById('pmx-bar')) renderBar(); });
   function doneCount(d) { return ((S.pomoDone || {})[d || dkey()]) || 0; }
   function planFor(d) { return ((S.pomoPlan || {})[d || dkey()]) || 0; }
   function tomorrowKey() { var t = new Date(); t.setDate(t.getDate() + 1); return dkey(t); }
@@ -6055,6 +6013,7 @@
       var t = document.createElement('div'); t.className = 'chx-sec chx-duel-h'; t.textContent = '⚔️ ' + L('Vazifa duellari', 'Task duels', 'Дуэли задач');
       panel.insertBefore(t, hub.nextSibling);
     }
+    var dh = panel.querySelector('.chx-duel-h'); if (dh) dh.textContent = '⚔️ ' + L('Vazifa duellari', 'Task duels', 'Дуэли задач');
     var F = S.friends || {}, sh = shList(), fl = CH.filter;
     var fgAct = CH.fg.filter(function (c) { return new Date(c.end_at) > new Date() && !fgPending(c); });
     var fgEnd = CH.fg.filter(function (c) { return new Date(c.end_at) <= new Date(); });
@@ -6330,7 +6289,6 @@
       close();
     });
   }
-  window.xCheckinOpen = function () { open(); };
 
   // ---------- Sozlamalar kartasi ----------
   function renderCard() {

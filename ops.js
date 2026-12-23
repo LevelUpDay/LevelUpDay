@@ -9,7 +9,7 @@
 // ============================================================
 (function () {
   'use strict';
-  window.APP_VERSION = 'v183'; // sw.js CACHE_VERSION bilan bir xil
+  window.APP_VERSION = 'v184'; // sw.js CACHE_VERSION bilan bir xil
 
   function L(uz, en, ru) { try { return _cl(uz, en, ru); } catch (e) { return uz; } }
   function H(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -35,7 +35,7 @@
   var staffLevel = 0;
   // 👑 Admin paneli (admin.js) faqat kerak bo'lganda yuklanadi — oddiy foydalanuvchi uni yuklab o'tirmaydi
   window.openAdminPanel = function (tab) {
-    var me = window.openAdminPanel, s = document.createElement('script'); s.src = 'min/admin.js';
+    var me = window.openAdminPanel, s = document.createElement('script'); s.src = 'min/admin.js?v=' + (window.LU_V || '');
     s.onload = function () { if (window.openAdminPanel !== me) window.openAdminPanel(tab); };
     s.onerror = function () { s.remove(); try { toast('⚠️ ' + _cl('Internetni tekshiring', 'Check your connection', 'Проверьте интернет')); } catch (e) {} };
     document.head.appendChild(s);
@@ -84,8 +84,8 @@
     friends: [['👥 Do\'stlar', 'Friends', 'Друзья'], '#header-friends-btn, #friends-settings-card', null],
     duels: [['⚔️ Duel / chorlov', 'Duels', 'Дуэли'], '#friends-tab-challenge', null],
     party: [['🎉 Party / World Party', 'Party / World Party', 'Пати'], '#friends-tab-party', null],
-    feed: [['📰 Lenta', 'Feed', 'Лента'], '[data-sec="feed"]', null],
-    spin: [['🎡 Omad g\'ildiragi', 'Spin wheel', 'Колесо'], '[data-sec="spin"], [data-tool="spin"]', null],
+    feed: [['📰 Lenta', 'Feed', 'Лента'], '#x-hub-feed', null],
+    spin: [['🎡 Omad g\'ildiragi', 'Spin wheel', 'Колесо'], '#header-spin-btn, [data-sec-go="spin"]', null],
     promo: [['🎁 Promo-kod', 'Promo codes', 'Промокоды'], '#ops-promo-card', null]
   };
   function featureOn(k) { var f = CFG.flags || {}; return f[k] !== false; }
@@ -405,6 +405,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   window.LUOps = {
+    mountPromo: mountPromoCard,
     promo: openPromo,
     config: function () { return CFG; }, featureOn: featureOn, FEATURES: FEATURES,
     seasonEpoch: function () { return Number(CFG.season && CFG.season.epoch) || 0; },
