@@ -24,7 +24,7 @@ try {
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', function() {
     navigator.serviceWorker.register('sw.js').then(function (reg) {
-      try { reg.update(); } catch (e) {}
+      reg.update().catch(function () {}); // internet uzilgan bo'lsa — keyingi ochilishda
     }).catch(function (err) { console.log('SW error:', err); });
     // 🔄 Yangi versiya o'rnatildi (yangi SW boshqaruvni oldi) — sahifa keshdagi eski koddan ochilgan bo'lsa, bir marta yangilaymiz.
     // Faqat ilova ochilganiga 20 soniya bo'lmagan bo'lsa (ishlayotgan paytda to'satdan qayta yuklanmasin) va sessiyada bir marta.
@@ -401,6 +401,7 @@ var loadUserDataAndInit = async function() {
     var exEnd = addDays(exStart, 7 - 1);
     S.goals = [{
       id: Date.now(),
+      sample: true,
       name: t('goal_example_name'),
       desc: t('goal_example_desc'),
       duration: 7,
@@ -417,6 +418,7 @@ var loadUserDataAndInit = async function() {
     // 💰 Har bir qiyinlikdan bittadan misol vazifa — har bir vazifa qancha tanga berishini darrov ko'rsatadi
     try { econSampleTasks(); } catch (e) {}
     S.econV = 2;
+    S.firstAsk = 1; // first-run.js: "Nimaga keldingiz?"
     S.simple = { on: 1, from: 0, step: 0, at: Date.now() }; // 🌱 oddiy rejim (simple.js) — faqat yangi foydalanuvchida
     // 🎉 Yangi foydalanuvchi — hech narsa so'ramasdan, to'g'ridan-to'g'ri mehmon
     // sifatida ilovadan foydalana boshlaydi (yutuq/mukofotlar darhol ishlaydi).
@@ -8299,8 +8301,10 @@ function showWeeklyReport(ws) {
     '<div class="wr-msg">' + (D.total === 0 ? _cl("Bu hafta yangi boshlanish — bugun bitta vazifadan boshlang! 💪", "A fresh start this week — begin with one task today! 💪", "Новая неделя — начните с одной задачи сегодня! 💪")
       : D.perfect >= 5 ? _cl("Ajoyib hafta! Siz haqiqiy chempionsiz 🏆", "Amazing week! You're a true champion 🏆", "Отличная неделя! Вы настоящий чемпион 🏆")
       : _cl("Yaxshi ish! Bu hafta yanada ko'proq mukammal kun qiling 🔥", "Nice work! Aim for more perfect days this week 🔥", "Хорошая работа! На этой неделе больше идеальных дней 🔥")) + '</div>' +
-    '<button type="button" class="wr-ok" onclick="document.getElementById(\'weekly-report\').remove()">' + _cl('Davom etamiz', "Let's go", 'Продолжаем') + ' →</button></div>';
+    (D.total && window.LUWeekShare ? '<button type="button" class="wr-ok wr-share">📤 ' + _cl('Rasm qilib ulashish', 'Share as an image', 'Поделиться картинкой') + '</button>' : '') +
+    '<button type="button" class="wr-ok' + (D.total && window.LUWeekShare ? ' ghost' : '') + '" onclick="document.getElementById(\'weekly-report\').remove()">' + _cl('Davom etamiz', "Let's go", 'Продолжаем') + ' →</button></div>';
   ov.addEventListener('click', function (e) { if (e.target === ov) ov.remove(); });
+  var sh = ov.querySelector('.wr-share'); if (sh) sh.onclick = function () { LUWeekShare.open(D); };
   document.body.appendChild(ov);
 }
 function maybeShowWeeklyReport() {
@@ -8957,6 +8961,7 @@ function _todosReconcile(rows, upserts, sent) {
 
 // Navbatga yig'ilgan o'zgarishlarni (yozish/o'chirish) 1.5s kutib, bitta
 // batch so'rov sifatida Supabase'ga yuboradi.
+var _todoRetryN = 0;
 function scheduleTodosCloudSync(immediate) {
   if (!S.cloudLinked || !S.cloudUserId || window._ludImporting) return;
   if (!_cloudOwnerOk()) return; // bulut hali o'qilmagan / boshqa akkaunt holati — tasklarni yozmaymiz (navbat saqlanadi)
@@ -8993,7 +8998,7 @@ function scheduleTodosCloudSync(immediate) {
       Object.keys(dels).forEach(function (k) { if (!_pendingTodoUpserts[k]) _pendingTodoDeletes[k] = true; });
       _cloudQueueSave();
       if (_todosCloudSyncTimer) clearTimeout(_todosCloudSyncTimer);
-      _todosCloudSyncTimer = setTimeout(function () { _todosCloudSyncTimer = null; scheduleTodosCloudSync(true); }, 15000);
+      _todosCloudSyncTimer = setTimeout(function () { _todosCloudSyncTimer = null; scheduleTodosCloudSync(true); }, Math.min(60000, 3000 * Math.pow(2, Math.min(_todoRetryN++, 5))));
     };
     _cloudQueueSave();
     _todosInflight = upserts.length + deleteIds.length;
@@ -9014,7 +9019,7 @@ function scheduleTodosCloudSync(immediate) {
         if (r2.error) { console.warn('[Todos sync] o\'chirishda xatolik:', r2.error.message); requeue({}, sentDel); }
         else deleteIds.forEach(function (id) { _cloudTaskIdsSet(id, false); delete _todoSrv[id]; });
       }
-      if (!Object.keys(_pendingTodoUpserts).length && !Object.keys(_pendingTodoDeletes).length) { window._cloudLastOkAt = Date.now(); window._cloudLastErr = null; }
+      if (!Object.keys(_pendingTodoUpserts).length && !Object.keys(_pendingTodoDeletes).length) { _todoRetryN = 0; window._cloudLastOkAt = Date.now(); window._cloudLastErr = null; }
     } catch (e) { console.warn('[Todos sync] tarmoq xatoligi:', e); window._cloudLastErr = String(e && e.message || e); requeue(sentUp, sentDel); }
     finally { _todosInflight = 0; }
     _cloudQueueSave();
@@ -16529,7 +16534,7 @@ function kiMissed(){
 window._kiQ=[];
 window._kiOv=null;
 // 🪟 Savol oynalari ketma-ket chiqadi: biri ochiq tursa, keyingisi u yopilgach ko'rsatiladi
-function ludPopupBusy(){ return !!(document.querySelector('.x-ci-ov, #weekly-report, .x-pc-intro') || (window._kiOv && window._kiOv.isConnected)); }
+function ludPopupBusy(){ return !!(document.querySelector('.x-ci-ov, #weekly-report, .x-pc-intro, .fr-ov') || (window._kiOv && window._kiOv.isConnected)); }
 window.ludPopupBusy=ludPopupBusy;
 function checkKI(){
   if(!S.personalCheckEnabled)return; // Personal Check o'chiq bo'lsa, umuman so'ralmaydi
@@ -17360,6 +17365,7 @@ function showProfileEdit() {
         (isGuestAccount ? '' :
           '<div class="pe-acct-row">'+
             '<button type="button" onclick="cloudShowNewPasswordModal()">🔑 '+_cl('Parolni o\'zgartirish','Change password','Сменить пароль')+'</button>'+
+            '<button type="button" onclick="window.open(\'privacy.html\',\'_blank\')">🔒 '+_cl('Maxfiylik','Privacy','Конфиденциальность')+'</button>'+
             '<button type="button" class="danger" onclick="cloudDeleteAccount()">🗑 '+_cl('Akkauntni o\'chirish','Delete account','Удалить аккаунт')+'</button>'+
           '</div>')+
       '</div>'+
@@ -29452,11 +29458,19 @@ function _profRetry(err) {
   if (_profRetryT) return;
   _profRetryT = setTimeout(function () { _profRetryT = null; scheduleCloudSync(true); }, Math.min(60000, 4000 * Math.pow(2, Math.min(_profRetryN++, 4))));
 }
+// 🧾 Profilda yuboriladigan narsalarning "imzosi": o'zgarmagan bo'lsa, har save() da qayta yuborilmaydi (belgi bekorga "Sinxronlanmoqda" bo'lib turardi)
+var _profSentSig = null, _profSentAt = 0;
+function _profSig() {
+  var p = S.profile || {}, c = null; try { c = typeof window.xCosMine === 'function' ? window.xCosMine() : null; } catch (e) {}
+  return JSON.stringify([S.cloudUserId, p.name, p.photo ? String(p.photo).length + String(p.photo).slice(-40) : null, p.country, p.language, p.targetSubjects, p.appGoalOther, p.joinedDate, p.referralSource, p.referralOther,
+    S.coins || 0, S.totalCoins || 0, S.reytingSeasonCoinsBase || 0, S.xp || 0, S.gems || 0, S.streak || 0, S.bestStreak || 0, _cloudTasksCompletedCount(), c]);
+}
 function scheduleCloudSync(immediate) {
   if (!S.cloudLinked || !S.cloudUserId || window._ludImporting) return;
   // Bulutdan holat tiklanmaguncha profilni yozmaymiz (tasks_completed/coins
   // yangi qurilmada nol bo'lib bulutni bosib yubormasligi uchun).
   if (!window._cloudPullDone || !_cloudOwnerOk()) return;
+  if (!immediate && !_cloudSyncTimer && !_profRetryT && !_profPushing && _profSentSig && Date.now() - _profSentAt < 600000 && _profSig() === _profSentSig) return;
   if (_cloudSyncTimer) clearTimeout(_cloudSyncTimer);
   var run = async function () {
     _cloudSyncTimer = null;
@@ -29476,7 +29490,7 @@ function scheduleCloudSync(immediate) {
     try { localStorage.removeItem(_profBaseKey() + '_try'); } catch (e) {}
     var photoUrl = (S.profile && S.profile.photo) || null;
     try { if (typeof cloudResolveAvatarUrl === 'function') photoUrl = await cloudResolveAvatarUrl(); } catch (e) {}
-    var stamp = new Date().toISOString();
+    var stamp = new Date().toISOString(), sig = _profSig();
     window._lastProfilePushAt = stamp;
     _profileSent.push({ c: S.coins || 0, x: S.xp || 0, s: S.streak || 0, t: S.totalCoins || 0, at: Date.now() });
     if (_profileSent.length > 30) _profileSent.shift();
@@ -29532,6 +29546,7 @@ function scheduleCloudSync(immediate) {
     var finish = function (r) {
       if (r.race) return push(tryN + 1);
       if (r.error) throw r.error;
+      _profSentSig = row.name === undefined ? null : sig; _profSentAt = Date.now();
       _profRetryN = 0; if (_profRetryT) { clearTimeout(_profRetryT); _profRetryT = null; }
       if (S.cloudUserId === uid) _profBaseSet({ coins: row.coins, total_coins: row.total_coins, xp: row.xp, gems: row.gems });
       try { localStorage.removeItem(_profBaseKey() + '_try'); } catch (e) {}
@@ -33048,7 +33063,7 @@ try {
       var isOff = !!pomoStatsState.hidden[a.id];
       var chip = document.createElement('div');
       chip.className = 'pomo-stats-legend-chip' + (isOff ? ' off' : '');
-      chip.setAttribute('onclick', "pomoStatsToggleTask('" + a.id.replace(/'/g, "\\'") + "')");
+      chip.setAttribute('onclick', "pomoStatsToggleTask('" + String(a.id).replace(/'/g, "\\'") + "')");
       chip.innerHTML = '<span class="pomo-stats-legend-dot" style="background:' + (isOff ? 'transparent' : a.color) + ';border:1.5px solid ' + a.color + '"></span>' +
         '<span>' + pomoEsc(a.name) + '</span>' +
         '<span style="color:var(--text-dim)">· ' + pomoFormatHMS(a.total) + '</span>';
@@ -36172,6 +36187,27 @@ window.addEventListener('load', _checkAdminHash);
 // ---------- Blok 8/10 ----------
 try {
 
+// ⏱ Vaqt chegarasi: internet "osilib" qolsa (uyqudan turgan noutbuk, almashgan Wi-Fi) so'rov daqiqalab kutib qolmasin.
+// O'qish so'rovi uzilsa yoki server vaqtincha javob bermasa — bir marta darhol qaytariladi. Fayl yuklash va funksiyalarga tegmaydi.
+var _sbTimed = async function (url, opts) {
+  var u = String(url), rest = /\/rest\/v1\//.test(u), auth = /\/auth\/v1\//.test(u);
+  if (!rest && !auth) return fetch(url, opts);
+  var m = String((opts && opts.method) || 'GET').toUpperCase(), read = rest && (m === 'GET' || m === 'HEAD');
+  var once = async function (ms) {
+    var c = new AbortController(), ext = opts && opts.signal, t = setTimeout(function () { c.abort(); }, ms);
+    if (ext) { if (ext.aborted) c.abort(); else ext.addEventListener('abort', function () { c.abort(); }, { once: true }); }
+    try { return await fetch(url, Object.assign({}, opts, { signal: c.signal })); }
+    catch (e) { if (e && e.name === 'AbortError' && !(ext && ext.aborted)) throw new TypeError('timeout'); throw e; }
+    finally { clearTimeout(t); }
+  };
+  if (!read) return once(20000);
+  try {
+    var r = await once(8000);
+    if (r.status < 502 || r.status > 524) return r;
+  } catch (e) { if (navigator.onLine === false || (opts && opts.signal && opts.signal.aborted)) throw e; }
+  await new Promise(function (y) { setTimeout(y, 400); });
+  return once(12000);
+};
 // 🔁 401 (sessiya tokeni eskirgan) bo'lsa — tokenni yangilab, so'rovni bir marta qayta yuboramiz
 var _sbFetch = async function (url, opts) {
   // 🔒 Focusgate paroli: ishonchli qurilma tokeni (server triggerlari tekshiradi)
@@ -36181,7 +36217,7 @@ var _sbFetch = async function (url, opts) {
       if (_ft) { var _fh = new Headers((opts && opts.headers) || {}); _fh.set('x-fg-dev', _ft); opts = Object.assign({}, opts, { headers: _fh }); }
     }
   } catch (e) {}
-  var r = await fetch(url, opts);
+  var r = await _sbTimed(url, opts);
   if (r.status !== 401 || !/\/rest\/v1\//.test(String(url)) || (opts && opts._sbRetried)) return r;
   try {
     var ref = await supabase.auth.refreshSession();
@@ -36206,7 +36242,7 @@ var supabase = window.supabase.createClient(
 // ---------- Blok 9/10 ----------
 try {
 // async funksiyalar try{} ichida block-scoped bo'lib qolmasligi uchun global var qilib, blok boshiga ko'chirildi
-var cloudPullAppState = async function(force) {
+var cloudPullAppState = async function(force, pre) {
   // ⚡ Avval faqat vaqt belgisini so'raymiz: bulutdagi nusxa qurilmadagidan yangi bo'lmasa —
   // butun holatni (katta JSON) har ochilishda qayta yuklab o'tirmaymiz
   if (!force && S._cloudSyncedAt) {
@@ -36215,7 +36251,7 @@ var cloudPullAppState = async function(force) {
     if (!h.data) return { ok: true, had: false };
     if ((Date.parse(h.data.updated_at) || 0) <= S._cloudSyncedAt) return { ok: true, had: true, applied: false };
   }
-  var r = await supabase.from('app_state').select('data,updated_at').eq('user_id', S.cloudUserId).maybeSingle();
+  var r = await (pre || supabase.from('app_state').select('data,updated_at').eq('user_id', S.cloudUserId).maybeSingle());
   if (r.error) { console.warn('[app_state] o\'qishda xatolik:', r.error.message); return { ok: false }; }
   if (!r.data) return { ok: true, had: false };
   var cloudMs = Date.parse(r.data.updated_at) || 0;
@@ -36256,9 +36292,11 @@ var cloudPullAppState = async function(force) {
   return { ok: true, had: true, applied: true };
 };
 
-var _cloudPullTodos = async function(uid) {
-  var todosRes = await supabase.from('todos').select('task_id,task_data,order_index')
-    .eq('user_id', uid).order('order_index', { ascending: true });
+// So'rovni darhol boshlaydi (supabase so'rovi "await" qilinmaguncha ketmaydi); xato bo'lsa { error } qaytadi
+var _cloudGo = function(q) { return Promise.resolve(q).then(function (r) { return r; }, function (e) { return { error: e || true }; }); };
+var _cloudTodosQ = function(uid) { return supabase.from('todos').select('task_id,task_data,order_index').eq('user_id', uid).order('order_index', { ascending: true }); };
+var _cloudPullTodos = async function(uid, pre) {
+  var todosRes = await (pre || _cloudTodosQ(uid));
   if (todosRes.error) return null; // o'qib bo'lmadi (tarmoq/server) — "tasklar yo'q" degani emas
   if (todosRes.data && todosRes.data.length) {
     // Mehmon rejimida (hech qachon akkauntga ulanmagan) yozilgan tasklar
@@ -36311,14 +36349,17 @@ var _cloudApplyLeft = function(uid, q) {
 var cloudPullAll = async function(uid) {
   if (window.LUSync2 && !(await window.LUSync2.mfaGate())) return { ok: false };
   var as = { ok: false }, profRes = { error: true }, todosOk = false, hadTodos = false;
-  try { as = await cloudPullAppState(true); } catch (e) { as = { ok: false }; }
-  try { profRes = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle(); } catch (e) { profRes = { error: e }; }
+  // ⚡ Uchala o'qish bir vaqtda ketadi, natijasi esa eski tartibda qo'llanadi
+  var qA = _cloudGo(supabase.from('app_state').select('data,updated_at').eq('user_id', uid).maybeSingle()),
+    qP = _cloudGo(supabase.from('profiles').select('*').eq('id', uid).maybeSingle()), qT = _cloudGo(_cloudTodosQ(uid));
+  try { as = await cloudPullAppState(true, qA); } catch (e) { as = { ok: false }; }
+  profRes = await qP;
   // ⚠️ Tarmoq/server xatosi "profil yo'q" degani EMAS: aks holda qurilmadagi bo'sh holat (user1, 0 tanga)
   // yangi akkaunt deb bulutga yozilib, haqiqiy tangalar yo'qolardi.
   var profOk = !profRes.error;
   var hadProfile = profOk && !!profRes.data;
   if (hadProfile) _cloudApplyProfileRow(profRes.data);
-  try { var tr = await _cloudPullTodos(uid); hadTodos = tr === true; todosOk = tr !== null; } catch (e) { todosOk = false; }
+  try { var tr = await _cloudPullTodos(uid, qT); hadTodos = tr === true; todosOk = tr !== null; } catch (e) { todosOk = false; }
   var ok = !!as.ok && profOk && todosOk;
   // Hamma narsa o'qilgandagina yozish ochiladi va holat shu akkauntniki deb belgilanadi
   window._cloudPullDone = ok;
@@ -36427,7 +36468,7 @@ var _cloudWipeLocalAndReload = function(msg, keepAuth, opts) {
     try { sessionStorage.removeItem('cloudPomoReloaded'); } catch (e) {}
   } catch (e) { console.warn('[wipe local]', e); }
   if (msg) { try { _cloudToast(msg); } catch (e) {} }
-  setTimeout(function () { location.replace(location.origin + location.pathname); }, 600);
+  setTimeout(function () { location.replace(location.origin + location.pathname); }, keepAuth ? 60 : 600);
 };
 
 // 🔁 Bitta qurilmada boshqa akkauntga kirilsa: oldingi akkauntning ma'lumotlari yangisiga
@@ -36586,9 +36627,10 @@ var _cloudBootInner = async function(session, isOAuthReturn) {
   if (!as.ok) { _cloudRetryBoot(S.cloudUserId); return; }
   if (as.ok) {
     if (as.applied) { try { applyLanguage(); render(); _refreshCalendarIfVisible(); } catch (e) {} }
+    var _prQ = _cloudGo(supabase.from('profiles').select('coins,season_coins').eq('id', S.cloudUserId).maybeSingle());
     try { await _cloudTodosIfChanged(); } catch (e) {}
     try { if (fixInvalidNick()) { save(); updateHeaderUserTitle(); renderProfile(); scheduleCloudSync(true); } } catch (e) {}
-    try { var _pr = await supabase.from('profiles').select('coins,season_coins').eq('id', S.cloudUserId).maybeSingle(); if (_pr && _pr.data && _seasonFromServer(_pr.data)) { save(); render(); } } catch (e) {}
+    try { var _pr = await _prQ; if (_pr && _pr.data && _seasonFromServer(_pr.data)) { save(); render(); } } catch (e) {}
     scheduleAppStateSync(true);
   }
 };
@@ -37005,8 +37047,8 @@ var _catchUpAt = 0, _catchTodosAt = '', _catchBusy = false;
 // Imzo qurilmada saqlanadi: o'zgarmagan bo'lsa, ilova har ochilganda barcha tasklar qayta yuklanmaydi.
 function _todoSigKey() { return 'ludTodoSig_' + (S.cloudUserId || ''); }
 var _cloudTodoSig = async function () {
-  var t = await supabase.from('todos').select('updated_at').eq('user_id', S.cloudUserId).order('updated_at', { ascending: false }).limit(1);
-  var cnt = await supabase.from('todos').select('task_id', { count: 'exact', head: true }).eq('user_id', S.cloudUserId);
+  var tc = await Promise.all([supabase.from('todos').select('updated_at').eq('user_id', S.cloudUserId).order('updated_at', { ascending: false }).limit(1),
+    supabase.from('todos').select('task_id', { count: 'exact', head: true }).eq('user_id', S.cloudUserId)]), t = tc[0], cnt = tc[1];
   if ((t && t.error) || (cnt && cnt.error)) return null;
   return ((t && t.data && t.data[0] && t.data[0].updated_at) || '') + '|' + ((cnt && cnt.count) || 0);
 };
@@ -37054,7 +37096,7 @@ window.addEventListener('online', function () { setTimeout(function () { _cloudC
 window.addEventListener('pageshow', function (e) { if (e.persisted) _cloudCatchUp(true); });
 setInterval(function () { if (document.visibilityState === 'visible') _cloudCatchUp(false); }, 20000);
 
-var _appPushing = false, _appAgain = false, _appRetryT = null, _appRetryN = 0;
+var _appFirstAt = 0, _appPushing = false, _appAgain = false, _appRetryT = null, _appRetryN = 0;
 function _appRetry(err) {
   window._cloudLastErr = String(err && err.message || err || 'network');
   if (_appRetryT) return;
@@ -37063,6 +37105,11 @@ function _appRetry(err) {
 function scheduleAppStateSync(immediate) {
   if (window._ludImporting) return;
   if (!S.cloudLinked || !S.cloudUserId || !window._cloudPullDone || !_cloudOwnerOk()) return;
+  // Hech narsa o'zgarmagan save() lar uchun navbat ochilmaydi (belgi bekorga "Sinxronlanmoqda" demasin)
+  if (!immediate && !_appStateTimer && !_appPushing && !_appRetryT) {
+    if (_appStateLastCmp && _appCmp(_appStatePayload()) === _appStateLastCmp) return;
+    _appFirstAt = Date.now();
+  }
   if (_appStateTimer) { clearTimeout(_appStateTimer); _appStateTimer = null; }
   var run = async function () {
     _appStateTimer = null;
@@ -37106,7 +37153,8 @@ function scheduleAppStateSync(immediate) {
     } catch (e) { console.warn('[app_state] yuborilmadi:', e && e.message || e); _appRetry(e); }
     finally { _appPushing = false; if (_appAgain) { _appAgain = false; scheduleAppStateSync(); } }
   };
-  if (immediate) run(); else _appStateTimer = setTimeout(run, 3000);
+  // Ketma-ket o'zgarishlarda ham 5 soniyadan ortiq kutilmaydi
+  if (immediate) run(); else _appStateTimer = setTimeout(run, Math.max(200, Math.min(2000, _appFirstAt + 5000 - Date.now())));
 }
 // ⏫ Hammasini hozir yuborish va natijani kutish. Qaytaradi: yuborilmay qolganlar soni
 function _cloudFlushAll() {

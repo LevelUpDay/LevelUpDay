@@ -1,0 +1,73 @@
+// Sinxronlash sinovlari: soxta server (har javobga 200 ms), haqiqiy bazaga hech narsa bormaydi.   node tests/sync.js
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), root = path.join(__dirname, '..');
+const UID = '11111111-1111-4111-8111-111111111111', MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); if (!f.startsWith(root + path.sep) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+const now = () => new Date().toISOString(), b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'), copy = (o) => JSON.parse(JSON.stringify(o));
+function server() {
+  const exp = Math.floor(Date.now() / 1000) + 3600, user = { id: UID, aud: 'authenticated', role: 'authenticated', email: 'a@b.co', created_at: '2026-10-01T00:00:00Z', app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: {}, identities: [] };
+  const task = (i) => ({ id: 500 + i, name: 'Bulut ' + i, diff: 1, coins: 2, penalty: 1, repeat: 'daily', done: false, skipped: false, createdAt: '2026-12-01', subtasks: [] });
+  return { user, log: [], bad: null, session: { access_token: b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub: UID, role: 'authenticated', aal: 'aal1', exp, amr: [] }) + '.x', token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r', user },
+    app: { user_id: UID, data: { profile: { name: 'Shod', language: 'en' }, goals: [], rewards: [], welcomeSurveyDone: true }, updated_at: now() }, prof: { id: UID, name: 'Shod', coins: 10506, total_coins: 12000, season_coins: 100, xp: 600, gems: 12, streak: 3, best_streak: 5, language: 'en', target_subjects: [] },
+    todos: [0, 1, 2, 3].map((i) => ({ user_id: UID, task_id: 500 + i, order_index: i, task_data: task(i), updated_at: now() })) };
+}
+async function route(c, m) {
+  await c.route((u) => u.hostname !== 'localhost', async (r) => {
+    const q = r.request(), u = new URL(q.url()), me = q.method(), P = u.searchParams, H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*', 'content-type': 'application/json' };
+    if (!/supabase\.co$/.test(u.hostname) || u.pathname.includes('realtime')) return r.abort();
+    if (me === 'OPTIONS') return r.fulfill({ status: 200, headers: H });
+    const p = u.pathname.replace(/^\/(rest|auth)\/v1\//, ''); m.log.push(me + ' ' + p); const bad = m.bad && m.bad(me, p); if (bad === 'hang') return;
+    await new Promise((x) => setTimeout(x, 200)); if (bad) return r.fulfill({ status: bad, headers: H, body: '{}' }).catch(() => {});
+    let b = null, out = [], st = 200; try { b = q.postDataJSON(); } catch (e) {}
+    if (p === 'token') out = m.session; else if (p === 'user') out = m.user; else if (p.startsWith('rpc/')) out = null;
+    else if (p === 'app_state') { if (me === 'GET') out = [m.app]; else if (me === 'PATCH' && P.get('updated_at') && P.get('updated_at') !== 'eq.' + m.app.updated_at) out = []; else { Object.assign(m.app, b, { updated_at: now() }); out = [m.app]; } }
+    else if (p === 'profiles') { const race = me === 'PATCH' && ['coins', 'xp', 'gems'].some((k) => P.get(k) && P.get(k) !== 'eq.' + m.prof[k]); if (me !== 'GET' && !race) Object.assign(m.prof, b); out = race ? [] : [m.prof]; }
+    else if (p === 'todos') {
+      const ids = /in\.\(([^)]*)/.exec(P.get('task_id') || ''), has = (x) => ids && ids[1].split(',').includes(String(x.task_id));
+      if (me === 'GET' || me === 'HEAD') { out = ids ? m.todos.filter(has) : m.todos; if ((P.get('order') || '').startsWith('updated_at')) out = [...out].sort((a, z) => (a.updated_at < z.updated_at ? 1 : -1)).slice(0, 1); H['content-range'] = '0-0/' + m.todos.length; }
+      else if (me === 'DELETE') m.todos = m.todos.filter((x) => !has(x));
+      else [].concat(b).forEach((x) => { const o = m.todos.find((y) => y.task_id === x.task_id), n = Object.assign({}, x, { updated_at: now() }); if (o) Object.assign(o, n); else m.todos.push(n); });
+    }
+    if (/vnd\.pgrst\.object/.test(q.headers().accept || '') && Array.isArray(out)) { if (out.length) out = out[0]; else { st = 406; out = { code: 'PGRST116', details: '0 rows', message: '0 rows' }; } }
+    r.fulfill({ status: st, headers: H, body: me === 'HEAD' ? '' : JSON.stringify(out) }).catch(() => {});
+  });
+}
+let br, url;
+async function device(m) { const c = await br.newContext({ viewport: { width: 1366, height: 800 }, serviceWorkers: 'block', locale: 'en-US' }); await route(c, m); await c.addInitScript(() => sessionStorage.setItem('ludLanding', '0')); const p = await c.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message)); await p.goto(url); await p.waitForFunction(() => window._appBooted && window.LUAccount); await p.waitForTimeout(900); return p; }
+const login = (p) => p.evaluate(() => { wsState.loginEmail = 'a@b.co'; wsState.loginPass = 'x'; wsSubmitLogin(); }).catch(() => {});
+const ready = async (p, ms) => { const t = Date.now(); await p.waitForFunction(() => window._cloudPullDone && window.S && S.coins >= 10000 && S.tasks.some((t) => t.id === 500) && !document.querySelector('.acc-loading') && !document.documentElement.classList.contains('lud-boot'), null, { timeout: ms, polling: 50 }); return Date.now() - t; };
+const wait = async (f, ms, what) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) assert.fail(typeof what === 'function' ? what() : what); await new Promise((r) => setTimeout(r, 50)); } return Date.now() - t; };
+const TESTS = {
+  async 'kirish tez, namuna maqsad savol chiqarmaydi, bekorga qayta yuborilmaydi'() {
+    const m = server(), p = await device(m); await login(p); const ms = await ready(p, 6000); console.log('     kirish: ' + ms + ' ms'); assert(ms < 5000, ms + ' ms');
+    assert.strictEqual(await p.evaluate(() => S.goals.length), 0); await p.waitForTimeout(13000); m.log = []; await p.evaluate(() => { for (let i = 0; i < 5; i++) save(); }); await p.waitForTimeout(3500);
+    assert.deepStrictEqual(m.log.filter((x) => /^(PATCH|POST) (profiles|app_state|todos)$/.test(x)), []); assert.strictEqual(await p.evaluate(() => cloudPendingCount()), 0); assert.deepStrictEqual(p.errs, []);
+  },
+  async 'mehmon ishini qo\'shish savoli ko\'rinadi va ishlaydi'() {
+    const m = server(), p = await device(m); await p.evaluate(() => { S.goals.push({ id: 77, name: 'Mening maqsadim', duration: 7, startDate: today(), endDate: addDays(today(), 6), daysChecked: {}, daysCoinsGiven: {}, coins: 1 }); save(); });
+    await login(p); await p.waitForTimeout(3000); await p.click('.acc-top [data-yes]', { timeout: 3000 }); await ready(p, 6000); assert(await p.evaluate(() => S.goals.some((g) => g.name === 'Mening maqsadim')));
+  },
+  async 'so\'rov osilib qolsa ham kiradi'() {
+    const m = server(), p = await device(m); let n = 0; m.bad = (me, x) => (me === 'GET' && x === 'profiles' && n++ === 0 ? 'hang' : null); await login(p); const ms = await ready(p, 16000); console.log('     osilgan so\'rov bilan: ' + ms + ' ms'); assert(n > 1);
+  },
+  async 'server bir lahza xato bersa, sezilmaydi'() {
+    const m = server(), p = await device(m), n = {}; m.bad = (me, x) => (me === 'GET' && /^(app_state|profiles|todos)$/.test(x) && (n[x] = (n[x] || 0) + 1) === 1 ? 503 : null); await login(p); await ready(p, 8000); assert.deepStrictEqual(p.errs, []);
+  },
+  async 'vazifa bulutga boradi, uzilishda yo\'qolmaydi'() {
+    const m = server(), p = await device(m); await login(p); await ready(p, 6000); await p.waitForTimeout(500);
+    const add = (id, name) => p.evaluate(([i, n]) => { S.tasks.push(Object.assign({}, S.tasks[0], { id: i, name: n })); save(); }, [id, name]);
+    await add(9001, 'Yangi'); console.log('     vazifa bulutga: ' + await wait(() => m.todos.some((t) => t.task_id === 9001), 6000, 'yetib bormadi') + ' ms');
+    let n = 0; m.bad = (me, x) => (x === 'todos' && me === 'POST' && n++ < 1 ? 503 : null); await add(9002, 'Uzilgan'); await wait(() => m.todos.some((t) => t.task_id === 9002), 12000, 'qayta yuborilmadi'); assert.strictEqual(m.todos.length, 6);
+  },
+  async 'ikki qurilma bir-birining o\'zgarishini yo\'qotmaydi'() {
+    const m = server(), a = await device(m), b = await device(m); await Promise.all([login(a), login(b)]); await Promise.all([ready(a, 8000), ready(b, 8000)]); await a.waitForTimeout(6000);
+    // B bir soniya keyin o'zgartiradi (vazifa yozuvi shartsiz: aynan bir lahzada yozilsa, oxirgisi qoladi)
+    await Promise.all([a.evaluate(() => { S.tasks.find((t) => t.id === 500).name = 'A nomi'; S.goals.push({ id: 1, name: 'A maqsad', daysChecked: {}, daysCoinsGiven: {}, duration: 7, startDate: today(), endDate: addDays(today(), 6) }); S.coins += 10; save(); }),
+      b.waitForTimeout(1200).then(() => b.evaluate(() => { S.tasks.find((t) => t.id === 500).note = 'B izohi'; S.goals.push({ id: 2, name: 'B maqsad', daysChecked: {}, daysCoinsGiven: {}, duration: 7, startDate: today(), endDate: addDays(today(), 6) }); S.coins += 5; save(); }))]);
+    await wait(() => { const t = m.todos.find((x) => x.task_id === 500).task_data; return t.name === 'A nomi' && t.note === 'B izohi' && m.app.data.goals.length === 2 && m.prof.coins === 10521; }, 15000, () => 'birlashmadi: ' + JSON.stringify([m.prof.coins, m.app.data.goals, m.todos.find((x) => x.task_id === 500).task_data]));
+  }
+};
+(async () => {
+  await new Promise((r) => srv.listen(0, r)); url = 'http://localhost:' + srv.address().port + '/'; br = await chromium.launch(); let bad = 0; const names = Object.keys(TESTS).filter((k) => !process.argv[2] || k.includes(process.argv[2]));
+  for (let i = 0; i < names.length; i += 3) await Promise.all(names.slice(i, i + 3).map(async (k) => { try { await TESTS[k](); console.log('ok   ' + k); } catch (e) { bad++; console.log('XATO ' + k + '\n     ' + String(e.stack).slice(0, 500)); } }));
+  await br.close(); srv.close(); process.exit(bad ? 1 : 0);
+})();

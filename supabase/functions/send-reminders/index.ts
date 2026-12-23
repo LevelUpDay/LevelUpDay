@@ -2,12 +2,13 @@
 //  • Vazifa eslatmasi: task.remindAt (HH:MM) vaqti kelganda (foydalanuvchi soat mintaqasida)
 //  • Odat eslatmasi: goal.remind (HH:MM) — app_state.data.goals dan (bugun belgilanmagan bo'lsa)
 //  • 🍅 Pomodoro: pomo_now.fire_at kelganda (har daqiqalik cron, body {"mode":"pomo"})
-//  • Streak eslatmasi: 20:00 da, streak > 0 bo'lsa va bugun hech narsa bajarilmagan bo'lsa
+//  • Kunlik xabarlar (08:00, 20:00, 3 kun kirmaganda) va streak eslatmasi: daily.js
 // Har bir xabar push_log orqali bir marta yuboriladi.
 // ✈️ Telegram (telegram_links): vazifa eslatmasi (✅/⏰ tugmalari), boshlanish vaqti, ertalabki reja, streak, kun yakuni,
 //    yakshanba haftalik hisobot, do'stlar xabarlari; vaqtlar va tinch soatlar telegram_links.times dan.
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { dailyPush } from "./daily.js";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -17,13 +18,13 @@ const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
 const APP_URL = "https://levelupday.github.io/LevelUpDay/";
 type Link = { user_id: string; chat_id: number; tz: string; lang: string | null; prefs: Record<string, boolean>; times: Record<string, string> };
 
-type Sub = { endpoint: string; user_id: string; p256dh: string; auth: string; tz: string; lang: string | null; prefs: { tasks?: boolean; streak?: boolean } };
+type Sub = { endpoint: string; user_id: string; p256dh: string; auth: string; tz: string; lang: string | null; prefs: { tasks?: boolean; streak?: boolean; morning?: boolean; evening?: boolean; back?: boolean } };
 
-function local(tz: string) {
+function local(tz: string, at = new Date()) {
   let z = tz;
   try { new Intl.DateTimeFormat("en-US", { timeZone: z }); } catch { z = "Asia/Tashkent"; }
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: z, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", weekday: "short" })
-    .formatToParts(new Date()).map((x) => [x.type, x.value]));
+    .formatToParts(at).map((x) => [x.type, x.value]));
   const dows: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
   return { date: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute), dow: dows[p.weekday as string] ?? 0 };
 }
@@ -61,11 +62,7 @@ function goalDue(g: any, date: string, dow: number) {
   return true;
 }
 
-const TXT: Record<string, { task: string; streakT: string; streakB: (n: number) => string }> = {
-  uz: { task: "⏰ Eslatma", streakT: "🔥 Streak yo'qolmasin!", streakB: (n) => `${n} kunlik streak'ingiz bor — bugun kamida bitta vazifani bajaring.` },
-  en: { task: "⏰ Reminder", streakT: "🔥 Keep your streak!", streakB: (n) => `You're on a ${n}-day streak — finish at least one task today.` },
-  ru: { task: "⏰ Напоминание", streakT: "🔥 Не потеряйте серию!", streakB: (n) => `У вас серия ${n} дн. — выполните сегодня хотя бы одну задачу.` },
-};
+const TXT: Record<string, { task: string }> = { uz: { task: "⏰ Eslatma" }, en: { task: "⏰ Reminder" }, ru: { task: "⏰ Напоминание" } };
 
 const TG: Record<string, any> = {
   uz: { task: "⏰ <b>Eslatma</b>", start: "▶️ <b>Boshlash vaqti</b>", morning: (n: string) => `🌅 <b>Xayrli tong${n ? ", " + n : ""}!</b> Bugungi reja:`, streak: (k: number) => `🔥 <b>Streak yo'qolmasin!</b>\n${k} kunlik streak'ingiz bor — bugun kamida bitta vazifani bajaring.`, evening: "🌙 <b>Kun yakuni</b>", done: "bajarildi", left: "Qolganlari:", great: "Zo'r! Hammasi bajarildi 🎉", streakL: "Streak", btn: "📲 Ilovani ochish", doneB: "✅ Bajardim", later: "⏰ Keyinroq", week: "📅 <b>Haftalik hisobot</b>", focus: "Fokus", days: "kun", fr: "👥 <b>{n}</b> sizga do'stlik so'rovi yubordi", ch: "⚔️ <b>{n}</b> sizni challenge'ga chaqirdi", sh: "🤝 <b>{n}</b> birga odat taklif qildi: {t}", duel: "⚔️ <b>{n}</b> sizni duelga chaqirdi", nudge: "👋 <b>{n}</b> sizga {k} yubordi", snooze: "⏰ <b>Yana eslatma</b>" },
@@ -161,7 +158,7 @@ Deno.serve(async (req) => {
   const users = [...new Set([...(subs || []).map((s: Sub) => s.user_id), ...links.map((l) => l.user_id)])];
   const [{ data: todos }, { data: profs }, { data: states }] = await Promise.all([
     sb.from("todos").select("user_id,task_data").in("user_id", users),
-    sb.from("profiles").select("id,streak,name").in("id", users),
+    sb.from("profiles").select("id,streak,name,last_active_at").in("id", users),
     sb.from("app_state").select("user_id,goals:data->goals").in("user_id", users),
   ]);
   const linkIds = links.map((l) => l.user_id);
@@ -186,6 +183,8 @@ Deno.serve(async (req) => {
   const tasksBy = new Map<string, any[]>();
   (todos || []).forEach((r: any) => { if (!tasksBy.has(r.user_id)) tasksBy.set(r.user_id, []); tasksBy.get(r.user_id)!.push(r.task_data); });
   const streakBy = new Map<string, number>((profs || []).map((p: any) => [p.id, Number(p.streak) || 0]));
+
+  const seenBy = new Map<string, string | null>((profs || []).map((p: any) => [p.id, p.last_active_at]));
 
   // Foydalanuvchi bo'yicha yuboriladigan xabarlar
   const jobs: { user: string; key: string; payload: Record<string, string> }[] = [];
@@ -266,10 +265,14 @@ Deno.serve(async (req) => {
         jobs.push({ user, key: `g:${g.id}:${L.date}`, payload: { title: T.task, body: `${g.emoji ? g.emoji + " " : "🎯 "}${g.name}${g.target > 1 ? ` — ${g.target} ${g.unit || ""}` : ""}`, tag: `goal-${g.id}`, url: "./?tab=goals" } });
       }
     }
-    const streak = streakBy.get(user) || 0;
-    if (prefs.streak !== false && streak > 0 && L.min >= 20 * 60 && L.min < 20 * 60 + 10 && !tasks.some((t) => t && t.doneDate === L.date)) {
-      jobs.push({ user, key: `s:${L.date}`, payload: { title: T.streakT, body: T.streakB(streak), tag: "streak", url: "./?tab=tasks" } });
-    }
+    // ☀️🌙👋 Ertalab / kechqurun / 3 kun kirmaganda — daily.js
+    const due = tasks.filter((t) => t && !t.sample && dueToday(t, L.date, L.dow));
+    // Bir martalik vazifa bugun bajarilgan bo'lsa ham "due"dan chiqadi — hisob faqat qolganlar uchun kerak
+    const closed = (t: any) => doneToday(t, L.date) || t.skippedDate === L.date;
+    const seen = seenBy.get(user), idle = seen ? Math.round((Date.parse(L.date + "T00:00:00Z") - Date.parse(local(s.tz, new Date(seen)).date + "T00:00:00Z")) / 864e5) : 0;
+    const tgOn = (k: string) => !!link && (link.prefs || {})[k] !== false;
+    for (const j of dailyPush({ due: due.length, done: due.filter(closed).length, anyDone: tasks.some((t) => t && t.doneDate === L.date), date: L.date, min: L.min, prefs, lang: s.lang || "uz",
+      streak: streakBy.get(user) || 0, idle, tg: { morning: tgOn("morning"), evening: tgOn("evening") } })) jobs.push({ user, ...j });
   }
 
   let sent = 0, tgSent = 0;

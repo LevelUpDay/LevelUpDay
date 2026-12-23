@@ -423,7 +423,9 @@
   // =========================================================
   function guestItems() {
     var tasks = (S.tasks || []).filter(function (t) { return t && !t.sample; });
-    var goals = (S.goals || []).filter(function (g) { return g && !g.sample; });
+    // Ilova o'zi qo'ygan namuna maqsad (tegilmagan bo'lsa) — mehmonning ishi emas
+    var ex = ["10 ta lug'at yodlash", 'Learn 10 new words', 'Выучить 10 новых слов'];
+    var goals = (S.goals || []).filter(function (g) { return g && !((g.sample || ex.indexOf(g.name) !== -1) && !Object.keys(g.daysChecked || {}).length); });
     return { tasks: tasks, goals: goals };
   }
   function askGuestMerge(uid) {
@@ -434,6 +436,8 @@
         '<p class="acc-p">' + H(L('Bu qurilmada akkauntsiz ' + g.tasks.length + ' ta vazifa va ' + g.goals.length + ' ta maqsad yaratilgan. Ularni akkauntingizga qo\'shaymi?', 'You created ' + g.tasks.length + ' tasks and ' + g.goals.length + ' goals here without an account. Add them to your account?', 'Здесь без аккаунта создано задач: ' + g.tasks.length + ', целей: ' + g.goals.length + '. Добавить их в аккаунт?')) + '</p>' +
         '<p class="acc-p acc-muted">' + H(L('Tanga va XP qo\'shilmaydi — akkauntdagisi qoladi.', 'Coins and XP are not added — your account\'s stay.', 'Монеты и XP не добавляются — остаются из аккаунта.')) + '</p>' +
         '<div class="acc-acts"><button type="button" class="x-btn ghost" data-no>' + H(L('Kerak emas', 'Discard', 'Не нужно')) + '</button><button type="button" class="x-btn" data-yes>＋ ' + H(L('Akkauntga qo\'shish', 'Add to account', 'Добавить в аккаунт')) + '</button></div>');
+      ov.classList.add('acc-top'); // yuklanish pardasi ustida tursin — aks holda savol ko'rinmay, kirish to'xtab qolardi
+      try { window.ludBootDone && window.ludBootDone(); } catch (e) {}
       var fin = function (yes) {
         if (yes) { try { sessionStorage.setItem('ludGuestMerge', JSON.stringify({ uid: uid, tasks: g.tasks, goals: g.goals })); } catch (e) {} }
         ov._close(); res(yes);

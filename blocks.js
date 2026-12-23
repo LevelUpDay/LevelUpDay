@@ -298,7 +298,7 @@
       input.setAttribute('aria-activedescendant', 'lub-cp-o' + CP.sel);
     }
     function move(d) {
-      if (!CP.items.length) return;
+      if (!CP || !CP.items.length) return;
       CP.sel = (CP.sel + d + CP.items.length) % CP.items.length;
       listEl.querySelectorAll('.lub-cp-it').forEach(function (n) { var on = +n.dataset.i === CP.sel; n.classList.toggle('on', on); n.setAttribute('aria-selected', on); if (on) n.scrollIntoView({ block: 'nearest' }); });
       input.setAttribute('aria-activedescendant', 'lub-cp-o' + CP.sel);
@@ -323,10 +323,10 @@
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); press('Escape'); closePalette(); }
     });
     listEl.addEventListener('mousemove', function (e) {
-      var it = e.target.closest('.lub-cp-it'); if (!it || +it.dataset.i === CP.sel) return;
+      var it = e.target.closest('.lub-cp-it'); if (!CP || !it || +it.dataset.i === CP.sel) return;
       CP.sel = +it.dataset.i; listEl.querySelectorAll('.lub-cp-it').forEach(function (n) { n.classList.toggle('on', +n.dataset.i === CP.sel); });
     });
-    listEl.addEventListener('click', function (e) { var it = e.target.closest('.lub-cp-it'); if (it) run(+it.dataset.i); });
+    listEl.addEventListener('click', function (e) { var it = e.target.closest('.lub-cp-it'); if (CP && it) run(+it.dataset.i); });
     ov.addEventListener('pointerdown', function (e) { if (e.target === ov) closePalette(); });
     ov.querySelector('.lub-k-esc').addEventListener('click', closePalette);
     if (initial) input.value = initial;

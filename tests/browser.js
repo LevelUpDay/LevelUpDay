@@ -15,10 +15,28 @@ async function open(o) {
   await c.addInitScript((seed) => { sessionStorage.setItem('ludLanding', '0'); if (seed && !localStorage.getItem('_seed')) { localStorage.setItem('_seed', '1'); for (const k in seed) localStorage.setItem(k, seed[k]); } }, o.seed || null);
   const p = await c.newPage(); p.errs = []; p.setDefaultTimeout(8000); p.on('pageerror', (e) => p.errs.push(e.message));
   await p.goto(url); await p.waitForFunction(() => window._appBooted); await p.waitForTimeout(1200);
+  if (!o.ask && await p.evaluate(() => !!S.firstAsk)) await p.click('.fr-skip'); // birinchi kirish savoli
+  await p.waitForTimeout(250);
   return p;
 }
 const done = async (p) => { assert.deepStrictEqual(p.errs, []); await p.context().close(); };
 const TESTS = {
+  async 'birinchi kirish savoli: reja qo\'shiladi, qayta so\'ralmaydi'() {
+    const p = await open({ w: 390, ask: 1 }); await p.click('.fr-ov [data-p=sport]'); await p.waitForTimeout(500);
+    assert.deepStrictEqual(await p.evaluate(() => [S.tasks.some((t) => t.sample), S.tasks.length, S.goals.length, S.firstAsk === undefined]), [false, await p.evaluate(() => LUPlus.PLANS.find((x) => x.id === 'sport').t.length), 0, true]);
+    await p.reload(); await p.waitForFunction(() => window._appBooted); await p.waitForTimeout(2200); assert(!await p.isVisible('.fr-ov')); await done(p);
+  },
+  async 'haftalik natija rasmi yuklanadi, maxfiylik sahifasi 3 tilda'() {
+    const p = await open({ w: 390 }); await p.evaluate(() => { const w = addDays(_mqWeekStart(today()), -7); S.taskDoneLog = { 1: [w, addDays(w, 2)], 2: [w] }; showWeeklyReport(); });
+    await p.click('.wr-share'); await p.waitForSelector('.ws-img'); const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-dl]')]); assert(/^levelupday-.*\.png$/.test(d.suggestedFilename()));
+    for (const l of ['uz', 'en', 'ru']) { await p.goto(url + 'privacy.html?l=' + l); assert.strictEqual(await p.evaluate(() => [...document.querySelectorAll('article')].filter((a) => !a.hidden).map((a) => a.lang).join()), l); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); }
+    await done(p);
+  },
+  async 'qidiruv yopilgandan keyin sichqoncha xato bermaydi'() {
+    const p = await open({}); await p.keyboard.press('Control+k'); await p.waitForSelector('.lub-cp-it');
+    await p.evaluate(() => { const l = document.querySelector('.lub-cp-list'), it = l.querySelectorAll('.lub-cp-it')[2]; document.querySelector('.lub-k-esc').click(); it.dispatchEvent(new MouseEvent('mousemove', { bubbles: true })); it.click(); });
+    await p.waitForTimeout(300); await done(p);
+  },
   async 'vazifa qo\'shish, bajarish, qayta ochish'() {
     const p = await open({}); await p.click('.add-task-btn'); await p.fill('#m-name', 'Sinov vazifasi'); await p.click('#modal-save-btn');
     const id = await p.evaluate(() => S.tasks[S.tasks.length - 1].id), c0 = await p.evaluate(() => S.coins);

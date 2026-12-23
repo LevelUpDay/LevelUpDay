@@ -221,3 +221,7 @@ article.on .ld-v { opacity: 1; translate: none; }
 }
 @media (max-width: 480px) { .ld-logo > span { display: none; } }
 @media (prefers-reduced-motion: reduce) { #landing, #landing *, #landing ::before { transition: none !important; animation: none !important; } }
+
+.ld-legal { margin: 48px 0 0; font-size: 14px; }
+.ld-legal a { color: inherit; opacity: .75; text-underline-offset: 3px; }
+.ld-legal a:hover { opacity: 1; }

@@ -3168,10 +3168,13 @@
     if (!card) { card = document.createElement('div'); card.id = 'x-push-card'; card.className = 'x-card x-push-card'; var ib = document.getElementById('x-install-settings'); st.insertBefore(card, ib ? ib.nextSibling : st.firstChild); }
     var on = !!S.xPushOn && pushSupported() && Notification.permission === 'granted', pf = pushPrefs();
     card.innerHTML = '<div class="x-push-h"><span>🔔</span><div><b>' + L('Eslatmalar', 'Reminders', 'Напоминания') + '</b><small>' +
-      L('Ilova yopiq bo\'lsa ham: vazifa vaqti va 20:00 da streak eslatmasi', 'Even when the app is closed: task times and a streak reminder at 20:00', 'Даже когда приложение закрыто: время задач и напоминание о серии в 20:00') + '</small></div>' +
+      L('Ilova yopiq bo\'lsa ham: vazifa vaqti, ertalab va kechqurun qisqa xabar', 'Even when the app is closed: task times, plus a short note in the morning and evening', 'Даже когда приложение закрыто: время задач и короткие сообщения утром и вечером') + '</small></div>' +
       '<button class="x-btn sm' + (on ? ' ghost' : '') + '" id="x-push-tg">' + (on ? L('O\'chirish', 'Turn off', 'Выключить') : L('Yoqish', 'Turn on', 'Включить')) + '</button></div>' +
       (on ? '<label class="x-chk"><input type="checkbox" data-pp="tasks"' + (pf.tasks !== false ? ' checked' : '') + '> ' + L('Vazifa eslatmalari', 'Task reminders', 'Напоминания о задачах') + '</label>' +
-            '<label class="x-chk"><input type="checkbox" data-pp="streak"' + (pf.streak !== false ? ' checked' : '') + '> ' + L('Streak eslatmasi (20:00)', 'Streak reminder (20:00)', 'Напоминание о серии (20:00)') + '</label>' : '');
+            '<label class="x-chk"><input type="checkbox" data-pp="streak"' + (pf.streak !== false ? ' checked' : '') + '> ' + L('Streak eslatmasi (20:00)', 'Streak reminder (20:00)', 'Напоминание о серии (20:00)') + '</label>' +
+            '<label class="x-chk"><input type="checkbox" data-pp="morning"' + (pf.morning !== false ? ' checked' : '') + '> ' + L('Ertalab 08:00 da bugungi vazifalar soni', 'Today\'s task count at 08:00', 'Число задач на сегодня в 08:00') + '</label>' +
+            '<label class="x-chk"><input type="checkbox" data-pp="evening"' + (pf.evening !== false ? ' checked' : '') + '> ' + L('Kechqurun 20:00 da nechta vazifa qolgani', 'Tasks left at 20:00', 'Сколько задач осталось в 20:00') + '</label>' +
+            '<label class="x-chk"><input type="checkbox" data-pp="back"' + (pf.back !== false ? ' checked' : '') + '> ' + L('3 kun kirmasam, bitta eslatma', 'One nudge if I\'m away for 3 days', 'Одно напоминание, если меня нет 3 дня') + '</label>' : '');
     card.querySelector('#x-push-tg').onclick = async function () { this.disabled = true; if (on) await pushDisable(); else await pushEnable(false); renderPushSettings(); };
     card.querySelectorAll('[data-pp]').forEach(function (c) { c.onchange = async function () { pushPrefs()[c.dataset.pp] = c.checked; save(); var sub = await pushCurrentSub(); if (sub) { try { await pushSave(sub); } catch (e) {} } }; });
   }

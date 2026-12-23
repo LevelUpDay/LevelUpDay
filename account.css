@@ -1,5 +1,7 @@
 /* ☁️ Sync & account center (account.js) */
 .acc-ov { z-index: 470; }
+.acc-ov.acc-top { z-index: 9500; }
+html.lud-pending .acc-top, html.lud-pending .acc-lock { visibility: visible; }
 .acc-box.acc-wide { max-width: 600px; }
 .acc-h { margin: 0 34px 10px 0; font-size: 17px; }
 .acc-p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; color: var(--text); }

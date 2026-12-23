@@ -20,4 +20,13 @@ assert.strictEqual(fs.readFileSync(path.join(root, 'ics.js'), 'utf8'), fs.readFi
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), idx = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 assert.strictEqual(/CACHE_VERSION = '(v\d+)'/.exec(sw)[1], /APP_VERSION = '(v\d+)'/.exec(fs.readFileSync(path.join(root, 'ops.js'), 'utf8'))[1], 'sw.js va ops.js versiyasi har xil');
 [...idx.matchAll(/(?:src|href)="(min\/[^"]+|vendor\/[^"]+\.js)"/g)].forEach((m) => { assert(fs.existsSync(path.join(root, m[1])), m[1]); assert(sw.includes("'./" + m[1] + "'"), 'oflayn ro\'yxatda yo\'q: ' + m[1]); });
-console.log('unit: ok');
+// 🔔 Kunlik push mantiqi
+import(path.join(root, 'supabase/functions/send-reminders/daily.js')).then(({ dailyPush }) => {
+  const go = (o) => dailyPush(Object.assign({ due: 5, done: 0, anyDone: false, date: T0, min: 480, prefs: {}, lang: 'uz', streak: 4, idle: 0, tg: {} }, o)).map((j) => j.key[0]).join('');
+  assert(dailyPush({ due: 5, done: 0, date: T0, min: 482, lang: 'uz', idle: 0 })[0].payload.title.includes('5 ta vazifa'));
+  [[{}, 'm'], [{ min: 490 }, ''], [{ min: 479 }, ''], [{ prefs: { morning: false } }, ''], [{ due: 0 }, ''], [{ tg: { morning: true } }, ''], [{ min: 1200 }, 's'], [{ min: 1200, anyDone: true, done: 3 }, 'e'],
+   [{ min: 1200, anyDone: true, done: 5 }, ''], [{ min: 1200, streak: 0 }, 'e'], [{ min: 1200, prefs: { streak: false } }, 'e'], [{ min: 1200, prefs: { streak: false, evening: false } }, ''], [{ min: 1200, streak: 0, tg: { evening: true } }, ''],
+   [{ idle: 2 }, 'm'], [{ idle: 3 }, ''], [{ idle: 3, min: 1085 }, 'b'], [{ idle: 3, min: 1085, prefs: { back: false } }, ''], [{ idle: 4, min: 1085 }, ''], [{ idle: 9, min: 1200 }, '']
+  ].forEach(([o, want]) => assert.strictEqual(go(o), want, JSON.stringify(o)));
+  console.log('unit: ok');
+}).catch((e) => { console.error(e); process.exit(1); });
