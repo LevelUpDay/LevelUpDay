@@ -168,14 +168,9 @@ html:is([data-lay="2"], [data-lay="4"]).layout-desktop .x-bossr-grid { grid-temp
 /* ---------- Aniqlashtirishlar ---------- */
 html:is([data-lay="2"], [data-lay="4"]).layout-desktop :is(#view-goals, #view-chest) .stats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: var(--l2-gap); }
 html:is([data-lay="2"], [data-lay="4"]).layout-desktop .fg { max-width: none; }
-@media (min-width: 1000px) {
-  html:is([data-lay="2"], [data-lay="4"]).layout-desktop :is(.fg-page, .fg-demo-wrap):not(:has(> .fg-demo-wrap)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--l2-gap); align-items: start; }
-  html:is([data-lay="2"], [data-lay="4"]).layout-desktop :is(.fg-page, .fg-demo-wrap) > :not(.fg-card):not(.fg-row):not(.lu-card) { grid-column: 1 / -1; }
-}
 @media (max-width: 640px) {
   html:is([data-lay="2"], [data-lay="4"]).layout-mobile #rewards-grid .rw-card-top { flex-wrap: wrap; row-gap: 8px; }
   html:is([data-lay="2"], [data-lay="4"]).layout-mobile #rewards-grid .rw-card-top > :is(.rw-info, .rw-main, .rw-body) { order: 5; flex: 1 1 100%; }
 }
-html:is([data-lay="2"], [data-lay="4"]).layout-desktop .fg-demo-badge { justify-self: center; }
 html:is([data-lay="2"], [data-lay="4"]).layout-desktop .x-hub-tools { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 #l2-root .l2-picks { max-width: 640px; }

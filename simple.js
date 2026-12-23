@@ -6,7 +6,7 @@
   var root = document.documentElement, SINCE = Date.parse('2026-12-23T00:00:00Z');
   function L(uz, en, ru) { try { return _cl(uz, en, ru); } catch (e) { return en; } }
   var STEPS = [
-    { xp: 30, ids: ['goals', 'pomo', 'blocker'], e: '🎯', n: function () { return L('Maqsadlar, Pomodoro va Focusgate', 'Goals, Pomodoro and Focusgate', 'Цели, Pomodoro и Focusgate'); } },
+    { xp: 30, ids: ['goals', 'pomo', 'blocker'], e: '🎯', n: function () { return L('Maqsadlar, Pomodoro va App blocker', 'Goals, Pomodoro and App blocker', 'Цели, Pomodoro и App blocker'); } },
     { xp: 100, ids: ['spin', 'chest', 'gems'], e: '🎰', n: function () { return L('Spin, sandiq va olmoslar', 'Spin, chest and gems', 'Spin, сундук и алмазы'); } },
     { xp: 200, ids: ['friends', 'reyting', 'invite', 'together', 'feed'], e: '👥', n: function () { return L('Do\'stlar, reyting va lenta', 'Friends, leaderboard and feed', 'Друзья, рейтинг и лента'); } },
     { xp: 350, ids: ['boss', 'shop', 'health', 'today', 'wheel', 'matrix', 'inbox', 'timeline', 'secret'], e: '🐉', n: function () { return L('Boss, do\'kon, kvestlar va qolgan hammasi', 'Boss, shop, quests and everything else', 'Босс, магазин, квесты и всё остальное'); } }

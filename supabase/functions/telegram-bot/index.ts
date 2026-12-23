@@ -235,7 +235,7 @@ const PREFS: [string, Record<string, string>][] = [
   ["weekly", { uz: "📅 Haftalik hisobot", en: "📅 Weekly report", ru: "📅 Отчёт за неделю" }],
   ["social", { uz: "👥 Do'stlar va challenge", en: "👥 Friends & challenges", ru: "👥 Друзья и вызовы" }],
   ["pomo", { uz: "🍅 Pomodoro", en: "🍅 Pomodoro", ru: "🍅 Помодоро" }],
-  ["fg", { uz: "🛡 Focusgate", en: "🛡 Focusgate", ru: "🛡 Focusgate" }],
+  ["fg", { uz: "🛡 App blocker", en: "🛡 App blocker", ru: "🛡 App blocker" }],
 ];
 // 🎧 Ambient tovushlar (ilovadagi FOCUS_SOUNDS bilan bir xil; 10 daqiqalik versiyalar — telegram-bot-assets/sounds)
 const SOUNDS: [string, string, Record<string, string>][] = [

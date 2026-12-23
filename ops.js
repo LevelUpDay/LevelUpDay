@@ -9,7 +9,7 @@
 // ============================================================
 (function () {
   'use strict';
-  window.APP_VERSION = 'v184'; // sw.js CACHE_VERSION bilan bir xil
+  window.APP_VERSION = 'v185'; // sw.js CACHE_VERSION bilan bir xil
 
   function L(uz, en, ru) { try { return _cl(uz, en, ru); } catch (e) { return uz; } }
   function H(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -79,7 +79,7 @@
     sat: [['📐 SAT', 'SAT', 'SAT'], 'button[data-tab="sat"], #tab-sat', 'sat'],
     cefr: [['📘 CEFR', 'CEFR', 'CEFR'], 'button[data-tab="cefr"], #tab-cefr', 'cefr'],
     pomodoro: [['⏱️ Pomodoro', 'Pomodoro', 'Pomodoro'], 'button[data-tab="pomo"], #tab-pomo', null],
-    focusgate: [['🔒 Focusgate', 'Focusgate', 'Focusgate'], 'button[data-tab="blocker"], #tab-blocker', 'blocker'],
+    focusgate: [['🔒 App blocker', 'App blocker', 'App blocker'], 'button[data-tab="blocker"], #tab-blocker', 'blocker'],
     hub: [['🚀 Hub', 'Hub', 'Hub'], 'button[data-tab="hub"], #tab-hub', 'hub'],
     friends: [['👥 Do\'stlar', 'Friends', 'Друзья'], '#header-friends-btn, #friends-settings-card', null],
     duels: [['⚔️ Duel / chorlov', 'Duels', 'Дуэли'], '#friends-tab-challenge', null],

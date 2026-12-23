@@ -208,7 +208,7 @@
     var step = function (ic, label, n) { var p = top ? Math.round(n / top * 100) : 0; return '<div class="adm-fun"><div class="adm-fun-t"><span>' + ic + ' ' + H(label) + '</span><b>' + n + ' <em>' + p + '%</em></b></div><div class="adm-fun-b"><i style="width:' + p + '%"></i></div></div>'; };
     var pc = function (v) { return v == null ? '<span class="ad-dim">…</span>' : '<span class="adm-heat" style="--p:' + v + '">' + v + '%</span>'; };
     var FE = a.features || {}, act = FE.active_30d || 1;
-    var feats = [['pomodoro', '🍅 Pomodoro'], ['focusgate', '🔒 Focusgate'], ['rewards', '🎁 ' + L('Mukofotlar', 'Rewards', 'Награды')], ['friends', '👥 ' + L('Do\'stlar', 'Friends', 'Друзья')],
+    var feats = [['pomodoro', '🍅 Pomodoro'], ['focusgate', '🔒 App blocker'], ['rewards', '🎁 ' + L('Mukofotlar', 'Rewards', 'Награды')], ['friends', '👥 ' + L('Do\'stlar', 'Friends', 'Друзья')],
       ['duels', '⚔️ ' + L('Duellar', 'Duels', 'Дуэли')], ['parties', '🎉 Party'], ['world_party', '🌍 World Party'],
       ['shared_tasks', '🤝 ' + L('Umumiy vazifa', 'Shared tasks', 'Общие задачи')], ['feed', '📰 ' + L('Lenta', 'Feed', 'Лента')], ['exam_prep', '📚 ' + L('Imtihon tayyorgarligi', 'Exam prep', 'Подготовка к экзаменам')],
       ['telegram', '✈️ Telegram'], ['push', '🔔 Push']].map(function (f) { return { k: f[1], n: FE[f[0]] || 0 }; }).sort(function (x, y) { return y.n - x.n; });
@@ -233,7 +233,7 @@
       card('💤 ' + L('Ketganlar (14–60 kun, XP bo\'yicha)', 'Churned users (14–60 d, by XP)', 'Ушедшие (14–60 дн)'), table(C.list || [], [
         [L('Ism', 'Name', 'Имя'), function (r) { return who(r.id, r.name); }], ['Lv', function (r) { return r.level || 1; }], ['XP', function (r) { return fmt(r.xp); }],
         ['🔥', function (r) { return (r.best_streak || 0); }], [L('Oxirgi', 'Last', 'Посл.'), function (r) { return ago(r.last_active_at); }]]), '', csvBtn('churn')) +
-      card('🔒 Focusgate', '<div class="ad-mini"><div><b>' + (FG.users || 0) + '</b><span>👤 ' + H(L('foydalanuvchi', 'users', 'польз.')) + '</span></div><div><b>' + (FG.devices_active || 0) + ' / ' + (FG.devices || 0) + '</b><span>💻 ' + H(L('faol / jami qurilma', 'active / all devices', 'активн./всего')) + '</span></div></div>' +
+      card('🔒 App blocker', '<div class="ad-mini"><div><b>' + (FG.users || 0) + '</b><span>👤 ' + H(L('foydalanuvchi', 'users', 'польз.')) + '</span></div><div><b>' + (FG.devices_active || 0) + ' / ' + (FG.devices || 0) + '</b><span>💻 ' + H(L('faol / jami qurilma', 'active / all devices', 'активн./всего')) + '</span></div></div>' +
         '<div class="adm-sub">⛔ ' + H(L('Eng ko\'p bloklangan (30 kun)', 'Most blocked (30d)', 'Чаще блокируют')) + '</div>' + hlist(FG.top_blocked || [], function (x) { return H(String(x.label || x.app).replace(/^site:/, '')); }, 'n') +
         '<div class="adm-sub">⏱ ' + H(L('Eng ko\'p vaqt (7 kun, soat)', 'Most used (7d, hours)', 'Больше всего времени (7 дн, ч)')) + '</div>' + hlist(FG.top_used || [], function (x) { return H(String(x.label || x.app).replace(/^site:/, '')) + ' <em class="ad-dim">' + x.users + '👤</em>'; }, 'hours')) +
       card('🤝 ' + L('Referallar', 'Referrals', 'Рефералы'), table(R.top || [], [[L('Taklif qilgan', 'Referrer', 'Пригласил'), function (r) { return who(r.id, r.name); }], [L('Soni', 'Count', 'Кол-во'), function (r) { return r.n; }]])) +
@@ -334,7 +334,7 @@
           [L('Nomi', 'Name', 'Имя'), function (d) { return H(d.name || '—') + (d.signed_out_at ? ' <span class="adm-tag bad">' + H(L('chiqarilgan', 'signed out', 'выход')) + '</span>' : ''); }],
           ['v', function (d) { return H(d.app_version || ''); }], ['⏳', function (d) { return d.sync_pending ? '<b class="adm-warn">' + d.sync_pending + '</b>' : '0'; }],
           [L('Oxirgi', 'Last', 'Посл.'), function (d) { return ago(d.last_seen); }]]) +
-          ((c.fg_devices || []).length ? '<div class="adm-sub">🔒 Focusgate</div>' + table(c.fg_devices, [[L('Nomi', 'Name', 'Имя'), function (d) { return H(d.name); }], ['v', function (d) { return H(d.version || ''); }], [L('Oxirgi', 'Last', 'Посл.'), function (d) { return ago(d.last_seen); }]]) : '')) +
+          ((c.fg_devices || []).length ? '<div class="adm-sub">🔒 App blocker</div>' + table(c.fg_devices, [[L('Nomi', 'Name', 'Имя'), function (d) { return H(d.name); }], ['v', function (d) { return H(d.version || ''); }], [L('Oxirgi', 'Last', 'Посл.'), function (d) { return ago(d.last_seen); }]]) : '')) +
         '</div><div class="ad-grid">' +
         card('🪙 ' + L('Tanga tarixi', 'Coin history', 'История монет'), table(c.ledger || [], [
           [L('Vaqt', 'Time', 'Время'), function (l) { return H(dt(l.at)); }],

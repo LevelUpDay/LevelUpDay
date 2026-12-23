@@ -138,7 +138,7 @@ html[data-lay="3"]:not(.design-fx) body :is(.modal, .toast, #undo-toast, .luw-to
 
 html[data-lay="3"]:not(.design-fx) body.light .tk-chip-rep { color: var(--accent); }
 html[data-lay="3"]:not(.design-fx):not([data-x-theme]) body:not(.light) .tk-chip-rep { color: #E3C49C; }
-html[data-lay="3"]:not(.design-fx) body.light [data-fg-tab].on { color: var(--accent); }
+html[data-lay="3"]:not(.design-fx) body.light .fg-ib.on { color: var(--accent); }
 
 /* Mukofotlar: javondagi yorliqlar */
 html[data-lay="3"] #rewards-grid.rw-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: var(--l3-g); }

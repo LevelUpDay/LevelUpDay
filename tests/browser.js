@@ -195,6 +195,28 @@ const TESTS = {
     await p.click('[data-hub-g="people"]'); assert(await p.isVisible('#view-hub [data-sec-go="friends"]')); await p.click('[data-hub-g="game"]'); await p.click('[data-sec="shop"]'); assert.strictEqual(await p.evaluate(() => S.xHubSec), 'shop');
     await p.evaluate(() => showTab('blocker')); await p.waitForFunction(() => window.LUFocusgate && document.querySelector('#view-blocker .fg')); await done(p);
   },
+  async 'app blocker: havola, tez blok, tayyor reja, sayt bloki, sozlamalar'() {
+    const p = await open({ w: 390, touch: 1 }); await p.evaluate(() => { S.profile.language = 'uz'; applyLanguage(); }); await p.waitForFunction(() => LU_LANG === 'uz');
+    await p.evaluate(() => { // soxta bulut: bitta ulangan kompyuter, qoidalarsiz
+      const now = new Date().toISOString(), d = new Date(), day = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+      const T = window._T = { fg_devices: [{ id: 'pc1', name: 'PC', kind: 'pc', last_seen: now, agent_version: '0.6.8', created_at: now }], fg_config: [{ config: { track: true, focusUntil: 0, rules: [], focusApps: [] } }],
+        fg_usage: [{ device_id: 'pc1', day, app: 'site:youtube', label: 'YouTube', seconds: 3600, hours: Array(24).fill(150), opens: 3, open_hours: Array(24).fill(0) }], fg_events: [] };
+      const q = (t) => { let r = T[t] || [], one = false; const x = new Proxy(function () {}, { get: (_, k) => k === 'then' ? (f) => f({ data: one ? r[0] || null : r, error: null }) : /ingle$/.test(k) ? () => { one = true; return x; } : k === 'range' ? (a) => { if (a > 0) r = []; return x; } : k === 'upsert' ? (b) => { if (t === 'fg_config') T.fg_config = [JSON.parse(JSON.stringify(b))]; return x; } : () => x }); return x; };
+      supabase = { from: q, rpc: async () => ({ data: null, error: null }), functions: { invoke: async () => ({ data: {}, error: null }) }, auth: { getSession: async () => ({ data: { session: null } }), getUser: async () => ({ data: { user: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } };
+      S.cloudLinked = true; S.cloudUserId = 'u1'; showTab('blocker');
+    });
+    await p.addStyleTag({ content: '.acc-ov, .acc-loading { display: none !important; }' }); // soxta akkaunt "yuklanmoqda" oynasini ochadi
+    await p.waitForFunction(() => window.LUFocusgate); await p.evaluate(() => LUFocusgate.reload()); await p.waitForSelector('.fg-home .fg-big');
+    const V = '#view-blocker '; assert.strictEqual(await p.textContent(V + '.fg-top h2'), 'App blocker'); assert(/app-blocker$/.test(p.url()), p.url());
+    assert.strictEqual(await p.locator(V + '.fg-nav button').count(), 4); assert(!/Focusgate/.test(await p.innerText('#view-blocker')));
+    const rules = () => p.evaluate(() => _T.fg_config[0].config.rules || []);
+    await p.click(V + '[data-fg-tab="limits"]'); await p.click(V + '[data-fg-tpladd="0"]'); await p.waitForTimeout(150); await p.click(V + '[data-fg-site="site:tiktok"]');
+    await p.waitForFunction(() => _T.fg_config[0].config.rules.length === 2); assert.deepStrictEqual((await rules()).map((r) => r.kind).sort(), ['always', 'daily']);
+    await p.click(V + '[data-fg-tab="today"]'); await p.click(V + '[data-fg-qb="60"]'); await p.waitForFunction(() => _T.fg_config[0].config.focusUntil > Date.now() / 1000); assert(await p.isVisible(V + '.fg-focus.on'));
+    await p.click(V + '.fg-top [data-fg-tab="settings"]'); assert((await p.locator(V + '.fg-set-acc').count()) >= 5);
+    for (const t of ['today', 'limits', 'block', 'compete', 'settings']) { await p.evaluate((x) => xOpenBlocker(x), t); await p.waitForTimeout(150); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), t); }
+    await done(p);
+  },
   async 'yangi versiya: ko\'z oldida qayta yuklanmaydi, fonda yangilanadi'() {
     const p = await open({ sw: true }); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(1500); let loads = 0; p.on('load', () => loads++);
     await p.reload(); await p.waitForFunction(() => window._appBooted); loads = 0; ver = 'v9999';

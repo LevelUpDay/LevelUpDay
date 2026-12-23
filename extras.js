@@ -491,7 +491,7 @@
       var FGa = window.LUDFocusgate;
       if (FGa && FGa.real()) {
         var fm = FGa.todayMin(), fgl = FGa.goalMin(), fh = Math.floor(fm / 60), fmm = Math.round(fm % 60);
-        chips.push('<button class="x-tchip' + (fgl && fm > fgl ? ' x-tchip-over' : '') + '" data-tc="screen" title="Focusgate"><span>📱</span><b>' + (fh ? fh + L(' soat ', 'h ', ' ч ') : '') + fmm + L(' daq', 'm', ' м') + '</b><small>' + L('Ekran', 'Screen', 'Экран') + '</small></button>');
+        chips.push('<button class="x-tchip' + (fgl && fm > fgl ? ' x-tchip-over' : '') + '" data-tc="screen" title="App blocker"><span>📱</span><b>' + (fh ? fh + L(' soat ', 'h ', ' ч ') : '') + fmm + L(' daq', 'm', ' м') + '</b><small>' + L('Ekran', 'Screen', 'Экран') + '</small></button>');
       }
     } catch (e) {}
     var nn = notesList().length;
@@ -2750,7 +2750,7 @@
       ['rewards', '🎁', L('Mukofot', 'Rewards', 'Награды'), function () { showTab('rewards'); }],
       ['inbox', '📥', 'Inbox', function () { showTab('hub'); if (window.xInbox) window.xInbox.open(); }],
       ['timeline', '🕒', L('Kun jadvali', 'Day schedule', 'Расписание дня'), function () { S.timeView = true; try { save(); } catch (e) {} showTab('tasks'); setTimeout(function () { try { tbToggleFull(true); } catch (e) {} }, 60); }],
-      ['blocker', '🔒', 'Focusgate', function () { showTab('blocker'); }],
+      ['blocker', '🔒', 'App blocker', function () { showTab('blocker'); }],
       ['pomo', '🍅', L('Pomodoro', 'Pomodoro', 'Pomodoro'), function () { pomoOpenModal(); }],
       ['reyting', '🏆', L('Reyting', 'Leaderboard', 'Рейтинг'), function () { showTab('reyting'); }],
       ['friends', '👥', L('Do\'stlar', 'Friends', 'Друзья'), function () { openFriendsModal(); }],
@@ -3174,7 +3174,7 @@
     var opts = [['tasks', L('⏰ Vazifa eslatmalari', '⏰ Task reminders', '⏰ Напоминания о задачах')], ['start', L('▶️ Vazifa boshlanish vaqti', '▶️ Task start time', '▶️ Время начала задачи')],
       ['morning', L('🌅 08:00 — bugungi reja', '🌅 08:00 — today\'s plan', '🌅 08:00 — план на день')], ['streak', L('🔥 20:00 — streak eslatmasi', '🔥 20:00 — streak reminder', '🔥 20:00 — напоминание о серии')],
       ['evening', L('🌙 21:30 — kun yakuni', '🌙 21:30 — day summary', '🌙 21:30 — итоги дня')],
-      ['fg', L('🛡 Focusgate — bloklash va limitlar', '🛡 Focusgate — blocks and limits', '🛡 Focusgate — блокировки и лимиты')],
+      ['fg', L('🛡 App blocker — bloklash va limitlar', '🛡 App blocker — blocks and limits', '🛡 App blocker — блокировки и лимиты')],
       ['weekly', L('📅 Yakshanba — haftalik hisobot', '📅 Sunday — weekly report', '📅 Воскресенье — отчёт за неделю')],
       ['social', L('👥 Do\'stlar: so\'rov, challenge, turtki', '👥 Friends: requests, challenges, nudges', '👥 Друзья: заявки, вызовы, толчки')],
       ['pomo', L('🍅 Pomodoro taymeri tugaganda', '🍅 When a Pomodoro timer ends', '🍅 Когда заканчивается помодоро')]];
@@ -5901,7 +5901,7 @@
   var TYPES = [
     ['task', '⚔️', function () { return L('Vazifa dueli', 'Task duel', 'Дуэль задач'); }, function () { return L('Bajarish foizi yoki XP · 💎 tikish', 'Completion % or XP · 💎 stake', '% выполнения или XP · ставка 💎'); }],
     ['screen', '📱', function () { return L('Ekran vaqti', 'Screen time', 'Экранное время'); }, function () { return L('Kim kamroq telefon/kompyuter', 'Who uses devices less', 'Кто меньше в устройствах'); }],
-    ['focus', '🎯', function () { return L('Fokus sessiyalar', 'Focus sessions', 'Фокус-сессии'); }, function () { return L('Focusgate fokus daqiqalari', 'Focusgate focus minutes', 'Минуты фокуса Focusgate'); }],
+    ['focus', '🎯', function () { return L('Fokus sessiyalar', 'Focus sessions', 'Фокус-сессии'); }, function () { return L('App blocker fokus daqiqalari', 'App blocker focus minutes', 'Минуты фокуса App blocker'); }],
     ['pomo', '🍅', function () { return 'Pomodoro'; }, function () { return L('Kim ko\'proq Pomodoro qiladi', 'Who does more Pomodoro', 'Кто больше помодоро'); }],
     ['habit', '🤝', function () { return L('Birga odat', 'Habit together', 'Привычка вместе'); }, function () { return L('Har kuni ikkalangiz belgilaysiz', 'You both check in daily', 'Оба отмечаете каждый день'); }],
     ['party', '🎉', function () { return L('Party musobaqasi', 'Party contest', 'Конкурс пати'); }, function () { return L('Guruh ichida reyting', 'Leaderboard in your party', 'Рейтинг в пати'); }]
@@ -6026,10 +6026,10 @@
     var duelsAct = (F.challenges || []).filter(function (c) { return c.status === 'active'; }).length, duelsIn = (F.challengesIncoming || []).length;
     var nAct = fgAct.length + sh.filter(function (h) { return h.status === 'active'; }).length + duelsAct;
     var nPend = pend.length + duelsIn;
-    var FL = [['all', L('Hammasi', 'All', 'Все')], ['task', '⚔️ ' + L('Vazifa', 'Tasks', 'Задачи')], ['fg', '📱 Focusgate'], ['pomo', '🍅 Pomodoro'], ['habit', '🤝 ' + L('Odat', 'Habits', 'Привычки')]];
+    var FL = [['all', L('Hammasi', 'All', 'Все')], ['task', '⚔️ ' + L('Vazifa', 'Tasks', 'Задачи')], ['fg', '📱 App blocker'], ['pomo', '🍅 Pomodoro'], ['habit', '🤝 ' + L('Odat', 'Habits', 'Привычки')]];
     var h = '<div class="chx-sum"><div><b>' + nAct + '</b><small>' + H(L('Faol', 'Active', 'Активные')) + '</small></div><div><b>' + nPend + '</b><small>' + H(L('Kutilmoqda', 'Pending', 'Ожидают')) + '</small></div><div><b>' + ((F.list || []).length) + '</b><small>' + H(L('Do\'stlar', 'Friends', 'Друзья')) + '</small></div><button type="button" class="chx-ref" data-chx="refresh" title="↻">↻</button></div>'
       + '<div class="chx-sec">➕ ' + H(L('Yangi challenge', 'New challenge', 'Новый челлендж')) + '</div>' + typesHtml(null)
-      + (!cloud() ? '<div class="chx-empty">🔐 ' + H(L('Focusgate, Pomodoro va odat challenge\'lari uchun akkauntga kiring.', 'Sign in for Focusgate, Pomodoro and habit challenges.', 'Войдите для челленджей Focusgate, помодоро и привычек.')) + '</div>' : '')
+      + (!cloud() ? '<div class="chx-empty">🔐 ' + H(L('App blocker, Pomodoro va odat challenge\'lari uchun akkauntga kiring.', 'Sign in for App blocker, Pomodoro and habit challenges.', 'Войдите для челленджей App blocker, помодоро и привычек.')) + '</div>' : '')
       + '<div class="chx-filters">' + FL.map(function (x) { return '<button type="button" data-chx-f="' + x[0] + '" class="' + (fl === x[0] ? 'on' : '') + '">' + H(x[1]) + '</button>'; }).join('') + '</div>';
     if (fl !== 'task') {
       if (pendFiltered.length) h += '<div class="chx-sec">📥 ' + H(L('Sizga kelgan takliflar', 'Invites for you', 'Приглашения вам')) + '</div><div class="chx-grid">' + pendFiltered.join('') + '</div>';
@@ -6142,7 +6142,7 @@
     ['stats', '📊', function () { return L('Vazifalar statistikasi', 'Task statistics', 'Статистика задач'); }, function () { if (typeof exportStatsCSV === 'function') exportStatsCSV(); }],
     ['inbox', '📥', function () { return 'Inbox'; }, function () { if (window.xCsvInbox) window.xCsvInbox(); }],
     ['pomo', '🍅', function () { return L('Pomodoro seanslari', 'Pomodoro sessions', 'Сессии помодоро'); }, function () { if (window.xCsvPomo) window.xCsvPomo(); }],
-    ['fg', '🛡', function () { return L('Focusgate (30 kun)', 'Focusgate (30 days)', 'Focusgate (30 дней)'); }, function () { if (window.LUFocusgate && window.LUFocusgate.exportCsv) window.LUFocusgate.exportCsv(); }]
+    ['fg', '🛡', function () { return L('App blocker (30 kun)', 'App blocker (30 days)', 'App blocker (30 дней)'); }, function () { if (window.LUFocusgate && window.LUFocusgate.exportCsv) window.LUFocusgate.exportCsv(); }]
   ];
   window.xCsvSection = function (box) {
     if (!box || box.querySelector('.xcsv')) return;

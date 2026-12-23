@@ -99,4 +99,4 @@ html[data-lay="4"]:not(.design-fx) body :is(.modal, .toast, #undo-toast, .luw-to
 html[data-lay="4"]:not(.design-fx) body:not(.light) :is([style*="rgb(28, 28, 37)"], #pomo-manage-panel, #pomo-float, .levelup-box, .chest-reel) { background: var(--surface) !important; }
 html[data-lay="4"]:not([data-x-theme]) #rewards-grid .rw-btn-buy:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: none; }
 
-html[data-lay="4"]:not(.design-fx) body.light .tk-chip-rep, html[data-lay="4"]:not(.design-fx) body.light [data-fg-tab].on { color: var(--accent); }
+html[data-lay="4"]:not(.design-fx) body.light .tk-chip-rep, html[data-lay="4"]:not(.design-fx) body.light .fg-ib.on { color: var(--accent); }

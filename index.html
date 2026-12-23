@@ -12,8 +12,8 @@
   <script>try{var _bg=/^rgb\((\d+), (\d+), (\d+)\)$/.exec(localStorage.getItem('ludBg')||'');if(_bg){document.documentElement.style.setProperty('--boot-bg',_bg[0]);document.documentElement.style.setProperty('--boot-ink',(+_bg[1]*.3+ +_bg[2]*.59+ +_bg[3]*.11)>140?'#15151c':'#fff');}}catch(e){}</script>
   <style>html.lud-pending{background:var(--boot-bg,#0E0E12)}html.lud-pending body{visibility:hidden}html.lud-pending .acc-loading{visibility:visible}</style>
 <meta charset="UTF-8">
-<script>window.LU_V='v184';</script>
-<script src="min/tz.js?v=v184"></script>
+<script>window.LU_V='v185';</script>
+<script src="min/tz.js?v=v185"></script>
 <script>
 /* ⏳ Akkauntga ulangan qurilmada: bulutdan yangi ma'lumot kelguncha eski (qurilmadagi) nusxani ko'rsatmaymiz —
    aks holda 1 soniya eski tanga/XP/vazifalar ko'rinib, keyin almashardi. Oflayn bo'lsa yoki 3.5 s o'tsa — baribir ochiladi. */
@@ -78,33 +78,33 @@
 
 
 <script src="vendor/Sortable-1.15.0.min.js"></script>
-  <link rel="stylesheet" href="min/styles.css?v=v184">
-  <link rel="stylesheet" href="min/extras.css?v=v184">
-  <link rel="stylesheet" href="min/designs.css?v=v184">
-  <link rel="stylesheet" href="min/effects.css?v=v184">
-  <script src="min/designs.js?v=v184"></script>
-  <link rel="stylesheet" href="min/ui-kit.css?v=v184">
-  <link rel="stylesheet" href="min/widgets.css?v=v184">
-  <link rel="stylesheet" href="min/blocks.css?v=v184">
-  <link rel="stylesheet" href="min/exam-prep.css?v=v184">
-  <link rel="stylesheet" href="min/blocker.css?v=v184">
-  <link rel="stylesheet" href="min/account.css?v=v184">
-  <link rel="stylesheet" href="min/ops.css?v=v184">
-  <link rel="stylesheet" href="min/mobile.css?v=v184">
-  <link rel="stylesheet" href="min/pomo-scene.css?v=v184">
-  <link rel="stylesheet" href="min/task-wheel.css?v=v184">
-  <link rel="stylesheet" href="min/task-plus.css?v=v184">
-  <link rel="stylesheet" href="min/first-run.css?v=v184">
-  <link rel="stylesheet" href="min/layout2.css?v=v184">
-  <link rel="stylesheet" href="min/layout3.css?v=v184">
-  <link rel="stylesheet" href="min/layout4.css?v=v184">
-  <link rel="stylesheet" href="min/phone.css?v=v184">
-  <link rel="stylesheet" href="min/landing.css?v=v184">
-  <script src="min/layout2.js?v=v184"></script>
-  <script src="min/phone.js?v=v184"></script>
+  <link rel="stylesheet" href="min/styles.css?v=v185">
+  <link rel="stylesheet" href="min/extras.css?v=v185">
+  <link rel="stylesheet" href="min/designs.css?v=v185">
+  <link rel="stylesheet" href="min/effects.css?v=v185">
+  <script src="min/designs.js?v=v185"></script>
+  <link rel="stylesheet" href="min/ui-kit.css?v=v185">
+  <link rel="stylesheet" href="min/widgets.css?v=v185">
+  <link rel="stylesheet" href="min/blocks.css?v=v185">
+  <link rel="stylesheet" href="min/exam-prep.css?v=v185">
+  <link rel="stylesheet" href="min/blocker.css?v=v185">
+  <link rel="stylesheet" href="min/account.css?v=v185">
+  <link rel="stylesheet" href="min/ops.css?v=v185">
+  <link rel="stylesheet" href="min/mobile.css?v=v185">
+  <link rel="stylesheet" href="min/pomo-scene.css?v=v185">
+  <link rel="stylesheet" href="min/task-wheel.css?v=v185">
+  <link rel="stylesheet" href="min/task-plus.css?v=v185">
+  <link rel="stylesheet" href="min/first-run.css?v=v185">
+  <link rel="stylesheet" href="min/layout2.css?v=v185">
+  <link rel="stylesheet" href="min/layout3.css?v=v185">
+  <link rel="stylesheet" href="min/layout4.css?v=v185">
+  <link rel="stylesheet" href="min/phone.css?v=v185">
+  <link rel="stylesheet" href="min/landing.css?v=v185">
+  <script src="min/layout2.js?v=v185"></script>
+  <script src="min/phone.js?v=v185"></script>
 </head>
 <body>
-<script src="min/landing.js?v=v184"></script>
+<script src="min/landing.js?v=v185"></script>
 
 
 <div id="guest-save-banner" class="guest-save-banner" style="display:none">
@@ -201,7 +201,7 @@
     <button class="tab"        id="tab-sat"     data-tab="sat"     onclick="showTab('sat')" data-i18n="tab_sat">📐 SAT</button>
     <button class="tab"        id="tab-cefr"    data-tab="cefr"    onclick="showTab('cefr')" style="display:none">📘 CEFR</button>
     <button class="tab"        id="tab-pomo"    data-tab="pomo"    onclick="pomoOpenModal()" data-i18n-title="pomo_nav_tab_title">⏱️ <span id="pomo-header-label">Pomodoro</span></button>
-    <button class="tab"        id="tab-blocker" data-tab="blocker" onclick="showTab('blocker')">🔒 Focusgate</button>
+    <button class="tab"        id="tab-blocker" data-tab="blocker" onclick="showTab('blocker')">🔒 App blocker</button>
     <button class="tab"        id="tab-hub"     data-tab="hub"     onclick="showTab('hub')">🚀 Hub</button>
   </div>
 
@@ -1282,7 +1282,7 @@
           <span class="settings-sub-header-left">
             <span class="settings-sub-icon">🔒</span>
             <span style="min-width:0">
-              <span class="settings-sub-title">Focusgate</span>
+              <span class="settings-sub-title">App blocker</span>
               <span class="settings-sub-subtitle fg-set-sub" data-l3="Ekran vaqti, limitlar va bloklash|Screen time, limits and blocking|Экранное время, лимиты и блокировка">Ekran vaqti, limitlar va bloklash</span>
             </span>
           </span>
@@ -3556,27 +3556,27 @@
 
 
 
-  <script src="min/ui-kit.js?v=v184"></script>
+  <script src="min/ui-kit.js?v=v185"></script>
   <!-- Lug'at: faqat tanlangan til (qolganini script.js → luLoadDict kerak bo'lganda oladi) -->
   <script>(function(){var l='';try{var m=(localStorage.getItem('todolist_app_state')||'').match(/"language":"(uz|en|ru)"/);l=m?m[1]:window._ludFirstLang||localStorage.getItem('ludLang')||'';}catch(e){}
-    window.LU_LANG=/^(uz|en|ru)$/.test(l)?l:'en';document.write('<script src="min/i18n-'+window.LU_LANG+'.js?v=v184"><\/script>');})();</script>
-  <script src="min/script.js?v=v184"></script>
-  <script src="min/widgets.js?v=v184"></script>
-  <script src="min/effects.js?v=v184"></script>
-<script src="min/card-tags.js?v=v184"></script>
-  <script src="min/extras.js?v=v184"></script>
-  <script src="min/task-wheel.js?v=v184"></script>
-  <script src="min/blocks.js?v=v184"></script>
-  <script src="min/account.js?v=v184"></script>
-  <script src="min/sync2.js?v=v184"></script>
-  <script src="min/feedback-images.js?v=v184"></script>
-  <script src="min/ics.js?v=v184"></script>
-  <script src="min/task-plus.js?v=v184"></script>
-  <script src="min/simple.js?v=v184"></script>
-  <script src="min/first-run.js?v=v184"></script>
-  <script src="min/week-share.js?v=v184"></script>
-  <script src="min/ops.js?v=v184"></script>
-  <script src="min/pomo-scene.js?v=v184"></script>
-  <script src="min/router.js?v=v184"></script>
+    window.LU_LANG=/^(uz|en|ru)$/.test(l)?l:'en';document.write('<script src="min/i18n-'+window.LU_LANG+'.js?v=v185"><\/script>');})();</script>
+  <script src="min/script.js?v=v185"></script>
+  <script src="min/widgets.js?v=v185"></script>
+  <script src="min/effects.js?v=v185"></script>
+<script src="min/card-tags.js?v=v185"></script>
+  <script src="min/extras.js?v=v185"></script>
+  <script src="min/task-wheel.js?v=v185"></script>
+  <script src="min/blocks.js?v=v185"></script>
+  <script src="min/account.js?v=v185"></script>
+  <script src="min/sync2.js?v=v185"></script>
+  <script src="min/feedback-images.js?v=v185"></script>
+  <script src="min/ics.js?v=v185"></script>
+  <script src="min/task-plus.js?v=v185"></script>
+  <script src="min/simple.js?v=v185"></script>
+  <script src="min/first-run.js?v=v185"></script>
+  <script src="min/week-share.js?v=v185"></script>
+  <script src="min/ops.js?v=v185"></script>
+  <script src="min/pomo-scene.js?v=v185"></script>
+  <script src="min/router.js?v=v185"></script>
 </body>
 </html>

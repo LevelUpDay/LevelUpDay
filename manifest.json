@@ -83,8 +83,8 @@
       ]
     },
     {
-      "name": "Focusgate — ilova bloklovchi",
-      "short_name": "Focusgate",
+      "name": "App blocker — ilova va saytlarni bloklash",
+      "short_name": "App blocker",
       "description": "Ekran vaqti va bloklash",
       "url": "./?action=focusgate",
       "icons": [

@@ -83,6 +83,8 @@ html.layout-mobile #x-bnav button:nth-child(2):nth-last-child(3) { margin-right:
 body:has(#x-bnav > button:nth-child(4):last-child) #ph-add { right: auto; left: 50%; margin-left: -30px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 0 0 5px var(--ph-bar); }
 html.layout-mobile body:not(:has(#x-bnav > button:nth-child(4):last-child)) { padding-bottom: calc(var(--ph-nav) + 92px) !important; } /* suzuvchi "+" oxirgi vazifani to'smasin */
 html.lud-land #ph-add, body:has(#pomo-modal-overlay.open) #ph-add { display: none; }
+/* App blocker: o'ngdagi yoqish tugmalarini yopib qo'ymasin (pastki qator o'rtasidagi "+" qoladi) */
+body:has(#view-blocker:not([style*="none"])):not(:has(#x-bnav > button:nth-child(4):last-child)) #ph-add { display: none; }
 html.layout-mobile :is(#x-bnav button, #ph-add, #ph-today button, #ph-find):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 html.layout-mobile :is(.toast, #undo-toast, .luw-toasts, #focus-mini-player, #reyting-myrank-panel) { bottom: calc(var(--ph-nav) + 20px) !important; }
 

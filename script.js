@@ -3957,7 +3957,7 @@ function showExportSelectModal() {
     { id: 'tasks', label: '✅ ' + _cl("Vazifalar", "Tasks", "Задачи"), color: '#FDBA74', border: 'rgba(249,115,22,0.4)', bg: 'rgba(249,115,22,0.08)' },
     { id: 'rewards', label: '🎁 ' + _cl("Mukofotlar", "Rewards", "Награды"), color: '#F9A8D4', border: 'rgba(236,72,153,0.4)', bg: 'rgba(236,72,153,0.08)' },
     { id: 'settings', label: '🎨 ' + _cl("Sozlamalar (dizayn, ovoz, pomodoro)", "Settings (design, sound, pomodoro)", "Настройки (дизайн, звук, помодоро)"), color: '#FDE68A', border: 'rgba(234,179,8,0.4)', bg: 'rgba(234,179,8,0.08)' },
-    { id: 'focusgate', label: '🛡 Focusgate (' + _cl("limitlar, kategoriyalar", "limits, categories", "лимиты, категории") + ')', color: '#67E8F9', border: 'rgba(6,182,212,0.4)', bg: 'rgba(6,182,212,0.08)' },
+    { id: 'focusgate', label: '🛡 App blocker (' + _cl("limitlar, kategoriyalar", "limits, categories", "лимиты, категории") + ')', color: '#67E8F9', border: 'rgba(6,182,212,0.4)', bg: 'rgba(6,182,212,0.08)' },
     { id: 'all', label: '🎯 ' + _cl("Barchasi", "Everything", "Всё"), color: '#86EFAC', border: 'rgba(34,197,94,0.4)', bg: 'rgba(34,197,94,0.08)' }
   ];
 
@@ -4034,7 +4034,7 @@ function showExportSelectModal() {
   });
 }
 
-var EXPORT_TYPE_LABELS; luOnLang(function () { EXPORT_TYPE_LABELS = { ielts: 'IELTS/SAT', stats: _cl('Statistika', 'Stats', 'Статистика'), tasks: _cl('Vazifalar', 'Tasks', 'Задачи'), rewards: _cl('Mukofotlar', 'Rewards', 'Награды'), settings: _cl('Sozlamalar', 'Settings', 'Настройки'), focusgate: 'Focusgate', all: _cl('Barchasi', 'All', 'Все') }; });
+var EXPORT_TYPE_LABELS; luOnLang(function () { EXPORT_TYPE_LABELS = { ielts: 'IELTS/SAT', stats: _cl('Statistika', 'Stats', 'Статистика'), tasks: _cl('Vazifalar', 'Tasks', 'Задачи'), rewards: _cl('Mukofotlar', 'Rewards', 'Награды'), settings: _cl('Sozlamalar', 'Settings', 'Настройки'), focusgate: 'App blocker', all: _cl('Barchasi', 'All', 'Все') }; });
 // 'todolist_' prefiksisiz, lekin foydalanuvchiga tegishli kalitlar (qurilmaga xos — auth, navbat, kesh — kirmaydi)
 var EXPORT_LS_GROUPS = {
   stats: ['pomoLogs', 'pomoBreakStats'],
@@ -4057,7 +4057,7 @@ async function _exportFgConfig() {
 function _backupPartLabel(p) {
   var m = { tasks: _cl('✅ Vazifalar', '✅ Tasks', '✅ Задачи'), state: _cl('📊 Statistika, tanga tarixi, odatlar', '📊 Stats, coin history, habits', '📊 Статистика, история монет, привычки'),
     exams: '📚 IELTS/SAT', rewards: _cl('🎁 Mukofotlar', '🎁 Rewards', '🎁 Награды'), settings: _cl('🎨 Dizayn, ovoz, pomodoro', '🎨 Design, sound, pomodoro', '🎨 Дизайн, звук, помодоро'),
-    focusgate: _cl('🛡 Focusgate: limitlar, kategoriyalar', '🛡 Focusgate: limits, categories', '🛡 Focusgate: лимиты, категории') };
+    focusgate: _cl('🛡 App blocker: limitlar, kategoriyalar', '🛡 App blocker: limits, categories', '🛡 App blocker: лимиты, категории') };
   return m[p] || p;
 }
 function _backupParts(data, isAll) {
@@ -4382,7 +4382,7 @@ async function _importFgConfig(fg) {
   try {
     var r = await supabase.from('fg_config').select('config').eq('user_id', S.cloudUserId).maybeSingle();
     var cur = (r && r.data && r.data.config) || {};
-    if (cur.strict) { toast('🔐 Focusgate: ' + _cl('qat\'iy rejim yoqilgan — limitlar tiklanmadi', 'strict mode is on — limits were not restored', 'строгий режим — лимиты не восстановлены')); return false; }
+    if (cur.strict) { toast('🔐 App blocker: ' + _cl('qat\'iy rejim yoqilgan — limitlar tiklanmadi', 'strict mode is on — limits were not restored', 'строгий режим — лимиты не восстановлены')); return false; }
     var nc = Object.assign({}, cur, fg);
     _FG_KEEP.forEach(function (k) { if (cur[k] !== undefined) nc[k] = cur[k]; else delete nc[k]; });
     var u = await supabase.from('fg_config').upsert({ user_id: S.cloudUserId, config: nc, updated_at: new Date().toISOString() });
@@ -6544,7 +6544,7 @@ function renderRewardLinksBox(boxId, isEdit) {
     (arr.length ? '<small class="rw-links-note">' + (blk ? '🔒 ' + _cl('Vaqt tugasa bloklanadi', 'Blocked when time runs out', 'Блокируется, когда время закончится') : '⏱ ' + _cl('Faqat vaqt hisoblanadi', 'Time is only counted', 'Только учёт времени')) +
       ' · 🔗 ' + (devs && devs.length ? devs.length + ' ' + _cl('ta qurilmada', 'devices', 'устр.') : _cl('barcha qurilmalarda', 'all devices', 'все устройства')) + '</small>' : '');
   box.querySelector('.rw-links-btn').onclick = function () {
-    if (!window.LUFocusgate) { var _bt = this; luNeed('focus').then(function () { _bt.click(); }, function () { toast('⚠️ Focusgate'); }); return; }
+    if (!window.LUFocusgate) { var _bt = this; luNeed('focus').then(function () { _bt.click(); }, function () { toast('⚠️ App blocker'); }); return; }
     window.LUFocusgate.pickApps(arr, function (list, block, dv) {
       dv = Array.isArray(dv) ? dv : [];
       if (isEdit) { _editRewardLinks = list; _editRewardLinkBlock = block; _editRewardLinkDevs = dv; } else { _rewardLinks = list; _rewardLinkBlock = block; _rewardLinkDevs = dv; }
@@ -14206,7 +14206,7 @@ function openResetOptionsModal() {
       _rstOptRow('ro-stats-cb', '📊', _cl('Statistika va tangalar (XP, streak, 🪙, 💎, tarix, 🍅 Pomodoro)', 'Stats & coins (XP, streak, 🪙, 💎, history, 🍅 Pomodoro)', 'Статистика и монеты (XP, серия, 🪙, 💎, история, 🍅 Pomodoro)')) +
       _rstOptRow('ro-tasks-cb', '📋', t('reset_opt_tasks')) +
       _rstOptRow('ro-diary-cb', '📔', _cl('Kundalik (kayfiyat, uyqu)', 'Journal (mood, sleep)', 'Дневник (настроение, сон)')) +
-      (window.LUFocusgate && window.LUFocusgate.resetStats ? _rstOptRow('ro-fg-cb', '🛡', _cl('Focusgate (ekran vaqti, bloklash tarixi, fokus sessiyalari)', 'Focusgate (screen time, block history, focus sessions)', 'Focusgate (экранное время, история блокировок, сессии фокуса)')) : '') +
+      (window.LUFocusgate && window.LUFocusgate.resetStats ? _rstOptRow('ro-fg-cb', '🛡', _cl('App blocker (ekran vaqti, bloklash tarixi, fokus sessiyalari)', 'App blocker (screen time, block history, focus sessions)', 'App blocker (экранное время, история блокировок, сессии фокуса)')) : '') +
       examsRowHtml +
       _rstOptRow('ro-all-cb', '💥', t('reset_opt_all')) +
     '</div>' +
@@ -14222,7 +14222,7 @@ function openResetOptionsModal() {
   var cbTasks = document.getElementById('ro-tasks-cb');
   var cbDiary = document.getElementById('ro-diary-cb');
   var cbExams = document.getElementById('ro-exams-cb'); // mavjud bo'lmasa null
-  var cbFg = document.getElementById('ro-fg-cb'); // Focusgate (mavjud bo'lmasa null)
+  var cbFg = document.getElementById('ro-fg-cb'); // App blocker (mavjud bo'lmasa null)
   var cbAll = document.getElementById('ro-all-cb');
   var confirmBtn = document.getElementById('reset-opts-confirm');
   var toggleables = [cbStats, cbTasks, cbDiary, cbFg, cbExams].filter(Boolean);
@@ -14258,9 +14258,9 @@ function openResetOptionsModal() {
     // 🛡 Focusgate: serverdagi ekran vaqti/tarix va qurilmalardagi hisob (S tozalanishidan OLDIN chaqiriladi)
     if (doFg && window.LUFocusgate && window.LUFocusgate.resetStats) {
       window.LUFocusgate.resetStats().then(function () {
-        toast('🛡 ' + _cl('Focusgate statistikasi tozalandi', 'Focusgate stats cleared', 'Статистика Focusgate очищена'));
+        toast('🛡 ' + _cl('App blocker statistikasi tozalandi', 'App blocker stats cleared', 'Статистика App blocker очищена'));
       }, function (e) {
-        toast('⚠️ Focusgate: ' + _cl('tozalab bo\'lmadi', 'could not clear', 'не удалось очистить') + (e && e.message ? ' (' + e.message + ')' : ''));
+        toast('⚠️ App blocker: ' + _cl('tozalab bo\'lmadi', 'could not clear', 'не удалось очистить') + (e && e.message ? ' (' + e.message + ')' : ''));
       });
     }
     var onlyFg = doFg && !cbAll.checked && !doStats && !doTasks && !doDiary && !examTypes.length;
@@ -19818,8 +19818,8 @@ function getBadgeGroups() {
     { key: 'focus', ico: '🧘', label: function () { return t('badge_group_focus'); }, unit: function () { return t('badge_unit_days'); }, targets: T.focus, icons: ['🥉', '🥈', '🥇', '🏅', '👑'], value: function () { return getSecretBestStreak(); }, desc: function (n) { return t('badge_desc_focus').replace('{n}', n); } },
     { key: 'level', ico: '⭐', label: u('Daraja', 'Level', 'Уровень'), unit: u('daraja', 'level', 'ур.'), targets: [2, 3, 4, 5, 7], icons: ['🌱', '🌿', '🌳', '⭐', '👑'], value: function (s) { try { return getLevel(s.xp || 0).level; } catch (e) { return 1; } }, desc: function (n) { return _cl(n + '-darajaga chiqing', 'Reach level ' + n, 'Достигните ' + n + '-го уровня'); } },
     { key: 'pomo', ico: '🍅', label: u('Pomodoro', 'Pomodoro', 'Pomodoro'), unit: u('daq', 'min', 'мин'), targets: [60, 300, 1000, 3000, 10000], icons: ['🍅', '⏱️', '🕰️', '🏃', '👑'], value: function () { return badgePomoMin(); }, desc: function (n) { return _cl('Pomodoro bilan jami ' + n + ' daqiqa ishlang', 'Work ' + n + ' minutes in total with Pomodoro', 'Наработайте ' + n + ' минут с Pomodoro'); } },
-    { key: 'deep', ico: '🎯', label: u('Chuqur fokus', 'Deep focus', 'Глубокий фокус'), unit: u('daq', 'min', 'мин'), targets: [60, 300, 1000, 3000, 6000], icons: ['🎯', '🧠', '🔭', '🚀', '👑'], value: badgeDeepMin, desc: function (n) { return _cl('Fokus rejimi va Focusgate fokusida jami ' + n + ' daqiqa', n + ' minutes in Focus mode and Focusgate focus', n + ' минут в режиме фокуса и Focusgate'); } },
-    { key: 'fg', ico: '🛡', label: u('Limitda qolish', 'Within limits', 'В пределах лимитов'), unit: u('kun', 'days', 'дн.'), targets: [1, 3, 7, 14, 30], icons: ['🛡', '🧱', '🏰', '🗿', '👑'], value: function (s) { return (s.focusgate && s.focusgate.goodDays) || 0; }, desc: function (n) { return _cl('Focusgate limitlarida ' + n + ' kun qoling', 'Stay within your Focusgate limits for ' + n + ' days', 'Оставайтесь в лимитах Focusgate ' + n + ' дн.'); } },
+    { key: 'deep', ico: '🎯', label: u('Chuqur fokus', 'Deep focus', 'Глубокий фокус'), unit: u('daq', 'min', 'мин'), targets: [60, 300, 1000, 3000, 6000], icons: ['🎯', '🧠', '🔭', '🚀', '👑'], value: badgeDeepMin, desc: function (n) { return _cl('Fokus rejimi va App blocker fokusida jami ' + n + ' daqiqa', n + ' minutes in Focus mode and App blocker focus', n + ' минут в режиме фокуса и App blocker'); } },
+    { key: 'fg', ico: '🛡', label: u('Limitda qolish', 'Within limits', 'В пределах лимитов'), unit: u('kun', 'days', 'дн.'), targets: [1, 3, 7, 14, 30], icons: ['🛡', '🧱', '🏰', '🗿', '👑'], value: function (s) { return (s.focusgate && s.focusgate.goodDays) || 0; }, desc: function (n) { return _cl('App blocker limitlarida ' + n + ' kun qoling', 'Stay within your App blocker limits for ' + n + ' days', 'Оставайтесь в лимитах App blocker ' + n + ' дн.'); } },
     { key: 'spin', ico: '🎰', label: u('Spin', 'Spin', 'Спин'), unit: u('marta', 'spins', 'раз'), targets: [5, 25, 50, 100, 250], icons: ['🎰', '🍀', '🎲', '💫', '👑'], value: function (s) { return s.spinTotal || 0; }, desc: function (n) { return _cl(n + ' marta spin aylantiring', 'Spin ' + n + ' times', 'Крутите спин ' + n + ' раз'); } },
     { key: 'boss', ico: '🐉', label: u('Boss', 'Boss', 'Босс'), unit: u('g\'alaba', 'wins', 'побед'), targets: [1, 3, 5, 10, 20], icons: ['⚔️', '🛡️', '🐉', '🔥', '👑'], value: function (s) { return s.bossWins || 0; }, desc: function (n) { return _cl(n + ' ta bossni yenging', 'Defeat ' + n + ' bosses', 'Победите ' + n + ' боссов'); } },
     { key: 'mood', ico: '😊', label: u('Kayfiyat kundaligi', 'Mood journal', 'Дневник настроения'), unit: u('kun', 'days', 'дн.'), targets: [3, 7, 30, 60, 100], icons: ['🙂', '😊', '😄', '🤩', '👑'], value: function (s) { return Object.keys(s.moods || {}).length; }, desc: function (n) { return _cl('Kayfiyatni ' + n + ' kun belgilang', 'Log your mood on ' + n + ' days', 'Отмечайте настроение ' + n + ' дн.'); } },
@@ -19832,12 +19832,12 @@ function getBadgeGroups() {
 function getSpecialBadges() {
   var fg = function (s) { return s.focusgate || {}; };
   return [
-    { id: 'sp_pc', icon: '💻', l: ['Kompyuter ulandi', 'PC connected', 'ПК подключён'], d: ['Focusgate Windows dasturini ulang', 'Connect the Focusgate Windows app', 'Подключите Focusgate для Windows'], ok: function (s) { return !!fg(s).pc; } },
+    { id: 'sp_pc', icon: '💻', l: ['Kompyuter ulandi', 'PC connected', 'ПК подключён'], d: ['App blocker Windows dasturini ulang', 'Connect the App blocker Windows app', 'Подключите App blocker для Windows'], ok: function (s) { return !!fg(s).pc; } },
     { id: 'sp_ext', icon: '🧩', l: ['Kengaytma', 'Extension', 'Расширение'], d: ['Brauzer kengaytmasini o\'rnating', 'Install the browser extension', 'Установите расширение браузера'], ok: function (s) { return !!fg(s).ext; } },
     { id: 'sp_tg', icon: '✈️', l: ['Telegram', 'Telegram', 'Telegram'], d: ['Telegram botni ulang', 'Connect the Telegram bot', 'Подключите Telegram-бота'], ok: function (s) { return !!fg(s).tg; } },
-    { id: 'sp_focus1', icon: '🏁', l: ['Birinchi fokus', 'First focus', 'Первый фокус'], d: ['Focusgate fokus sessiyasini oxirigacha yakunlang', 'Finish a Focusgate focus session', 'Завершите сессию фокуса в Focusgate'], ok: function (s) { return (fg(s).focusDone || 0) >= 1; } },
+    { id: 'sp_focus1', icon: '🏁', l: ['Birinchi fokus', 'First focus', 'Первый фокус'], d: ['App blocker fokus sessiyasini oxirigacha yakunlang', 'Finish an App blocker focus session', 'Завершите сессию фокуса в App blocker'], ok: function (s) { return (fg(s).focusDone || 0) >= 1; } },
     { id: 'sp_together', icon: '🤝', l: ['Birga kuchliroq', 'Better together', 'Вместе сильнее'], d: ['Do\'stingizning fokusiga qo\'shiling', 'Join a friend\'s focus session', 'Присоединитесь к фокусу друга'], ok: function (s) { return !!fg(s).joined; } },
-    { id: 'sp_strict', icon: '🔐', l: ['Temir iroda', 'Iron will', 'Железная воля'], d: ['Focusgate\'da qat\'iy rejimni yoqing', 'Turn on Focusgate strict mode', 'Включите строгий режим Focusgate'], ok: function (s) { return !!fg(s).strictUsed; } },
+    { id: 'sp_strict', icon: '🔐', l: ['Temir iroda', 'Iron will', 'Железная воля'], d: ['App blocker\'da qat\'iy rejimni yoqing', 'Turn on App blocker strict mode', 'Включите строгий режим App blocker'], ok: function (s) { return !!fg(s).strictUsed; } },
     { id: 'sp_cat', icon: '🗂', l: ['Tartib ustasi', 'Organizer', 'Организатор'], d: ['Butun kategoriyaga limit qo\'ying', 'Set a limit on a whole category', 'Поставьте лимит на категорию'], ok: function (s) { return !!fg(s).catRule; } },
     { id: 'sp_week', icon: '🗓', l: ['Mukammal hafta', 'Perfect week', 'Идеальная неделя'], d: ['7 kunlik streakka erishing', 'Reach a 7-day streak', 'Достигните серии в 7 дней'], ok: function (s) { return (s.bestStreak || s.streak || 0) >= 7; } }
   ];
@@ -23567,7 +23567,7 @@ var WS_TOTAL_STEPS = 4;
 function wsVisualScene() {
   var feats = [
     ['🍅', _cl('Pomodoro taymer bilan ishlang', 'Work with a Pomodoro timer', 'Работайте с таймером Pomodoro')],
-    ['🛡', _cl('Focusgate chalg\'ituvchi sayt va dasturlarni bloklaydi', 'Focusgate blocks distracting sites and apps', 'Focusgate блокирует отвлекающие сайты и приложения')],
+    ['🛡', _cl('App blocker chalg\'ituvchi sayt va dasturlarni bloklaydi', 'App blocker blocks distracting sites and apps', 'App blocker блокирует отвлекающие сайты и приложения')],
     ['🪙', _cl('Vazifa bajarib tanga va XP yig\'ing', 'Earn coins and XP for tasks done', 'Зарабатывайте монеты и XP за задачи')],
     ['👥', _cl('Do\'stlar bilan reytingda bellashing', 'Compete with friends on the leaderboard', 'Соревнуйтесь с друзьями в рейтинге')]
   ];

@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   // tab → manzil (bosh sahifa = vazifalar)
-  var TAB2SLUG = { tasks: '', profile: 'profile', rewards: 'rewards', goals: 'goals', hub: 'hub', blocker: 'focusgate',
+  var TAB2SLUG = { tasks: '', profile: 'profile', rewards: 'rewards', goals: 'goals', hub: 'hub', blocker: 'app-blocker',
     spin: 'spin', tarix: 'coins', chest: 'chest', ielts: 'ielts', sat: 'sat', cefr: 'cefr', reyting: 'leaderboard' };
   // Oynalar ko'rinishidagi bo'limlar (ustida ochiladi)
   var EXTRA = {
@@ -19,6 +19,7 @@
   };
   var SLUG2TAB = {}; Object.keys(TAB2SLUG).forEach(function (t) { if (TAB2SLUG[t]) SLUG2TAB[TAB2SLUG[t]] = t; });
   SLUG2TAB.tasks = 'tasks';
+  SLUG2TAB.focusgate = 'blocker'; // eski manzil (kengaytma va Telegram xabarlaridagi havolalar)
   function known(slug) { return !!(SLUG2TAB[slug] || EXTRA[slug]); }
 
   // Ilovaning asosiy papkasi: /LevelUpDay/ (oxirgi bo'lim nomi olib tashlanadi)
@@ -81,6 +82,8 @@
     // 404.html dan qaytish: ?r=profile → /LevelUpDay/profile
     var r = (location.search.match(/[?&]r=([A-Za-z-]+)/) || [])[1];
     if (r && known(r.toLowerCase())) { try { history.replaceState({ lud: r }, '', urlFor(r.toLowerCase())); } catch (e) {} }
+    // Ulashilgan eski havolalar: #focusgate / #app-blocker
+    if (/^#(focusgate|app-blocker)$/.test(location.hash || '')) { try { history.replaceState({ lud: 'app-blocker' }, '', urlFor('app-blocker')); } catch (e) {} }
     var slug = slugNow();
     _cur = SLUG2TAB[slug] ? (slug === 'tasks' ? '' : slug) : '';
     if (slug) setTimeout(function () { apply(slug); }, 0);
