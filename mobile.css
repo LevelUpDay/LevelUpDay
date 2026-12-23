@@ -22,9 +22,6 @@
   html:not(.layout-desktop) .task-card .task-note { font-size: 12.5px; }
 
   /* --- Maqsadlar: filtr tugmalari bitta qatorda, gorizontal aylantiriladi --- */
-  html:not(.layout-desktop) #goals-filter-bar { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; margin-right: -16px; padding-right: 16px; }
-  html:not(.layout-desktop) #goals-filter-bar::-webkit-scrollbar { display: none; }
-  html:not(.layout-desktop) #goals-filter-bar > * { flex: none; white-space: nowrap; }
 
   /* --- Hub: Matrix / Statistika plitkalari bo'limlar bilan bir xil o'lchamda --- */
   html:not(.layout-desktop) .x-hub-tools { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }

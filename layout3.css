@@ -160,8 +160,6 @@ html[data-lay="3"] .x-sec > span:first-child { font-size: 26px; }
 html[data-lay="3"] .x-hub-tools { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 
 /* Maqsadlar, sandiq */
-html[data-lay="3"] #goals-list { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--l3-g) !important; align-items: start; }
-html[data-lay="3"] #goals-list > :not(.lu-card):not([data-goal-id]):not([data-gid]) { grid-column: 1 / -1; }
 html[data-lay="3"] .chest-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; } html[data-lay="3"] .chest-list > :not(.chest-item) { grid-column: 1 / -1; }
 
 /* Profil: chapda men, o'ngda bo'limlar */

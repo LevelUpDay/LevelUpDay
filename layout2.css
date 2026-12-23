@@ -125,8 +125,6 @@ html:is([data-lay="2"], [data-lay="4"]) #rewards-grid > :not(.rw-card) { grid-co
 html:is([data-lay="2"], [data-lay="4"]) #rewards-grid > .rw-card { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 16px; }
 html:is([data-lay="2"], [data-lay="4"]) .chest-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--l2-gap); }
 html:is([data-lay="2"], [data-lay="4"]) .chest-list > :not(.chest-item) { grid-column: 1 / -1; }
-html:is([data-lay="2"], [data-lay="4"]) #goals-list { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--l2-gap) !important; align-items: start; }
-html:is([data-lay="2"], [data-lay="4"]) #goals-list > :not(.lu-card):not([data-goal-id]):not([data-gid]) { grid-column: 1 / -1; }
 html:is([data-lay="2"], [data-lay="4"]).layout-desktop .x-secs { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--l2-gap); }
 html:is([data-lay="2"], [data-lay="4"]).layout-desktop .x-sec { min-height: 104px; font-size: 14px; }
 html:is([data-lay="2"], [data-lay="4"]).layout-desktop .x-sec > span:first-child { font-size: 30px; }

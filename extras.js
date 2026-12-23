@@ -5113,7 +5113,7 @@
   var H = function (s) { return esc(s == null ? '' : String(s)); };
   var COLORS = ['', '#7C5CFC', '#34D399', '#F5A623', '#F87171', '#60A5FA', '#EC4899', '#22D3EE'];
   function G(id) { return (S.goals || []).find(function (x) { return String(x.id) === String(id); }); }
-  function tk() { return typeof trackDate === 'function' ? trackDate() : today(); }
+  function tk() { return goalDay(); }
   function rerender() { try { save(); } catch (e) {} try { renderGoals(); } catch (e) {} try { renderGoalsCalendar(); } catch (e) {} try { render(); } catch (e) {} }
   function modal(html, cls) {
     var ov = document.createElement('div'); ov.className = 'x-ov gx-ov';
@@ -5130,7 +5130,7 @@
   function fieldsHtml(g) {
     var tasks = (S.tasks || []).filter(function (t) { return t && !t.isFrozen; }).slice(0, 300);
     return '<div class="modal-field"><label>🔢 ' + H(L('Kunlik miqdor (ixtiyoriy)', 'Daily amount (optional)', 'Дневная норма (необязательно)')) + '</label>' +
-      '<div class="gmx-row"><input type="number" id="gmx-target" min="1" max="999" inputmode="numeric" placeholder="' + H(L('masalan 8', 'e.g. 8', 'напр. 8')) + '" value="' + H(g && g.target > 1 ? g.target : '') + '">' +
+      '<div class="gmx-row"><input type="number" id="gmx-target" min="1" max="99999" inputmode="numeric" placeholder="' + H(L('masalan 8', 'e.g. 8', 'напр. 8')) + '" value="' + H(g && g.target > 1 ? g.target : '') + '">' +
       '<input type="text" id="gmx-unit" maxlength="16" placeholder="' + H(L('stakan, bet, daqiqa…', 'glasses, pages, min…', 'стаканов, страниц…')) + '" value="' + H((g && g.unit) || '') + '"></div>' +
       '<small class="gmx-hint">' + H(L("Bo'sh bo'lsa — oddiy ✓. Masalan 8 stakan suv: har stakanga +1, 8 ga yetganda kun belgilanadi.", 'Leave empty for a simple ✓. E.g. 8 glasses: +1 each, the day is marked at 8.', 'Пусто — простая ✓. Напр. 8 стаканов: +1 за каждый, день отмечается на 8.')) + '</small></div>' +
       '<div class="modal-field"><label>🎨 ' + H(L('Rang', 'Color', 'Цвет')) + '</label><div class="gmx-colors">' + COLORS.map(function (c) {
@@ -5158,7 +5158,7 @@
   window.xGoalSaveExtras = function (g) {
     var box = document.getElementById('gmx-fields'); if (!box || !box.firstChild) return;
     var tg = parseInt((document.getElementById('gmx-target') || {}).value, 10);
-    g.target = tg > 1 ? Math.min(999, tg) : null;
+    g.target = tg > 1 ? Math.min(99999, tg) : null;
     g.unit = g.target ? String((document.getElementById('gmx-unit') || {}).value || '').trim().slice(0, 16) : null;
     var sc = box.querySelector('.gmx-col.sel'); g.color = sc ? sc.dataset.c || null : (g.color || null);
     var lk = (document.getElementById('gmx-link') || {}).value; g.linkTask = lk ? (isNaN(+lk) ? lk : +lk) : null;
@@ -5173,10 +5173,17 @@
     var tgt = g.target || 1, prev = count(g, d), n = Math.max(0, Math.min(tgt * 3, prev + delta));
     g.counts[d] = n; if (!n) delete g.counts[d];
     var checked = !!(g.daysChecked && g.daysChecked[d]);
-    if (n >= tgt && !checked) { try { goalCheckToday(g.id); } catch (e) {} return; }
-    if (n < tgt && checked) { try { goalCheckToday(g.id); } catch (e) {} return; }
+    if ((n >= tgt) !== checked) { goalMark(g.id, d); return; }
     if (delta > 0) { try { SFX.click(); } catch (e) {} }
     rerender();
+  };
+
+  // Kartadagi doira: kichik miqdor — +1, katta miqdor (20 bet, 8000 qadam) — birdan to'liq; bajarilgan bo'lsa — bekor qilish
+  function stepOf(g) { return g.target <= 12 ? 1 : Math.max(1, Math.round(g.target / 10)); }
+  window.gxTap = function (id) {
+    var g = G(id); if (!g) return;
+    var n = count(g, tk()), on = !!(g.daysChecked && g.daysChecked[tk()]);
+    window.gxInc(id, on ? -Math.max(n, 1) : g.target <= 12 ? 1 : g.target - n);
   };
 
   // ---------- 📝 Kunlik izoh ----------
@@ -5245,46 +5252,58 @@
     toast(g.archived ? '🗄 ' + L('Arxivga olindi', 'Archived', 'В архиве') : '↩ ' + L('Arxivdan chiqarildi', 'Restored', 'Восстановлено'));
   };
 
-  // ---------- Kartaga qo'shimchalar ----------
-  window.xGoalCard = function (card, g, x) {
-    var d = tk();
-    var acts = card.firstElementChild && card.firstElementChild.lastElementChild;
-    if (acts) {
-      var mk = function (ic, title, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'gx-btn'; b.title = title; b.setAttribute('aria-label', title); b.textContent = ic; b.onclick = function (e) { e.stopPropagation(); fn(g.id); }; return b; };
-      var more = document.createElement('div'); more.className = 'gx-more';
-      more.appendChild(mk('📝', L('Bugungi izoh', "Today's note", 'Заметка'), window.gxNote));
-      more.appendChild(mk('📊', L('Statistika', 'Stats', 'Статистика'), window.gxStats));
-      if (!x.completed && g.repeat !== 'once') more.appendChild(mk('🗓', L('Rejali pauza', 'Planned pause', 'Плановая пауза'), window.gxPlanPause));
-      more.appendChild(mk(g.archived ? '↩' : '🗄', g.archived ? L('Arxivdan chiqarish', 'Unarchive', 'Из архива') : L('Arxivlash', 'Archive', 'В архив'), window.gxArchive));
-      card.firstElementChild.after(more);
-    }
-    var chips = card.children[1 + (acts ? 1 : 0)];
-    var addChip = function (html) { if (!chips) return; var s0 = document.createElement('span'); s0.className = 'gx-chip'; s0.innerHTML = html; chips.appendChild(s0); };
+  // ---------- Ochilgan karta: miqdor, izoh va yozuvli amallar ----------
+  window.xGoalCard = function (card, g, x, body) {
+    var d = tk(), chips = body.querySelector('.gl-chips'), addChip = function (h) { var c = document.createElement('span'); c.className = 'gx-chip'; c.innerHTML = h; chips.appendChild(c); };
     var st = goalStreak(g);
-    if (st.saved) addChip('🧊 ' + st.saved + '/' + 2);
+    if (st.saved) addChip('🧊 ' + st.saved + '/2');
     if (g.linkTask != null) { var lt = (S.tasks || []).find(function (t) { return String(t.id) === String(g.linkTask); }); if (lt) addChip('🔗 ' + H(lt.name.length > 18 ? lt.name.slice(0, 18) + '…' : lt.name)); }
-    var pl = (g.pauses || []).filter(function (p) { return p.planned && p.from > d; })[0];
-    if (pl) addChip('🗓⏸ ' + H(pl.from));
-    if (g.notes && g.notes[d]) { var nl = document.createElement('div'); nl.className = 'gx-note-line'; nl.textContent = '📝 ' + g.notes[d]; card.appendChild(nl); }
-    // 🔢 Kunlik miqdor: ✓ tugmasi o'rniga − n/maqsad +
-    if (g.target > 1 && x.due && !x.completed && !x.paused && !x.expired) {
-      var cb = card.querySelector('button[onclick^="goalCheckToday"]');
-      if (cb) {
-        var n = count(g, d), pct = Math.min(100, Math.round(n / g.target * 100));
-        var w = document.createElement('div'); w.className = 'gx-counter' + (x.checked ? ' done' : '');
-        w.innerHTML = '<button type="button" class="gx-cbtn" data-d="-1" aria-label="−1">−</button><div class="gx-cmid"><b>' + n + ' / ' + g.target + '</b><small>' + H(g.unit || '') + (x.checked ? ' · ✓' : '') + '</small><span class="gx-cbar"><i style="width:' + pct + '%"></i></span></div><button type="button" class="gx-cbtn plus" data-d="1" aria-label="+1">＋</button>';
-        w.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { window.gxInc(g.id, +b.dataset.d); }; });
-        cb.replaceWith(w);
-      }
+    var pl = (g.pauses || []).filter(function (p) { return p.planned && p.from > d; })[0]; if (pl) addChip('🗓⏸ ' + H(pl.from));
+    if (g.target > 1 && x.due && !x.paused && !x.expired && !g.archived) {
+      var n = count(g, d), sp = stepOf(g), w = document.createElement('div'); w.className = 'gx-counter' + (x.checked ? ' done' : '');
+      w.innerHTML = '<button type="button" class="gx-cbtn" data-d="' + -sp + '">−' + (sp > 1 ? sp : '') + '</button><div class="gx-cmid"><b>' + n + ' / ' + g.target + '</b><small>' + H(g.unit || '') + '</small><span class="gx-cbar"><i style="width:' + Math.min(100, Math.round(n / g.target * 100)) + '%"></i></span></div><button type="button" class="gx-cbtn plus" data-d="' + sp + '">+' + (sp > 1 ? sp : '') + '</button>';
+      w.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { window.gxInc(g.id, +b.dataset.d); }; });
+      body.insertBefore(w, body.firstChild);
     }
+    if (g.notes && g.notes[d]) { var nl = document.createElement('div'); nl.className = 'gx-note-line'; nl.textContent = '📝 ' + g.notes[d]; body.appendChild(nl); }
+    var A = [['✏️', L('Tahrirlash', 'Edit', 'Изменить'), function (id) { openGoalModal(id); }], ['📊', L('Statistika', 'Stats', 'Статистика'), window.gxStats], ['📅', L('Kalendar', 'Calendar', 'Календарь'), openGoalCalendar], ['📝', L('Izoh', 'Note', 'Заметка'), window.gxNote]];
+    if (!x.completed && g.repeat !== 'once') { A.push([x.paused ? '▶️' : '⏸', x.paused ? L('Davom etish', 'Resume', 'Продолжить') : L('Pauza', 'Pause', 'Пауза'), goalTogglePause]); if (!x.paused) A.push(['🗓', L('Rejali pauza', 'Plan a pause', 'План паузы'), window.gxPlanPause]); }
+    A.push([g.archived ? '↩' : '🗄', g.archived ? L('Qaytarish', 'Restore', 'Вернуть') : L('Arxivlash', 'Archive', 'В архив'), window.gxArchive], ['🗑', L("O'chirish", 'Delete', 'Удалить'), deleteGoal, 'del']);
+    var box = document.createElement('div'); box.className = 'gl-acts';
+    A.forEach(function (a) { var b = document.createElement('button'); b.type = 'button'; if (a[3]) b.className = a[3]; b.innerHTML = '<span>' + a[0] + '</span>' + H(a[1]); b.onclick = function () { a[2](g.id); }; box.appendChild(b); });
+    body.appendChild(box);
   };
+
+  // ---------- ⚡ Tez qo'shish: "8 stakan suv" → 💧, kuniga 8 marta ----------
+  var GUESS = [['suv|water|вод', '💧'], ['kitob|bet|read|book|page|чита|книг|стран', '📖'], ['yugur|run|бег', '🏃'], ['sport|zal|gym|workout|mashq|трен|зал', '💪'], ['ingliz|english|англ|til |language|язык|ielts', '🗣'], ['uyqu|uxla|tur|sleep|wake|сон|спать|вста', '⏰'], ['meditat|медит|nafas', '🧘'], ['telefon|phone|телефон|instagram|tiktok', '📵'], ['shakar|sugar|сахар|shirin|сладк', '🍬'], ['pul|jamg|money|save|деньг|копи', '💰'], ['namoz|duo|quron|qur\'on|pray|намаз|молит', '🤲'], ['yur|qadam|walk|step|шаг|ход', '🚶'], ['matem|math|матем', '📐'], ['kod|code|dastur|код|програм', '💻'], ['yoz|write|kundalik|journal|пис|дневник', '✍️'], ['rasm|draw|рис', '🎨'], ['ovqat|meva|sabzavot|eat|fruit|еда|фрукт|овощ', '🥗']];
+  function newGoal(o) {
+    var g = Object.assign({ id: Date.now(), name: '', desc: '', duration: 0, emoji: '🎯', startDate: trackDate(), endDate: null, done: false, daysChecked: {}, coins: 1, repeat: 'daily', penalty: 0, remind: null, pauses: [], daysPenalty: {}, days: null, interval: null, intervalStart: null, target: null, unit: null, grace: true }, o);
+    while ((S.goals || []).some(function (x) { return x.id === g.id; })) g.id++;
+    if (!S.goals) S.goals = []; S.goals.push(g); rerender(); toast(g.emoji + ' ' + L("Qo'shildi", 'Added', 'Добавлено') + ': ' + g.name); return g;
+  }
+  window.gxQuickAdd = function (text) {
+    var nm = String(text || '').trim().slice(0, 80); if (!nm) return null;
+    var low = nm.toLowerCase() + ' ', hit = GUESS.filter(function (x) { return new RegExp("(^|[^\\p{L}])(" + x[0] + ")", 'u').test(low); })[0];
+    var m = low.match(/(\d{1,5})\s*(stakan|bet|marta|ta|qadam|km|glass(?:es)?|pages?|times|steps|стакан[а-я]*|страниц[а-я]*|раз[а]?|шаг[а-я]*)(?=[^\p{L}])/u), n = m ? +m[1] : 0;
+    return newGoal({ name: nm, emoji: hit ? hit[1] : '🎯', target: n > 1 ? Math.min(99999, n) : null, unit: n > 1 ? m[2] : null });
+  };
+  (function () {
+    var f = document.getElementById('goals-add'), inp = document.getElementById('goals-add-in'); if (!f) return;
+    f.addEventListener('submit', function (e) { e.preventDefault(); if (!inp.value.trim()) { openGoalModal(); return; } window.gxQuickAdd(inp.value); inp.value = ''; });
+    document.addEventListener('click', function (e) { var m = document.querySelector('.gl-menu[open]'); if (m && !e.target.closest('.gl-menu summary')) m.open = false; });
+  })();
 
   // ---------- Ro'yxat ustidagi asboblar: andozalar, qo'lda tartib, do'st bilan odat ----------
   var _sortable = null;
   window.xGoalsListDone = function (list) {
-    var bar = document.getElementById('goals-filter-bar'); if (!bar) return;
-    var tools = document.getElementById('gx-tools');
-    if (!tools) { tools = document.createElement('div'); tools.id = 'gx-tools'; tools.className = 'gx-tools'; bar.parentNode.insertBefore(tools, bar); }
+    var tools = document.getElementById('gx-tools'); if (!tools) return;
+    var inp = document.getElementById('goals-add-in'); if (inp) inp.placeholder = L('Masalan: 8 stakan suv', 'E.g. 8 glasses of water', 'Напр.: 8 стаканов воды');
+    var em = document.getElementById('goals-empty');
+    if (em && em.style.display !== 'none') {
+      em.innerHTML = '<span>🌱</span><b>' + H(L('Kichik odatdan boshlang', 'Start with a small habit', 'Начните с маленькой привычки')) + '</b><p>' + H(L('Yuqoriga yozing yoki tayyoridan tanlang. Har kuni belgilasangiz, nihol daraxtga aylanadi.', 'Type one above or pick a ready one. Check it daily and the sprout becomes a tree.', 'Впишите выше или выберите готовую. Отмечайте каждый день — росток станет деревом.')) + '</p><div class="gl-tpls">' +
+        TPL.map(function (t0, i) { return '<button type="button" data-i="' + i + '">' + t0[0] + ' ' + H(L(t0[1][0], t0[1][1], t0[1][2])) + '</button>'; }).join('') + '</div>';
+      em.querySelector('.gl-tpls').onclick = function (e) { var b = e.target.closest('[data-i]'); if (b) addTpl(+b.dataset.i); };
+    }
     tools.innerHTML = '<button type="button" class="gx-tool" data-t="tpl">📦 ' + H(L('Andozalar', 'Templates', 'Шаблоны')) + '</button>' +
       '<button type="button" class="gx-tool' + (S.goalManualOrder ? ' on' : '') + '" data-t="ord">↕ ' + H(L("Qo'lda tartib", 'Manual order', 'Свой порядок')) + '</button>' +
       '<button type="button" class="gx-tool" data-t="sh">👥 ' + H(L("Do'st bilan odat", 'Habit with a friend', 'Привычка с другом')) + '</button>';
@@ -5292,8 +5311,9 @@
     tools.querySelector('[data-t="ord"]').onclick = function () { S.goalManualOrder = !S.goalManualOrder; if (S.goalManualOrder && !Array.isArray(S.goalOrder)) S.goalOrder = (S.goals || []).map(function (g) { return g.id; }); rerender(); toast(S.goalManualOrder ? '↕ ' + L('Kartani bosib turib sudrang', 'Hold and drag a card', 'Зажмите и перетащите') : L("Avtomatik tartib", 'Automatic order', 'Авто-порядок')); };
     tools.querySelector('[data-t="sh"]').onclick = shInvite;
     if (_sortable) { try { _sortable.destroy(); } catch (e) {} _sortable = null; }
-    if (S.goalManualOrder && window.Sortable && list.children.length > 1) {
-      _sortable = window.Sortable.create(list, { animation: 160, delay: 220, delayOnTouchOnly: true, filter: 'button, input', preventOnFilter: false, ghostClass: 'gx-ghost',
+    var grid = list.querySelector('.gl-grid');
+    if (S.goalManualOrder && window.Sortable && grid && grid.children.length > 1) {
+      _sortable = window.Sortable.create(grid, { animation: 160, delay: 220, delayOnTouchOnly: true, filter: 'button, input', preventOnFilter: false, ghostClass: 'gx-ghost',
         onEnd: function () {
           var ids = Array.prototype.map.call(list.querySelectorAll('.goal-card'), function (c) { return isNaN(+c.dataset.id) ? c.dataset.id : +c.dataset.id; });
           var rest = (S.goalOrder || []).filter(function (id) { return ids.indexOf(id) === -1; });
@@ -5313,6 +5333,10 @@
     ['🇬🇧', ['Ingliz tili — 15 daqiqa', 'English — 15 minutes', 'Английский — 15 минут'], { coins: 2 }],
     ['🚶', ['Qadamlar', 'Steps', 'Шаги'], { target: 8000, unit: ['qadam', 'steps', 'шагов'] }]
   ];
+  function addTpl(i) {
+    var t0 = TPL[i], o = t0[2];
+    return newGoal({ name: L(t0[1][0], t0[1][1], t0[1][2]), emoji: t0[0], coins: o.coins || 1, repeat: o.repeat || 'daily', days: o.days || null, target: o.target || null, unit: o.unit ? L(o.unit[0], o.unit[1], o.unit[2]) : null });
+  }
   function openTemplates() {
     var have = {}; (S.goals || []).forEach(function (g) { have[String(g.name).toLowerCase()] = 1; });
     var ov = modal('<h3 class="gx-h">📦 ' + H(L('Odat andozalari', 'Habit templates', 'Шаблоны привычек')) + '</h3><div class="gx-tpls">' + TPL.map(function (t0, i) {
@@ -5321,20 +5345,14 @@
     }).join('') + '</div>');
     ov.addEventListener('click', function (e) {
       var b = e.target.closest('[data-i]'); if (!b || b.disabled) return;
-      var t0 = TPL[+b.dataset.i], o = t0[2], nm = L(t0[1][0], t0[1][1], t0[1][2]);
-      var g = { id: Date.now(), name: nm, desc: '', duration: 0, emoji: t0[0], startDate: tk(), endDate: null, done: false, daysChecked: {}, coins: o.coins || 1,
-        repeat: o.repeat || 'daily', penalty: 0, remind: null, pauses: [], daysPenalty: {}, days: o.days || null, interval: null, intervalStart: null,
-        target: o.target || null, unit: o.unit ? L(o.unit[0], o.unit[1], o.unit[2]) : null, grace: true };
-      if (!S.goals) S.goals = []; S.goals.push(g);
-      b.disabled = true; b.querySelector('em').textContent = '✓';
-      rerender(); toast(t0[0] + ' ' + L("Qo'shildi", 'Added', 'Добавлено') + ': ' + nm);
+      addTpl(+b.dataset.i); b.disabled = true; b.querySelector('em').textContent = '✓';
     });
   }
 
   // ---------- 🔗 Vazifa bajarilsa — odat belgilanadi ----------
   window.xGoalLinkedTask = function (task) {
     if (!task) return;
-    var d = tk(), changed = false;
+    var d = today(), changed = false; // vazifa bugun bajarildi — odat ham bugunga belgilanadi
     (S.goals || []).forEach(function (g) {
       if (g.linkTask == null || String(g.linkTask) !== String(task.id) || g.archived) return;
       var chk = !!(g.daysChecked && g.daysChecked[d]);
@@ -6403,131 +6421,225 @@
 })();
 
 // ============================================================
-// 📥 INBOX v3 — sodda: BARCHA vazifalar bitta ro'yxatda (kunlarga bo'linmagan).
-// Har bir vazifa ostida qaysi kunlari/sanalari yozilgan. Amallar: ✅ bajarish,
-// ✏️ tahrirlash, 📅 boshqa kunga (kelajakka ham) ko'chirish, 🗑 o'chirish.
-// Eski Inbox IIFE'dagi yordamchilar (xInboxAddText, xCsvInbox) saqlanadi; window.xInbox shu yerda almashtiriladi.
+// 📥 INBOX v4 — barcha vazifalarni bitta joydan boshqarish.
+// Kunlar lentasi: istalgan kunni (o'tgan 3 kun, bugun, kelgusi 14 kun) tanlab, shu kun vazifasini bajarish yoki qaytarish.
+// Kelajakdagi takrorlanuvchi vazifa bajarilsa — S.taskDoneLog ga o'sha sana yoziladi va kuni kelganda bajarilgan holda turadi (checkReset).
+// "Tanlash" — bir nechta vazifani birdan bajarish / qaytarish / ko'chirish / o'chirish.
 // ============================================================
 (function () {
   'use strict';
   var L = function (uz, en, ru) { return _cl(uz, en, ru); };
   var H = function (s) { return esc(s == null ? '' : String(s)); };
-  var isOpen = false, host = null, q = '', tab = 'active', moveFor = null;
-  try { tab = localStorage.getItem('ludIb3Tab') || 'active'; } catch (e) {}
+  var isOpen = false, host = null, q = '', day = null, moveFor = null, subFor = null, selOn = false, sel = {}, findOn = false, folded = { frozen: 1 };
+  var BACK = 3, AHEAD = 14;
   function td() { return today(); }
-  function isDoneNow(t) { return t.repeat === 'once' ? !!t.done : t.doneDate === td(); }
-  function dueNow(t) { try { return taskDueToday(t); } catch (e) { return false; } }
-  function sched(t) {
-    var parts = [];
-    try { parts.push(repeatLabel(t).text); } catch (e) {}
-    if (t.repeat === 'once' && t.postponedTo && t.postponedTo > td()) parts.push('📅 ' + tkShortDate(t.postponedTo));
-    if (t.repeat === 'interval' && t.nextDate) parts.push(L('keyingi: ', 'next: ', 'след.: ') + tkShortDate(t.nextDate));
-    if (t.repeat === 'dates') { var nx = (t.dates || []).filter(function (d) { return d >= td(); }).sort(); if (nx.length) parts.push(nx.slice(0, 4).map(tkShortDate).join(', ') + (nx.length > 4 ? ' …' : '')); }
-    if (t.startTime) parts.push('🕒 ' + t.startTime + (t.endTime ? '–' + t.endTime : ''));
-    if (t.dueDate) parts.push('⏳ ' + L('muddat ', 'due ', 'срок ') + tkShortDate(t.dueDate));
-    if (t.isFrozen) parts.push('🧊 ' + (t.frozenUntil ? L('qaytadi ', 'back ', 'вернётся ') + tkShortDate(t.frozenUntil) : L('muzlatilgan', 'frozen', 'заморожено')));
-    return parts.filter(Boolean).join(' · ');
+  function T(id) { return (S.tasks || []).find(function (x) { return String(x.id) === String(id); }); }
+  function all() { return (S.tasks || []).filter(function (t) { return t && t.id != null && !t.fromParentId; }); }
+  function single(t) { return t.repeat === 'once' || t.repeat === 'interval'; } // bajarilsa keyingi sana o'zi suriladi
+  function doneOn(t, d) { return d === td() || (d > td() && single(t)) ? !!t.done : wasTaskDoneOnDate(t, d); }
+  function planned(t) { return t.repeat === 'once' ? (t.postponedTo || t.overdueOn || t.dueDate || null) : (t.done ? t._nxBak : t.nextDate) || null; }
+  function onDay(t, d) {
+    if (t.isFrozen) return false;
+    if (d === td()) return tbTaskOnDate(t, d) || (t.done && t.doneDate === d);
+    if (d > td() && single(t)) return planned(t) === d;
+    return tbTaskOnDate(t, d);
   }
-  function list() {
-    var all = (S.tasks || []).filter(function (t) { return t && t.id != null && !t.fromParentId; });
-    var qq = q.trim().toLowerCase();
-    if (qq) all = all.filter(function (t) { return String(t.name || '').toLowerCase().indexOf(qq) !== -1 || String(t.note || '').toLowerCase().indexOf(qq) !== -1; });
-    var f = all.filter(function (t) {
-      if (tab === 'frozen') return !!t.isFrozen;
-      if (tab === 'done') return !t.isFrozen && isDoneNow(t);
-      if (tab === 'all') return true;
-      return !t.isFrozen && !isDoneNow(t); // faol
+  function overdue(t) { return !t.done && !t.isFrozen && !t.skipped && (isTaskPostponedOverdue(t, td()) || !!(t.dueDate && t.dueDate < td())); }
+  function nextDay(t) { // bugundan keyingi eng yaqin bajarilmagan kun
+    if (single(t)) { var p = planned(t); return p && p > td() ? p : null; }
+    for (var i = 1; i < 62; i++) { var d = addDays(td(), i); if (tbTaskOnDate(t, d) && !wasTaskDoneOnDate(t, d)) return d; }
+    return null;
+  }
+  function subs(t, d) { try { return ensureSubtasks(t).filter(function (s) { return subtaskDueToday(s, d); }); } catch (e) { return []; } }
+  function byTime(a, b) { return String(a.d || '').localeCompare(String(b.d || '')) || String(a.t.startTime || '99').localeCompare(String(b.t.startTime || '99')) || (b.t.pinned ? 1 : 0) - (a.t.pinned ? 1 : 0); }
+
+  // ---------- Guruhlar: [kalit, sarlavha, qatorlar {t, d}] ----------
+  function groups() {
+    var qq = q.trim().toLowerCase(), A = all(), D = td();
+    if (qq) A = A.filter(function (t) { return (String(t.name || '') + ' ' + String(t.note || '')).toLowerCase().indexOf(qq) !== -1; });
+    var row = function (d) { return function (t) { return { t: t, d: d }; }; };
+    if (day) {
+      var on = A.filter(function (t) { return onDay(t, day); });
+      return [['todo', L('Bajarilmagan', 'To do', 'Не сделано'), on.filter(function (t) { return !doneOn(t, day); }).map(row(day)).sort(byTime)],
+        ['done', '✓ ' + L('Bajarilgan', 'Done', 'Сделано'), on.filter(function (t) { return doneOn(t, day); }).map(row(day))]];
+    }
+    var ov = [], now = [], later = [], done = [], fz = [];
+    A.forEach(function (t) {
+      if (t.isFrozen) { fz.push({ t: t, d: D }); return; }
+      if (t.done) done.push({ t: t, d: D });
+      else if (overdue(t)) ov.push({ t: t, d: D });
+      else if (tbTaskOnDate(t, D)) now.push({ t: t, d: D });
+      else { var n = nextDay(t); later.push({ t: t, d: n || D, no: !n }); }
+      if (!single(t)) for (var i = 1; i <= AHEAD; i++) { var d = addDays(D, i); if (wasTaskDoneOnDate(t, d)) done.push({ t: t, d: d }); } // oldindan bajarilgan kunlar
     });
-    f.sort(function (a, b) { var da = dueNow(a) ? 0 : 1, db = dueNow(b) ? 0 : 1; if (da !== db) return da - db; return String(a.startTime || '99').localeCompare(String(b.startTime || '99')) || String(a.name).localeCompare(String(b.name)); });
-    return { items: f, counts: { active: all.filter(function (t) { return !t.isFrozen && !isDoneNow(t); }).length, done: all.filter(function (t) { return !t.isFrozen && isDoneNow(t); }).length, frozen: all.filter(function (t) { return t.isFrozen; }).length, all: all.length } };
+    return [['ov', '⚠️ ' + L('Kechikkan', 'Overdue', 'Просрочено'), ov.sort(byTime)], ['now', L('Bugun', 'Today', 'Сегодня'), now.sort(byTime)], ['later', '🔮 ' + L('Keyingi kunlar', 'Upcoming', 'Впереди'), later.sort(byTime)],
+      ['done', '✓ ' + L('Bajarilgan', 'Done', 'Сделано'), done.sort(byTime)], ['frozen', '🧊 ' + L('Muzlatilgan', 'Frozen', 'Заморожены'), fz]];
   }
-  function rowHtml(t) {
-    var dn = isDoneNow(t), canCheck = !t.isFrozen && (dueNow(t) || t.repeat === 'once');
-    var cats = ''; try { cats = taskCatsOf(t).slice(0, 2).map(function (c) { return '<span class="ib3-cat">' + H(taskCatLabel(c)) + '</span>'; }).join(''); } catch (e) {}
-    return '<div class="ib3-row' + (dn ? ' done' : '') + (t.isFrozen ? ' frozen' : '') + (dueNow(t) && !dn ? ' today' : '') + '" data-id="' + t.id + '">' +
-      (canCheck ? '<button type="button" class="ib3-chk' + (dn ? ' on' : '') + '" data-a="done" aria-label="done">' + (dn ? '✓' : '') + '</button>' : '<span class="ib3-chk off" title="' + H(L('Bugun emas', 'Not today', 'Не сегодня')) + '">·</span>') +
-      '<div class="ib3-main" data-a="edit"><b>' + (t.emoji ? H(t.emoji) + ' ' : '') + H(t.name) + (dueNow(t) && !dn ? ' <em class="ib3-today">' + H(L('bugun', 'today', 'сегодня')) + '</em>' : '') + '</b>' +
-        '<small>' + H(sched(t)) + '</small>' + (cats ? '<span class="ib3-cats">' + cats + '</span>' : '') + '</div>' +
-      '<div class="ib3-acts">' +
-        '<button type="button" data-a="edit" title="' + H(L('Tahrirlash', 'Edit', 'Изменить')) + '">✏️</button>' +
-        '<button type="button" data-a="move" title="' + H(L('Boshqa kunga ko\'chirish', 'Move to another day', 'Перенести на другой день')) + '">📅</button>' +
-        (t.isFrozen ? '<button type="button" data-a="unfz" title="' + H(L('Muzlatishdan chiqarish', 'Unfreeze', 'Разморозить')) + '">🔥</button>' : '') +
-        '<button type="button" data-a="del" class="del" title="' + H(L('O\'chirish', 'Delete', 'Удалить')) + '">🗑</button>' +
-      '</div>' +
-      (moveFor === t.id ? moveHtml(t) : '') + '</div>';
+
+  // ---------- Bajarish / qaytarish ----------
+  function toggle(t, d) {
+    if (t.isFrozen) { unfreezeTask(t.id); return; }
+    if (d === td() && t.skipped && !t.done) { unskipTask(t.id); return; }
+    if (d === td() || (d > td() && single(t))) toggleTask(t.id); else calToggleTaskDone(t.id, d);
   }
-  function moveHtml(t) {
-    var tm = new Date(); tm.setDate(tm.getDate() + 1);
-    var tmk = tm.getFullYear() + '-' + String(tm.getMonth() + 1).padStart(2, '0') + '-' + String(tm.getDate()).padStart(2, '0');
-    var nw = new Date(); nw.setDate(nw.getDate() + 7); var nwk = nw.getFullYear() + '-' + String(nw.getMonth() + 1).padStart(2, '0') + '-' + String(nw.getDate()).padStart(2, '0');
-    var rep = ['daily', 'weekdays', 'custom-days', 'weekly'].indexOf(t.repeat) !== -1;
-    if (rep) return '<div class="ib3-move"><span>' + H(L('Takrorlanuvchi vazifani ko\'chirib bo\'lmaydi — kunlarini ✏️ tahrirlashda o\'zgartiring.', 'A repeating task can\'t be moved — change its days in ✏️ Edit.', 'Повторяющуюся задачу нельзя перенести — измените дни в ✏️.')) + '</span></div>';
-    return '<div class="ib3-move"><button type="button" data-mv="' + td() + '">' + H(L('Bugun', 'Today', 'Сегодня')) + '</button><button type="button" data-mv="' + tmk + '">' + H(L('Ertaga', 'Tomorrow', 'Завтра')) + '</button>' +
-      '<button type="button" data-mv="' + nwk + '">' + H(L('1 haftadan keyin', 'In a week', 'Через неделю')) + '</button><input type="date" class="ib3-date" min="' + td() + '"><button type="button" class="ok" data-mv="pick">OK</button></div>';
+  // Ko'p vazifa: har biri uchun alohida oyna, toast va chizish bo'lmaydi
+  function bulkSet(rows, want) {
+    var n = 0, W = ['render', 'save', 'toast', 'confetti', 'renderStats', 'renderBadges', 'renderCalendar', 'showDayDetail', 'showUndoToast'], keep = {}, done = [];
+    W.forEach(function (k) { keep[k] = window[k]; window[k] = function () {}; });
+    try {
+      rows.forEach(function (r) {
+        var t = T(r.t.id); if (!t || t.isFrozen || doneOn(t, r.d) === want) return;
+        if (r.d < td() && (isDateFrozen(r.d) || isDateOffline(r.d))) return;
+        if (want && r.d === td() && t.skipped) unskipTask(t.id);
+        if (want) { _suppressAutoParentComplete = true; try { subs(t, r.d).forEach(function (s) { if (!subtaskDoneOnDate(t.id, s.id, r.d) && !s.skipped) toggleSubtask(t.id, s.id, r.d, true); }); } finally { _suppressAutoParentComplete = false; } }
+        if (r.d === td() || (r.d > td() && single(t))) toggleTaskInternal(t.id); else calToggleTaskDoneInternal(t.id, r.d);
+        n++; done.push(r);
+      });
+    } finally { W.forEach(function (k) { window[k] = keep[k]; }); }
+    save(); window.render(); try { renderStats(); renderBadges(); } catch (e) {}
+    if (n) { if (want) { try { confetti(); } catch (e) {} } }
+    return done;
   }
+
   function moveTo(t, d) {
-    if (!d) return;
     if (t.repeat === 'interval') t.nextDate = d;
-    else if (t.repeat === 'dates') { var ds = (t.dates || []).filter(function (x) { return x !== td(); }); if (ds.indexOf(d) === -1) ds.push(d); t.dates = ds.sort(); }
-    else { t.postponedTo = d > td() ? d : null; t.overdueFrom = null; t.overdueOn = null; if (t.done && t.repeat === 'once') { t.done = false; t.doneDate = null; } }
+    else if (t.repeat === 'dates') { var from = day && (t.dates || []).indexOf(day) !== -1 ? day : td(), ds = (t.dates || []).filter(function (x) { return x !== from; }); if (ds.indexOf(d) === -1) ds.push(d); t.dates = ds.sort(); }
+    else if (t.repeat === 'once') { if (t.done) toggleTask(t.id); t.postponedTo = d > td() ? d : null; }
+    else return false;
+    t.overdueFrom = null; t.overdueOn = null; t.skipped = false; t.skippedDate = null;
     if (t.isFrozen) { t.isFrozen = false; t.frozenAt = null; t.frozenUntil = null; }
-    moveFor = null; save(); try { render(); } catch (e) {}
-    toast('📅 ' + (d === td() ? L('Bugunga ko\'chirildi', 'Moved to today', 'Перенесено на сегодня') : L('Ko\'chirildi: ', 'Moved to ', 'Перенесено на ') + tkShortDate(d)));
-    draw();
+    return true;
   }
+
+  // ---------- Chizish ----------
+  function meta(t, d, no) {
+    var p = [];
+    if (!day && d > td()) p.push('<u>' + H(tkShortDate(d)) + '</u>');
+    if (no) p.push('<u>' + H(L('Sanasi yo\'q', 'No date', 'Без даты')) + '</u>');
+    if (t.skipped && d === td() && !t.done) p.push('⏭ ' + H(L('o\'tkazilgan', 'skipped', 'пропущено')));
+    if (t.startTime) p.push('🕒 ' + H(t.startTime + (t.endTime ? '–' + t.endTime : '')));
+    if (t.dueDate) p.push('⏳ ' + H(tkShortDate(t.dueDate)));
+    if (t.repeat !== 'once') { try { p.push('🔁 ' + H(repeatLabel(t).text)); } catch (e) {} }
+    if (t.isFrozen && t.frozenUntil) p.push('🧊 ' + H(tkShortDate(t.frozenUntil)));
+    try { taskCatsOf(t).slice(0, 2).forEach(function (c) { p.push(H(taskCatLabel(c))); }); } catch (e) {}
+    return p.join(' · ');
+  }
+  function rowHtml(r) {
+    var t = r.t, d = r.d, k = t.id + '|' + d, dn = doneOn(t, d), ss = subs(t, d), sd = ss.filter(function (s) { return subtaskDoneOnDate(t.id, s.id, d); }).length;
+    return '<div class="ib4-row' + (dn ? ' done' : '') + (sel[k] ? ' sel' : '') + '" data-k="' + H(k) + '"' + (t.label ? ' style="--lb:' + H(t.label) + '"' : '') + '>' +
+      (selOn ? '<button type="button" class="ib4-box" data-a="sel" role="checkbox" aria-checked="' + !!sel[k] + '" aria-label="' + H(t.name) + '">' + (sel[k] ? '✓' : '') + '</button>'
+        : '<button type="button" class="ib4-chk" data-a="done" aria-pressed="' + dn + '" aria-label="' + H(t.name + ' — ' + (dn ? L('qaytarish', 'undo', 'вернуть') : L('bajarildi', 'done', 'готово'))) + '">' + (t.isFrozen ? '🧊' : dn ? '✓' : '') + '</button>') +
+      '<div class="ib4-main" data-a="' + (selOn ? 'sel' : 'edit') + '"><b>' + (t.emoji ? H(t.emoji) + ' ' : '') + H(t.name) + '</b><small>' + meta(t, d, r.no) + '</small></div>' +
+      (selOn ? '' : (ss.length ? '<button type="button" class="ib4-sub" data-a="subs" aria-expanded="' + (subFor === k) + '">🧩 ' + sd + '/' + ss.length + '</button>' : '') +
+        '<button type="button" class="ib4-ic" data-a="move" title="' + H(L('Boshqa kunga', 'Move', 'Перенести')) + '" aria-label="' + H(L('Boshqa kunga', 'Move', 'Перенести')) + '">📅</button><button type="button" class="ib4-ic" data-a="menu" aria-label="' + H(L('Amallar', 'Actions', 'Действия')) + '">⋯</button>') +
+      (subFor === k && !selOn ? '<div class="ib4-x">' + ss.map(function (s) { var on = subtaskDoneOnDate(t.id, s.id, d); return '<button type="button" class="ib4-s' + (on ? ' on' : '') + '" data-a="sub" data-s="' + H(s.id) + '" aria-pressed="' + on + '"><i>' + (on ? '✓' : '') + '</i>' + H(s.name) + '</button>'; }).join('') + '</div>' : '') +
+      (moveFor === k && !selOn ? '<div class="ib4-x ib4-mv">' + (single(t) || t.repeat === 'dates' ? moveBtns() : '<span>' + H(L('Bu vazifa takrorlanadi. Kunlarini tahrirlashda o\'zgartirasiz.', 'This task repeats. Change its days in Edit.', 'Задача повторяется. Дни меняются в редактировании.')) + '</span><button type="button" data-a="edit">✏️ ' + H(L('Tahrirlash', 'Edit', 'Изменить')) + '</button>') + '</div>' : '') + '</div>';
+  }
+  function moveBtns() {
+    return [[0, L('Bugun', 'Today', 'Сегодня')], [1, L('Ertaga', 'Tomorrow', 'Завтра')], [7, L('1 haftadan keyin', 'In a week', 'Через неделю')]].map(function (x) { return '<button type="button" data-mv="' + addDays(td(), x[0]) + '">' + H(x[1]) + '</button>'; }).join('') +
+      '<input type="date" class="ib4-date" min="' + td() + '" aria-label="' + H(L('Sana', 'Date', 'Дата')) + '">';
+  }
+  function stripHtml() {
+    var A = all(), nm = getShortDaysArr(), h = '<button type="button" class="ib4-all' + (!day ? ' on' : '') + '" data-day="">' + H(L('Hammasi', 'All', 'Все')) + '</button>';
+    for (var i = -BACK; i <= AHEAD; i++) {
+      var d = addDays(td(), i), on = A.filter(function (t) { return onDay(t, d); }), left = on.filter(function (t) { return !doneOn(t, d); }).length;
+      h += '<button type="button" class="' + (day === d ? 'on' : '') + (i === 0 ? ' now' : i < 0 ? ' past' : '') + '" data-day="' + d + '" aria-pressed="' + (day === d) + '" aria-label="' + H(tkShortDate(d)) + '"><small>' + H(i === 0 ? L('Bugun', 'Today', 'Сег.') : String(nm[new Date(d + 'T00:00:00').getDay()]).slice(0, 2)) + '</small><b>' + Number(d.slice(8)) + '</b><i>' + (!on.length ? '·' : left ? left : '✓') + '</i></button>';
+    }
+    return h;
+  }
+  var shown = [];
   function draw() {
-    if (!host || !host.isConnected) return;
-    var r = list(), box = host.querySelector('.ib3-list'); if (!box) return;
-    var T = [['active', '🟢 ' + L('Faol', 'Active', 'Активные')], ['done', '✅ ' + L('Bugun bajarilgan', 'Done today', 'Сделано сегодня')], ['frozen', '🧊 ' + L('Muzlatilgan', 'Frozen', 'Заморожены')], ['all', L('Hammasi', 'All', 'Все')]];
-    host.querySelector('.ib3-tabs').innerHTML = T.map(function (x) { return '<button type="button" data-ibt="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + H(x[1]) + ' <i>' + r.counts[x[0]] + '</i></button>'; }).join('');
-    box.innerHTML = r.items.length ? r.items.map(rowHtml).join('') : '<div class="ib3-empty">' + H(q ? L('Hech narsa topilmadi', 'Nothing found', 'Ничего не найдено') : tab === 'active' ? L('Hammasi bajarilgan 🎉', 'All done 🎉', 'Всё сделано 🎉') : L('Bo\'sh', 'Empty', 'Пусто')) + '</div>';
+    if (!host || !host.isConnected || !host.querySelector('.ib4-list')) return;
+    var st = host.querySelector('.ib4-strip'), sx = st.scrollLeft, first = !st.firstChild;
+    st.innerHTML = stripHtml();
+    if (first) { var n0 = st.querySelector('.now'); st.scrollLeft = window.innerWidth < 700 && n0 ? n0.offsetLeft - st.offsetLeft - 96 : 0; } else st.scrollLeft = sx;
+    shown = [];
+    var G = groups(), html = G.map(function (g) {
+      if (!g[2].length) return '';
+      var f = !!folded[g[0]] && !q; if (!f) shown = shown.concat(g[2]);
+      return '<button type="button" class="ib4-h" data-fold="' + g[0] + '" aria-expanded="' + !f + '"><b>' + H(g[1]) + '</b><i>' + g[2].length + '</i><em>' + (f ? '›' : '⌄') + '</em></button>' + (f ? '' : g[2].map(rowHtml).join(''));
+    }).join('');
+    host.querySelector('.ib4-list').innerHTML = html || '<div class="ib4-empty">' + H(q ? L('Hech narsa topilmadi', 'Nothing found', 'Ничего не найдено') : day ? L('Bu kunda vazifa yo\'q. Yuqoriga yozsangiz, shu kunga qo\'shiladi.', 'No tasks on this day. Type above to add one to it.', 'В этот день задач нет. Впишите выше — добавится сюда.') : L('Vazifa yo\'q. Birinchisini yuqoriga yozing.', 'No tasks yet. Type the first one above.', 'Задач нет. Впишите первую выше.')) + '</div>';
+    var ks = Object.keys(sel).filter(function (k) { return sel[k]; }), bar = host.querySelector('.ib4-bulk');
+    bar.style.display = selOn ? '' : 'none';
+    if (selOn && !bar.querySelector('.ib4-date:focus')) bar.innerHTML = '<div><b>' + ks.length + ' ' + H(L('ta tanlandi', 'selected', 'выбрано')) + '</b><button type="button" data-b="all">' + H(L('Hammasini', 'All', 'Все')) + '</button></div><div>' +
+      [['done', '✓ ' + L('Bajarildi', 'Done', 'Готово'), 'ok'], ['undo', '↩ ' + L('Qaytarish', 'Undo', 'Вернуть'), ''], ['move', '📅 ' + L('Ko\'chirish', 'Move', 'Перенести'), ''], ['del', '🗑 ' + L('O\'chirish', 'Delete', 'Удалить'), 'del']].map(function (b) { return '<button type="button" class="' + b[2] + '" data-b="' + b[0] + '"' + (ks.length ? '' : ' disabled') + '>' + H(b[1]) + '</button>'; }).join('') + '</div>' +
+      (moveFor === 'bulk' && ks.length ? '<div class="ib4-mv">' + moveBtns() + '</div>' : '');
+    var sb = host.querySelector('[data-a="select"]'); sb.textContent = selOn ? L('Tayyor', 'Done', 'Готово') : L('Tanlash', 'Select', 'Выбрать'); sb.classList.toggle('on', selOn);
+    var inp = host.querySelector('.ib4-new'); inp.placeholder = day && day > td() ? L('Yangi vazifa', 'New task', 'Новая задача') + ' — ' + tkShortDate(day) : L('Yangi vazifa', 'New task', 'Новая задача');
   }
   function render(v) {
     host = v || host; if (!host) return;
-    host.innerHTML = '<div class="ib3">' +
-      '<div class="ib3-head"><button type="button" class="ib3-back" data-a="back">←</button><div><b>📥 Inbox</b><small>' + H(L('Barcha vazifalar — kunidan qat\'i nazar. Bajaring, ko\'chiring, tahrirlang yoki o\'chiring.', 'All tasks regardless of day — complete, move, edit or delete.', 'Все задачи независимо от дня — выполняйте, переносите, редактируйте, удаляйте.')) + '</small></div></div>' +
-      '<div class="ib3-bar"><input type="search" class="ib3-q" placeholder="🔍 ' + H(L('Qidirish', 'Search', 'Поиск')) + '" value="' + H(q) + '">' +
-        '<form class="ib3-add"><input type="text" class="ib3-new" maxlength="120" placeholder="＋ ' + H(L('Yangi vazifa (Enter)', 'New task (Enter)', 'Новая задача (Enter)')) + '"></form>' +
-        '<button type="button" class="ib3-full" data-a="new" title="' + H(L('To\'liq oyna bilan qo\'shish', 'Add with full form', 'Добавить через форму')) + '">⚙️</button></div>' +
-      '<div class="ib3-tabs"></div><div class="ib3-list"></div></div>';
-    var qi = host.querySelector('.ib3-q');
-    qi.addEventListener('input', function () { q = qi.value; draw(); });
-    host.querySelector('.ib3-add').addEventListener('submit', function (e) {
-      e.preventDefault(); var inp = host.querySelector('.ib3-new'), v2 = inp.value.trim(); if (!v2) return;
-      var t = window.xInboxAddText ? window.xInboxAddText(v2) : null; inp.value = '';
-      if (t) { toast('⚡ ' + L('Qo\'shildi', 'Added', 'Добавлено') + ': ' + t.name); tab = 'active'; draw(); }
+    host.innerHTML = '<div class="ib4"><div class="ib4-head"><button type="button" class="ib4-ic" data-a="back" aria-label="' + H(L('Orqaga', 'Back', 'Назад')) + '">←</button><h2>📥 Inbox</h2><button type="button" class="ib4-ic" data-a="find" aria-label="' + H(L('Qidirish', 'Search', 'Поиск')) + '">🔍</button><button type="button" class="ib4-btn" data-a="select"></button></div>' +
+      '<input type="search" class="ib4-q" placeholder="' + H(L('Vazifa nomi', 'Task name', 'Название задачи')) + '"' + (findOn ? '' : ' style="display:none"') + ' value="' + H(q) + '">' +
+      '<form class="ib4-add"><input type="text" class="ib4-new" maxlength="120" autocomplete="off"><button type="submit">+ ' + H(L('Qo\'shish', 'Add', 'Добавить')) + '</button></form>' +
+      '<div class="ib4-strip" role="group"></div><div class="ib4-list"></div><div class="ib4-bulk"></div></div>';
+    var qi = host.querySelector('.ib4-q'); qi.addEventListener('input', function () { q = qi.value; draw(); });
+    host.querySelector('.ib4-add').addEventListener('submit', function (e) {
+      e.preventDefault(); var inp = host.querySelector('.ib4-new'), v2 = inp.value.trim();
+      if (!v2) { openModal(); return; } // bo'sh bo'lsa — to'liq oyna
+      var t = window.xInboxAddText ? window.xInboxAddText(v2) : null; inp.value = ''; if (!t) return;
+      if (day && day > td() && !t.postponedTo) { t.postponedTo = day; save(); window.render(); }
+      toast('⚡ ' + L('Qo\'shildi', 'Added', 'Добавлено') + ': ' + t.name + (t.postponedTo ? ' · ' + tkShortDate(t.postponedTo) : '')); draw();
     });
-    host.querySelector('.ib3').addEventListener('click', onClick);
+    host.querySelector('.ib4').addEventListener('click', onClick);
+    host.querySelector('.ib4').addEventListener('change', function (e) { if (e.target.classList.contains('ib4-date') && e.target.value) doMove(e.target.value, e.target); });
     draw();
   }
-  function onClick(e) {
-    var tb = e.target.closest('[data-ibt]'); if (tb) { tab = tb.getAttribute('data-ibt'); try { localStorage.setItem('ludIb3Tab', tab); } catch (er) {} moveFor = null; draw(); return; }
-    var mv = e.target.closest('[data-mv]');
-    if (mv) {
-      var row0 = mv.closest('[data-id]'), t0 = (S.tasks || []).find(function (x) { return String(x.id) === row0.getAttribute('data-id'); }); if (!t0) return;
-      var d = mv.getAttribute('data-mv'); if (d === 'pick') { d = (row0.querySelector('.ib3-date') || {}).value; if (!d) { toast('📅 ' + L('Sanani tanlang', 'Pick a date', 'Выберите дату')); return; } }
-      moveTo(t0, d); return;
-    }
-    var b = e.target.closest('[data-a]'); if (!b) return;
-    var a = b.getAttribute('data-a');
-    if (a === 'back') { close(); return; }
-    if (a === 'new') { try { openModal(); } catch (er) {} return; }
-    var row = b.closest('[data-id]'); if (!row) return;
-    var id = row.getAttribute('data-id'), t = (S.tasks || []).find(function (x) { return String(x.id) === id; }); if (!t) return;
-    if (a === 'done') { try { toggleTask(t.id); } catch (er) {} setTimeout(draw, 80); }
-    else if (a === 'edit') { try { editTask(t.id); } catch (er) {} }
-    else if (a === 'move') { moveFor = moveFor === t.id ? null : t.id; draw(); }
-    else if (a === 'unfz') { try { unfreezeTask(t.id); } catch (er) {} draw(); }
-    else if (a === 'del') { try { deleteTask(t.id); } catch (er) {} setTimeout(draw, 400); }
+  function selRows() { return Object.keys(sel).filter(function (k) { return sel[k]; }).map(function (k) { var i = k.lastIndexOf('|'), t = T(k.slice(0, i)); return t && { t: t, d: k.slice(i + 1) }; }).filter(Boolean); }
+  function endSel() { selOn = false; sel = {}; moveFor = null; }
+  function doMove(d, el) {
+    if (d < td()) return;
+    var row = el.closest('[data-k]'), rows = row ? [{ t: T(row.getAttribute('data-k').split('|')[0]) }] : selRows(), n = 0;
+    rows.forEach(function (r) { if (r.t && moveTo(r.t, d)) n++; });
+    if (row) moveFor = null; else endSel();
+    save(); window.render(); draw();
+    toast(n ? '📅 ' + (n > 1 ? n + ' · ' : '') + tkShortDate(d) + (n < rows.length ? ' (' + (rows.length - n) + ' ' + L('tasi takrorlanuvchi, ko\'chmadi', 'repeating, not moved', 'повторяются, не перенесены') + ')' : '') : L('Takrorlanuvchi vazifalar ko\'chmaydi', 'Repeating tasks can\'t be moved', 'Повторяющиеся не переносятся'));
   }
-  function open() { isOpen = true; q = ''; moveFor = null; if ((document.documentElement.getAttribute('data-tab') || '') !== 'hub') showTab('hub'); else { try { window.xRenderHub(); } catch (e) {} } try { window.scrollTo(0, 0); } catch (e) {} }
+  function onClick(e) {
+    var x = e.target.closest('[data-day]'); if (x) { day = x.getAttribute('data-day') || null; moveFor = subFor = null; sel = {}; draw(); return; }
+    x = e.target.closest('[data-fold]'); if (x) { var f = x.getAttribute('data-fold'); folded[f] = folded[f] ? 0 : 1; draw(); return; }
+    x = e.target.closest('[data-mv]'); if (x) { doMove(x.getAttribute('data-mv'), x); return; }
+    x = e.target.closest('[data-b]'); if (x) { bulk(x.getAttribute('data-b')); return; }
+    x = e.target.closest('[data-a]'); if (!x) return;
+    var a = x.getAttribute('data-a');
+    if (a === 'back') { close(); return; }
+    if (a === 'find') { findOn = !findOn; var qi = host.querySelector('.ib4-q'); qi.style.display = findOn ? '' : 'none'; if (findOn) qi.focus(); else { q = qi.value = ''; draw(); } return; }
+    if (a === 'select') { if (selOn) endSel(); else { selOn = true; moveFor = subFor = null; } draw(); return; }
+    var row = x.closest('[data-k]'); if (!row) return;
+    var k = row.getAttribute('data-k'), d = k.slice(k.lastIndexOf('|') + 1), t = T(k.slice(0, k.lastIndexOf('|'))); if (!t) return;
+    if (a === 'sel') { sel[k] = !sel[k]; draw(); }
+    else if (a === 'done') { toggle(t, d); draw(); }
+    else if (a === 'edit') editTask(t.id);
+    else if (a === 'subs') { subFor = subFor === k ? null : k; draw(); }
+    else if (a === 'sub') { var s = ensureSubtasks(t).find(function (z) { return String(z.id) === x.getAttribute('data-s'); }); if (s) toggleSubtask(t.id, s.id, d); draw(); }
+    else if (a === 'move') { moveFor = moveFor === k ? null : k; draw(); }
+    else if (a === 'menu') openTaskSheet(t.id, !(t.done || t.skipped || (!t.isFrozen && tbTaskOnDate(t, td()))), x);
+  }
+  function bulk(a) {
+    var rows = selRows();
+    if (a === 'all') { var every = shown.every(function (r) { return sel[r.t.id + '|' + r.d]; }); sel = {}; if (!every) shown.forEach(function (r) { sel[r.t.id + '|' + r.d] = true; }); draw(); return; }
+    if (a === 'move') { moveFor = moveFor === 'bulk' ? null : 'bulk'; draw(); return; }
+    if (a === 'del') {
+      var ids = rows.map(function (r) { return r.t.id; }).filter(function (id, i, z) { return z.indexOf(id) === i; });
+      showHoldConfirmModal(ids.length + ' ' + L('ta vazifa savatga tushadi', 'tasks will go to trash', 'задач попадут в корзину'), function () {
+        ids.forEach(function (id) { moveTaskToTrash(id); }); endSel(); save(); window.render(); draw();
+        showUndoToast('🗑 ' + ids.length + ' ' + L('ta o\'chirildi', 'deleted', 'удалено'), function () { ids.forEach(function (id) { restoreTask(id); }); draw(); });
+      }, { icon: '🗑️', title: L('Vazifalarni o\'chirish', 'Delete tasks', 'Удалить задачи') });
+      return;
+    }
+    var want = a === 'done', ch = bulkSet(rows, want); endSel(); draw();
+    if (!ch.length) { toast(want ? L('Ular allaqachon bajarilgan', 'Already done', 'Уже сделаны') : L('Ular hali bajarilmagan', 'Not done yet', 'Ещё не сделаны')); return; }
+    showUndoToast((want ? '✅ ' : '↩ ') + ch.length + ' ' + (want ? L('ta bajarildi', 'done', 'сделано') : L('ta qaytarildi', 'undone', 'возвращено')), function () { bulkSet(ch, !want); draw(); });
+  }
+  function open() { isOpen = true; q = ''; findOn = false; day = null; subFor = null; endSel(); if ((document.documentElement.getAttribute('data-tab') || '') !== 'hub') showTab('hub'); else { try { window.xRenderHub(); } catch (e) {} } try { window.scrollTo(0, 0); } catch (e) {} }
   function close(silent) { if (!isOpen) return; isOpen = false; host = null; if (!silent && typeof window.xRenderHub === 'function') { window.xRenderHub(); try { window.scrollTo(0, 0); } catch (e) {} } }
-  function openCount() { try { return (S.tasks || []).filter(function (t) { return t && !t.fromParentId && !t.isFrozen && dueNow(t) && !isDoneNow(t); }).length; } catch (e) { return 0; } }
+  function openCount() { try { return all().filter(function (t) { return !t.isFrozen && !t.done && !t.skipped && tbTaskOnDate(t, td()); }).length; } catch (e) { return 0; } }
   // Ma'lumot o'zgarsa (save) — ro'yxat yangilanadi
   var last = null;
-  setInterval(function () { if (!isOpen || !host || !host.isConnected || document.hidden) return; if (S._savedAt !== last) { last = S._savedAt; if (!host.querySelector('.ib3-q:focus, .ib3-new:focus, .ib3-date:focus')) draw(); } }, 800);
+  setInterval(function () { if (!isOpen || !host || !host.isConnected || document.hidden) return; if (S._savedAt !== last) { last = S._savedAt; if (!host.querySelector('.ib4-date:focus')) draw(); } }, 800);
   try { new MutationObserver(function () { if (isOpen && document.documentElement.getAttribute('data-tab') !== 'hub') { isOpen = false; host = null; } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tab'] }); } catch (e) {}
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isOpen && host && host.isConnected && !document.querySelector('.modal-overlay.open, .x-ov')) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || !isOpen || !host || !host.isConnected || document.querySelector('.modal-overlay.open, .x-ov')) return; if (selOn) { endSel(); draw(); } else close(); });
   var old = window.xInbox || {};
   window.xInbox = { open: open, close: close, isOpen: function () { return isOpen; }, render: render, openCount: openCount, _collect: old._collect };
 })();

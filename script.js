@@ -1011,9 +1011,6 @@ var I18N = {
     chest_stat_today: "Bugun",
     chest_stat_total: "Jami ochilgan",
     chest_stat_coins: "Jami tanga 🪙",
-    goals_stat_active: "Faol",
-    goals_stat_done: "Bajarilgan",
-    goals_stat_today: "Bugun belgilandi",
     // Sub-task sozlamalari (2 ta on/off qoida)
     task_settings_card_title: "Vazifa sozlamalari",
     settings_sub_task_desc: "Bir martalik vazifalar muddati",
@@ -1107,16 +1104,12 @@ var I18N = {
     add_reward_btn: '🎁 Mukofot qo\'shish',
     // Goals
     goals_title: '🎯 Maqsadlarim',
-    goals_add_btn: '+ Yangi',
-    goals_empty: "Hali maqsad yo'q.<br>Yangi maqsad qo'shing!",
     goal_example_name: "10 ta lug'at yodlash",
     goal_example_desc: "Namuna maqsad — tushunib bo'lgach, o'zingiz o'chirib, o'z maqsadingizni qo'shishingiz mumkin",
     goal_completed: '✅ Tugallandi!',
     goal_expired: "❌ Muddat o'tdi",
     goal_days_left: 'kun qoldi',
     goal_days_unit: 'kun',
-    goal_check_done: '✅ Kecha bajardim!',
-    goal_check_todo: '☐ Kecha bajardim',
     goal_check_done_today: '✅ Bugun bajardim!',
     goal_check_todo_today: '☐ Bugun bajardim',
     goal_not_today: '📅 Bugun navbati emas',
@@ -2634,9 +2627,6 @@ var I18N = {
     chest_stat_today: "Today",
     chest_stat_total: "Total opened",
     chest_stat_coins: "Total coins 🪙",
-    goals_stat_active: "Active",
-    goals_stat_done: "Completed",
-    goals_stat_today: "Checked today",
     // Task settings — one-time task expiry
     task_settings_card_title: "Task settings",
     settings_sub_task_desc: "One-time task expiry",
@@ -2730,16 +2720,12 @@ var I18N = {
     add_reward_btn: '🎁 Add reward',
     // Goals
     goals_title: '🎯 My Goals',
-    goals_add_btn: '+ New',
-    goals_empty: 'No goals yet.<br>Add a new goal!',
     goal_example_name: 'Learn 10 new words',
     goal_example_desc: 'Example goal — once you get the idea, feel free to delete it and add your own',
     goal_completed: '✅ Completed!',
     goal_expired: '❌ Time expired',
     goal_days_left: 'days left',
     goal_days_unit: 'days',
-    goal_check_done: '✅ Done yesterday!',
-    goal_check_todo: '☐ Done yesterday',
     goal_check_done_today: '✅ Done today!',
     goal_check_todo_today: '☐ Done today',
     goal_not_today: '📅 Not scheduled today',
@@ -4252,9 +4238,6 @@ var I18N = {
     chest_stat_today: "Сегодня",
     chest_stat_total: "Всего открыто",
     chest_stat_coins: "Всего монет 🪙",
-    goals_stat_active: "Активные",
-    goals_stat_done: "Завершено",
-    goals_stat_today: "Отмечено сегодня",
     // Настройки задач — срок одноразовых задач
     task_settings_card_title: "Настройки задач",
     settings_sub_task_desc: "Срок одноразовых задач",
@@ -4348,16 +4331,12 @@ var I18N = {
     add_reward_btn: '🎁 Добавить награду',
     // Цели
     goals_title: '🎯 Мои цели',
-    goals_add_btn: '+ Новая',
-    goals_empty: 'Целей пока нет.<br>Добавьте новую цель!',
     goal_example_name: 'Выучить 10 новых слов',
     goal_example_desc: 'Пример цели — когда разберётесь, можете удалить её и добавить свою',
     goal_completed: '✅ Завершено!',
     goal_expired: '❌ Срок истёк',
     goal_days_left: 'дней осталось',
     goal_days_unit: 'дней',
-    goal_check_done: '✅ Вчера выполнил!',
-    goal_check_todo: '☐ Вчера выполнил',
     goal_check_done_today: '✅ Сегодня выполнил!',
     goal_check_todo_today: '☐ Сегодня выполнил',
     goal_not_today: '📅 Сегодня не по графику',
@@ -10353,11 +10332,14 @@ function checkReset() {
     S.tasks.forEach(t => {
       if (t.repeat !== 'once') {
         t.done = false; t.doneDate = null; t.skipped = false; t.skippedDate = null;
+        // Inboxda oldindan bajarilgan kun keldi — vazifa bajarilgan holda turadi
+        if (wasTaskDoneOnDate(t, td)) { t.done = true; t.doneDate = td; }
       }
       ensureSubtasks(t).forEach(function(s) {
         if (s.repeat === 'once') return; // bir martalik sub-task avtomatik reset bo'lmaydi
         if (subtaskDueToday(s)) {
           s.done = false; s.doneDate = null; s.skipped = false; s.skippedDate = null;
+          if (subtaskDoneOnDate(t.id, s.id, td)) { s.done = true; s.doneDate = td; }
           if (s.dueDate && s.dueDate < td) {
             s.dueDate = (s.repeat === 'interval') ? addDays(td, Number(s.interval) || 1) : td;
             s.lastPenalizedDate = null;
@@ -10964,6 +10946,7 @@ function toggleTask(id) {
 function toggleTaskInternal(id) {
   const tsk = S.tasks.find(x=>x.id===id); if(!tsk) return;
   tsk.done = !tsk.done;
+  if (tsk.done && tsk.repeat === 'interval') tsk._nxBak = tsk.nextDate || null; // bekor qilinsa — avvalgi sana qaytadi
   try { if (typeof window.xGoalLinkedTask === 'function') setTimeout(function () { window.xGoalLinkedTask(tsk); }, 0); } catch (e) {}
   if (tsk.done && !_undoRunning) { var _uid = id; setTimeout(function () { showUndoToast('✅ ' + tsk.name, function () { var x = S.tasks.find(function (q) { return q.id === _uid; }); if (x && x.done) toggleTaskInternal(_uid); }); }, 0); }
   if (tsk.done) {
@@ -11018,7 +11001,7 @@ function toggleTaskInternal(id) {
   } else {
     SFX.click();
     tsk.doneDate=null;
-    if (tsk.repeat==='interval') { tsk.nextDate=today(); }
+    if (tsk.repeat==='interval') { tsk.nextDate = tsk._nxBak || today(); tsk._nxBak = null; }
     if (tsk._ovBak) { tsk.overdueFrom = tsk._ovBak.from; tsk.overdueOn = tsk._ovBak.on; }
     tsk._ovBak = null;
     // Streak log dan ham olib tashlash
@@ -21314,7 +21297,8 @@ var GOAL_GRACE_PER_MONTH = 2;
 var _goalStreakCache = {};
 function goalStreak(g) {
   if (g.repeat === 'once') return { cur: 0, best: 0, saved: 0 };
-  var end = trackDate(), key = g.id + '|' + end + '|' + Object.keys(g.daysChecked || {}).length + '|' + (g.pauses || []).length + '|' + (g.repeat || '') + '|' + (g.startDate || '') + '|' + (g.grace === false ? 0 : 1);
+  var end = trackDate(); if (g.daysChecked && g.daysChecked[today()]) end = today(); // "Kecha" rejimida bugungi belgi ham sanalsin
+  var key = g.id + '|' + end + '|' + Object.keys(g.daysChecked || {}).length + '|' + (g.pauses || []).length + '|' + (g.repeat || '') + '|' + (g.startDate || '') + '|' + (g.grace === false ? 0 : 1);
   if (_goalStreakCache[key]) return _goalStreakCache[key];
   var d = g.startDate || end, run = 0, best = 0, guard = 0, grace = {}, saved = 0, useGrace = g.grace !== false;
   if (d < addDays(end, -1500)) d = addDays(end, -1500);
@@ -21431,153 +21415,148 @@ if (typeof Notification !== 'undefined' && Notification.permission === 'granted'
 
 function setGoalsFilter(f) { _goalsFilter = f; renderGoals(); }
 
-function renderGoalsStats() {
-  var elActive = document.getElementById('goals-stat-active');
-  var elDone = document.getElementById('goals-stat-done');
-  var elToday = document.getElementById('goals-stat-today');
-  if (!elActive || !elDone || !elToday) return;
-  var goals = S.goals || [], td = trackDate();
-  var doneCount = goals.filter(function (g) { return g.done; }).length;
-  var activeCount = goals.filter(function (g) { return !g.done && !goalIsPaused(g); }).length;
-  var dueList = goals.filter(function (g) { return !g.done && (isGoalDueOnDate(g, td)); });
-  var checked = dueList.filter(function (g) { return g.daysChecked && g.daysChecked[td]; }).length;
-  elActive.textContent = activeCount;
-  elDone.textContent = doneCount;
-  elToday.textContent = checked + '/' + dueList.length;
+// Maqsadlar sahifasida ko'rilayotgan kun: kecha yoki bugun (standart — Sozlamalardagi rejim bo'yicha)
+var _goalDay = null, _goalOpenId = null;
+function goalDay() { return (_goalDay === today() || _goalDay === yesterday()) ? _goalDay : trackDate(); }
+function setGoalDay(d) { _goalDay = d; renderGoals(); }
+function goalOpen(id) { _goalOpenId = _goalOpenId === id ? null : id; renderGoals(); }
+// Streak bosqichlari: niholdan daraxtgacha
+var GOAL_STAGES = [[0, '🌰'], [1, '🌱'], [7, '🌿'], [21, '🌳'], [66, '💎'], [100, '👑']];
+function goalStage(n) {
+  var cur = GOAL_STAGES[0], next = null;
+  GOAL_STAGES.forEach(function (x) { if (n >= x[0]) cur = x; else if (!next) next = x; });
+  return { icon: cur[1], from: cur[0], next: next };
+}
+function goalMark(id, dateStr) {
+  var g = (S.goals || []).find(function (x) { return x.id === id; }); if (!g) return;
+  var chk = !!(g.daysChecked && g.daysChecked[dateStr]);
+  if (!chk && !isGoalDueOnDate(g, dateStr)) { toast(t('goal_not_today')); return; }
+  if (!goalRetroOk(g, dateStr)) return;
+  var before = goalStreak(g).cur, r = _goalToggleDateCore(g, dateStr), after = goalStreak(g).cur;
+  if (r.nowChecked) {
+    try { SFX.coin(); confetti(); } catch (e) {}
+    var st = goalStage(after);
+    if (r.justCompleted) toast('🏆 ' + g.emoji + ' ' + t('goal_completed'));
+    else if (after > before && st.from === after && after > 1) toast(st.icon + ' ' + after + ' ' + _cl('kun ketma-ket! Yangi bosqich', 'days in a row! New stage', 'дней подряд! Новый этап'));
+    else toast(g.emoji + ' ' + t('goal_day_added_toast').replace('{coins}', r.coinAward));
+  } else toast(t('goal_mark_removed_toast'));
+  save(); renderGoals(); try { renderGoalsCalendar(); } catch (e) {} try { render(); } catch (e) {}
 }
 
 function renderGoals() {
-  var list = document.getElementById('goals-list');
-  var empty = document.getElementById('goals-empty');
-  var bar = document.getElementById('goals-filter-bar');
-  renderGoalsStats();
+  var list = document.getElementById('goals-list'), empty = document.getElementById('goals-empty'), bar = document.getElementById('goals-filter-bar');
   if (!list) return;
-  var goals = S.goals || [];
-  if (bar) {
-    var F = [['today', _cl('Bugun', 'Today', 'Сегодня')], ['all', '🗂 ' + _cl('Hammasi (kelajak ham)', 'All (incl. future)', 'Все (и будущие)')],
-             ['paused', '⏸ ' + _cl('Pauza', 'Paused', 'Пауза')], ['done', '🏆 ' + _cl('Tugagan', 'Completed', 'Завершены')], ['archived', '🗄 ' + _cl('Arxiv', 'Archive', 'Архив')]];
-    bar.innerHTML = goals.length ? F.map(function (f) {
-      var on = _goalsFilter === f[0];
-      return '<button onclick="setGoalsFilter(\'' + f[0] + '\')" style="padding:6px 12px;border-radius:var(--radius-full);border:1px solid ' + (on ? 'var(--accent)' : 'var(--border)') + ';background:' + (on ? 'var(--accent)' : 'transparent') + ';color:' + (on ? '#fff' : 'var(--text-muted)') + ';font-size:var(--fs-xs);cursor:pointer">' + f[1] + '</button>';
-    }).join('') : '';
-  }
-  if (goals.length === 0) { list.innerHTML = ''; if (empty) empty.style.display = ''; try { if (typeof window.xGoalsListDone === 'function') window.xGoalsListDone(list); } catch (e) {} return; }
-  if (empty) empty.style.display = 'none';
-
-  var td = today(), tk = trackDate();
+  var goals = S.goals || [], td = today(), tk = goalDay();
   var info = goals.map(function (g) {
     var days = g.daysChecked ? Object.keys(g.daysChecked).length : 0;
-    var ongoing = !g.duration && g.repeat !== 'once';
-    var total = g.duration || 1;
-    var completed = !ongoing && (!!g.done || days >= total);
-    var paused = goalIsPaused(g);
-    var expired = !!(g.endDate && g.endDate < td && !completed);
-    var due = isGoalDueOnDate(g, tk);
-    var checked = !!(g.daysChecked && g.daysChecked[tk]);
-    var future = !!(g.startDate && g.startDate > tk);
+    var ongoing = !g.duration && g.repeat !== 'once', total = g.duration || 1;
+    var completed = !ongoing && (!!g.done || days >= total), paused = goalIsPaused(g);
+    var expired = !!(g.endDate && g.endDate < tk && !completed), future = !!(g.startDate && g.startDate > tk);
+    var due = isGoalDueOnDate(g, tk), checked = !!(g.daysChecked && g.daysChecked[tk]);
     var rank = completed ? 5 : paused ? 4 : expired ? 3 : future ? 2.5 : (due && !checked) ? 0 : checked ? 1 : 2;
     return { future: future, g: g, days: days, ongoing: ongoing, total: total, completed: completed, paused: paused, expired: expired, due: due, checked: checked, rank: rank };
   });
-  var _ord = Array.isArray(S.goalOrder) ? S.goalOrder : [];
-  var shown = info.filter(function (x) {
-    if (_goalsFilter === 'archived') return !!x.g.archived;
-    if (x.g.archived) return false;
-    if (_goalsFilter === 'today') return x.due && !x.completed && !x.paused;
-    if (_goalsFilter === 'paused') return x.paused;
-    if (_goalsFilter === 'done') return x.completed;
-    return true;
-  }).sort(function (a, b) {
-    // Qo'lda tartiblangan bo'lsa — o'sha tartib; aks holda holat bo'yicha
-    var ia = _ord.indexOf(a.g.id), ib = _ord.indexOf(b.g.id);
+  var isIn = {
+    today: function (x) { return !x.g.archived && !x.paused && x.due && !x.expired && (!x.completed || x.checked); },
+    all: function (x) { return !x.g.archived; },
+    paused: function (x) { return !x.g.archived && x.paused; },
+    done: function (x) { return !x.g.archived && x.completed; },
+    archived: function (x) { return !!x.g.archived; }
+  };
+  if (!isIn[_goalsFilter]) _goalsFilter = 'today';
+  if (_goalsFilter !== 'today' && _goalsFilter !== 'all' && !info.some(isIn[_goalsFilter])) _goalsFilter = 'today';
+
+  // Tepadagi kun kartasi
+  var hero = document.getElementById('goals-hero'), dayL = info.filter(isIn.today), dn = dayL.filter(function (x) { return x.checked; }).length;
+  if (hero) {
+    hero.style.display = goals.length ? '' : 'none';
+    var left = dayL.length - dn, best = info.reduce(function (m, x) { return x.g.archived ? m : Math.max(m, goalStreak(x.g).cur); }, 0);
+    hero.innerHTML = '<div class="gl-days" role="group">' + [[yesterday(), _cl('Kecha', 'Yesterday', 'Вчера')], [td, _cl('Bugun', 'Today', 'Сегодня')]].map(function (d) {
+        return '<button type="button" class="' + (tk === d[0] ? 'on' : '') + '" aria-pressed="' + (tk === d[0]) + '" onclick="setGoalDay(\'' + d[0] + '\')">' + d[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="gl-sum"><b>' + dn + '<i>/' + dayL.length + '</i></b><span>' + (!dayL.length ? _cl('Bu kunda odat yo\'q', 'Nothing scheduled', 'Нет привычек')
+        : !left ? '🎉 ' + _cl('Hammasi bajarildi!', 'All done!', 'Всё выполнено!') : _cl('yana ' + left + ' ta qoldi', left + ' left', 'осталось: ' + left)) + '</span>' +
+        (best > 1 ? '<em>🔥 ' + best + ' ' + _cl('kun', 'days', 'дн.') + '</em>' : '') + '</div>' +
+      '<div class="gl-hbar"><i style="width:' + (dayL.length ? Math.round(dn / dayL.length * 100) : 0) + '%"></i></div>';
+  }
+  if (bar) {
+    var F = [['today', tk === td ? _cl('Bugungilar', 'Today', 'На сегодня') : _cl('Kechagilar', 'Yesterday', 'За вчера')], ['all', _cl('Hammasi', 'All', 'Все')],
+             ['paused', '⏸ ' + _cl('Pauza', 'Paused', 'Пауза')], ['done', '🏆 ' + _cl('Tugagan', 'Completed', 'Завершены')], ['archived', '🗄 ' + _cl('Arxiv', 'Archive', 'Архив')]];
+    bar.innerHTML = goals.length ? F.map(function (f, i) {
+      var n = info.filter(isIn[f[0]]).length; if (i > 1 && !n) return '';
+      return '<button type="button" class="gl-f' + (_goalsFilter === f[0] ? ' on' : '') + '" onclick="setGoalsFilter(\'' + f[0] + '\')">' + f[1] + ' <i>' + n + '</i></button>';
+    }).join('') : '';
+  }
+  var fin = function () { try { if (typeof window.xGoalsListDone === 'function') window.xGoalsListDone(list); } catch (e) { console.warn('[goals]', e); } };
+  if (empty) empty.style.display = goals.length ? 'none' : '';
+  if (!goals.length) { list.innerHTML = ''; fin(); return; }
+
+  var ord = Array.isArray(S.goalOrder) ? S.goalOrder : [];
+  var shown = info.filter(isIn[_goalsFilter]).sort(function (a, b) {
+    var ia = ord.indexOf(a.g.id), ib = ord.indexOf(b.g.id);
     if (S.goalManualOrder && (ia !== -1 || ib !== -1)) return (ia === -1 ? 1e9 : ia) - (ib === -1 ? 1e9 : ib);
     return a.rank - b.rank;
   });
-
   list.innerHTML = '';
   if (!shown.length) {
-    list.innerHTML = '<div style="text-align:center;padding:28px;color:var(--text-dim);font-size:var(--fs-sm);line-height:1.6">' + (_goalsFilter === 'today'
-      ? _cl('Bugun uchun odat yo\'q 🎉<br>Boshqa kunlardagi va kelajakdagi odatlarni ko\'rish uchun «Hammasi» ni bosing', 'No habits for today 🎉<br>Tap “All” to see other days and future habits', 'На сегодня привычек нет 🎉<br>Нажмите «Все», чтобы увидеть остальные и будущие')
-      : _cl('Bu bo\'limda hech narsa yo\'q', 'Nothing here', 'Здесь пусто')) + '</div>';
-    try { if (typeof window.xGoalsListDone === 'function') window.xGoalsListDone(list); } catch (e) {}
-    return;
+    list.innerHTML = '<div class="gl-none">' + _cl('Bu kunda odat yo\'q. Qolganlarini «Hammasi»da ko\'ring.', 'Nothing for this day. See the rest under “All”.', 'На этот день ничего нет. Остальное — во «Все».') + '</div>';
+    fin(); return;
   }
-  var dayNames = getShortDaysArr();
-  shown.forEach(function (x) {
-    var g = x.g, rl = repeatLabel(g), st = goalStreak(g);
-    var pct = x.ongoing ? goalRate30(g) : Math.min(100, Math.round(x.days / x.total * 100));
-    var coinAward = (typeof g.coins === 'number') ? g.coins : 1;
-    var coinLabel = coinAward === 0 ? '🆓 +0 🪙' : (coinAward >= 10 ? '🏆 ' : coinAward >= 3 ? '🥇 ' : coinAward === 2 ? '🥈 ' : '🥉 ') + '+' + coinAward + ' 🪙';
-    var coinColor = coinAward >= 3 ? '#F5A623' : coinAward === 2 ? '#60A5FA' : '#a3a3a3';
-    var daysLeft = g.endDate ? Math.max(0, Math.ceil((new Date(g.endDate) - new Date(td)) / 86400000)) : 0;
-    var statusText = x.future ? '📅 ' + _cl('Boshlanadi', 'Starts', 'Начало') + ': ' + g.startDate : x.completed ? t('goal_completed') : x.paused ? '⏸ ' + _cl('Pauzada', 'Paused', 'На паузе') : x.expired ? t('goal_expired')
-      : x.ongoing ? '♾ ' + _cl('30 kun', '30 days', '30 дней') + ': ' + pct + '%' : (g.endDate ? (daysLeft + ' ' + t('goal_days_left')) : rl.text);
-    var statusColor = x.completed ? '#34D399' : x.expired ? '#F87171' : 'var(--text-muted)';
-    var btn = 'background:none;border:1px solid var(--border);border-radius:var(--radius-sm);padding:5px 8px;font-size:var(--fs-2xs);color:var(--text-muted);cursor:pointer';
-
-    // 7 kunlik lenta
-    var strip = '';
-    for (var i = 6; i >= 0; i--) {
-      var d = addDays(tk, -i);
-      if (g.startDate && d < g.startDate) { strip += '<div style="flex:1"></div>'; continue; }
-      var chk = !!(g.daysChecked && g.daysChecked[d]);
-      var dueD = isGoalDueOnDate(g, d);
-      var dow = new Date(d + 'T00:00:00').getDay();
-      var lab = dayNames[dow] || '';
-      var circ = chk ? 'background:#34D399;border:2px solid #34D399;color:#fff' :
-        (dueD && d !== tk) ? 'background:transparent;border:2px solid rgba(248,113,113,0.7);color:#F87171' :
-        dueD ? 'background:transparent;border:2px solid var(--accent);color:var(--accent)' :
-        'background:var(--surface2);border:2px solid transparent;color:var(--text-dim)';
-      var mark = chk ? '✓' : (dueD && d !== tk) ? '✕' : dueD ? '·' : '–';
-      strip += '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px">' +
-        '<div style="font-size:9px;color:var(--text-dim)">' + esc(String(lab).slice(0, 2)) + '</div>' +
-        '<button ' + ((chk || dueD) ? 'onclick="goalStripToggle(' + g.id + ',\'' + d + '\')"' : 'disabled') + ' style="width:24px;height:24px;border-radius:50%;font-size:11px;line-height:1;padding:0;cursor:' + ((chk || dueD) ? 'pointer' : 'default') + ';' + circ + '">' + mark + '</button></div>';
-    }
-
-    var card = document.createElement('div');
-    card.className = 'goal-card';
-    card.dataset.id = g.id;
-    card.style.cssText = 'background:var(--surface);border:1px solid ' + (x.completed ? 'rgba(52,211,153,0.4)' : x.expired ? 'rgba(248,113,113,0.3)' : 'var(--border)') + ';border-radius:var(--radius-lg);padding:16px;' + (x.paused ? 'opacity:.7;' : '') + (g.color ? 'border-left:4px solid ' + g.color + ';' : '');
-    card.innerHTML =
-      '<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;gap:8px">' +
-        '<div style="display:flex;align-items:center;gap:8px;min-width:0">' +
-          '<span style="font-size:var(--fs-xl)">' + (g.emoji || '🎯') + '</span>' +
-          '<div style="min-width:0"><div style="font-size:var(--fs-base);font-weight:600;color:var(--text);word-break:break-word">' + esc(g.name) + '</div>' +
-          (g.desc ? '<div style="font-size:var(--fs-xs);color:var(--text-muted);margin-top:1px">' + esc(g.desc) + '</div>' : '') + '</div>' +
-        '</div>' +
-        '<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">' +
-          '<button onclick="openGoalCalendar(' + g.id + ')" title="' + esc(t('goal_cal_subtitle')) + '" style="' + btn + '">📅</button>' +
-          '<button onclick="goalTogglePause(' + g.id + ')" title="' + esc(_cl('Pauza', 'Pause', 'Пауза')) + '" style="' + btn + '">' + (x.paused ? '▶️' : '⏸') + '</button>' +
-          '<button onclick="openGoalModal(' + g.id + ')" style="' + btn + '">✏️</button>' +
-          '<button onclick="deleteGoal(' + g.id + ')" style="' + btn + '">🗑</button>' +
-        '</div>' +
-      '</div>' +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' +
-        '<span style="font-size:var(--fs-2xs);font-weight:600;color:' + coinColor + ';background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:var(--radius-full);padding:3px 8px">' + coinLabel + '</span>' +
-        (g.endDate ? '' : '<span class="' + rl.cls + '" style="font-size:var(--fs-2xs)">' + esc(rl.text) + '</span>') +
-        (st.best > 0 ? '<span style="font-size:var(--fs-2xs);font-weight:600;color:#F5A623;background:rgba(245,166,35,0.1);border:1px solid rgba(245,166,35,0.3);border-radius:var(--radius-full);padding:3px 8px">🔥 ' + st.cur + ' <span style="opacity:.7">(' + _cl('rekord', 'best', 'рекорд') + ' ' + st.best + ')</span></span>' : '') +
-        ((Number(g.penalty) || 0) > 0 ? '<span style="font-size:var(--fs-2xs);color:#F87171;border:1px solid rgba(248,113,113,0.3);border-radius:var(--radius-full);padding:3px 8px">⚠️ −' + g.penalty + ' 🪙</span>' : '') +
-        (g.remind ? '<span style="font-size:var(--fs-2xs);color:var(--text-muted);border:1px solid var(--border);border-radius:var(--radius-full);padding:3px 8px">⏰ ' + esc(g.remind) + '</span>' : '') +
-      '</div>' +
-      '<div style="display:flex;gap:2px;margin-bottom:10px">' + strip + '</div>' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">' +
-        '<span style="font-size:var(--fs-xs);color:var(--text-muted)">' + (x.ongoing ? x.days + ' ' + t('goal_days_unit') : x.days + '/' + x.total + ' ' + t('goal_days_unit')) + '</span>' +
-        '<span style="font-size:var(--fs-xs);color:' + statusColor + '">' + statusText + '</span>' +
-      '</div>' +
-      '<div style="height:6px;background:var(--surface2);border-radius:var(--radius-full);overflow:hidden;margin-bottom:12px">' +
-        '<div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,var(--accent),#B48EFF);border-radius:var(--radius-full);transition:width 0.5s ease"></div>' +
-      '</div>' +
-      (!x.completed && !x.expired && !x.paused ?
-        (x.due ?
-          '<button onclick="goalCheckToday(' + g.id + ')" style="width:100%;padding:10px;border-radius:var(--radius-sm);border:' + (x.checked ? '2px solid #34D399' : '1px solid var(--border)') + ';background:' + (x.checked ? 'rgba(52,211,153,0.12)' : 'var(--surface2)') + ';color:' + (x.checked ? '#34D399' : 'var(--text)') + ';font-size:var(--fs-sm);font-weight:600;cursor:pointer;font-family:\'DM Sans\',sans-serif">' +
-            (x.checked ? t(isYesterdayMode() ? 'goal_check_done' : 'goal_check_done_today') : t(isYesterdayMode() ? 'goal_check_todo' : 'goal_check_todo_today')) +
-          '</button>'
-        :
-          '<div style="width:100%;padding:10px;border-radius:var(--radius-sm);border:1px dashed var(--border);color:var(--text-muted);font-size:var(--fs-sm);font-weight:600;text-align:center">' + t('goal_not_today') + '</div>'
-        ) : '');
-    list.appendChild(card);
-    try { if (typeof window.xGoalCard === 'function') window.xGoalCard(card, g, x); } catch (e) { console.warn('[goal card]', e); }
+  var groups = (_goalsFilter === 'today' && !S.goalManualOrder)
+    ? [['', shown.filter(function (x) { return !x.checked; })], ['✓ ' + _cl('Bajarilgan', 'Done', 'Выполнено'), shown.filter(function (x) { return x.checked; })]]
+    : [['', shown]];
+  groups.forEach(function (gr) {
+    if (!gr[1].length) return;
+    if (gr[0]) { var h = document.createElement('div'); h.className = 'gl-h'; h.textContent = gr[0] + ' · ' + gr[1].length; list.appendChild(h); }
+    var grid = document.createElement('div'); grid.className = 'gl-grid'; list.appendChild(grid);
+    gr[1].forEach(function (x) { grid.appendChild(goalCardEl(x, tk)); });
   });
-  try { if (typeof window.xGoalsListDone === 'function') window.xGoalsListDone(list); } catch (e) {}
+  fin();
+}
+
+function goalCardEl(x, tk) {
+  var g = x.g, td = today(), st = goalStreak(g), stage = goalStage(st.cur), open = _goalOpenId === g.id, dayNames = getShortDaysArr();
+  var pct = x.ongoing ? goalRate30(g) : Math.min(100, Math.round(x.days / x.total * 100));
+  var sub = [];
+  if (x.completed) sub.push('🏆 ' + _cl('Tugatildi', 'Completed', 'Завершено'));
+  else if (x.paused) sub.push('⏸ ' + _cl('Pauzada', 'Paused', 'На паузе'));
+  else if (x.expired) sub.push('⌛ ' + _cl('Muddati o\'tgan', 'Expired', 'Срок истёк'));
+  else if (x.future) sub.push('📅 ' + tkShortDate(g.startDate) + ' ' + _cl('dan boshlanadi', 'start', 'начало'));
+  else if (g.repeat !== 'once') sub.push(stage.icon + ' ' + (st.cur ? st.cur + ' ' + _cl('kun ketma-ket', 'day streak', 'дн. подряд') : _cl('Bugundan boshlang', 'Start now', 'Начните сейчас')));
+  if (!x.ongoing && g.repeat !== 'once') sub.push(x.days + '/' + x.total + ' ' + t('goal_days_unit'));
+  else if (g.repeat !== 'daily') sub.push(repeatLabel(g).text);
+  var dots = '', strip = '';
+  for (var i = 6; i >= 0; i--) {
+    var d = addDays(td, -i), before = g.startDate && d < g.startDate, chk = !!(g.daysChecked && g.daysChecked[d]), due = !before && isGoalDueOnDate(g, d);
+    var c = chk ? 'on' : !due ? 'na' : d >= trackDate() ? 'now' : 'miss';
+    dots += '<i class="' + c + '"></i>';
+    strip += '<button type="button" class="' + c + (d === tk ? ' cur' : '') + '"' + ((chk || due) ? ' onclick="goalMark(' + g.id + ',\'' + d + '\')"' : ' disabled') + ' aria-label="' + d + '" aria-pressed="' + chk + '"><small>' + esc(String(dayNames[new Date(d + 'T00:00:00').getDay()] || '').slice(0, 2)) + '</small><b>' + (chk ? '✓' : Number(d.slice(8))) + '</b></button>';
+  }
+  var multi = g.target > 1, n = (g.counts && g.counts[tk]) || 0;
+  var act = (x.due && !x.paused && !x.expired && (!x.completed || x.checked) && !g.archived)
+    ? '<button type="button" class="gl-chk' + (x.checked ? ' on' : '') + (multi && !x.checked ? ' cnt' : '') + '" onclick="' + (multi ? 'gxTap(' + g.id + ')' : 'goalMark(' + g.id + ',\'' + tk + '\')') + '" aria-pressed="' + x.checked + '" aria-label="' + esc(g.name) + ' — ' + _cl('bajarildi', 'done', 'выполнено') + '"' +
+      (multi ? ' style="--p:' + Math.min(100, Math.round(n / g.target * 100)) + '%"' : '') + '>' + (x.checked ? '✓' : multi ? '<b>' + n + '</b><small>/' + g.target + '</small>' : '') + '</button>' : '';
+  var card = document.createElement('div');
+  card.className = 'goal-card gl' + (x.checked ? ' ok' : '') + (open ? ' open' : '') + (x.paused || g.archived ? ' dim' : '');
+  card.dataset.id = g.id;
+  if (g.color) card.style.setProperty('--gc', g.color);
+  card.innerHTML = '<div class="gl-top"><div class="gl-main" role="button" tabindex="0" aria-expanded="' + open + '" onclick="goalOpen(' + g.id + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();goalOpen(' + g.id + ')}">' +
+      '<span class="gl-e" style="--p:' + pct + '%"><i>' + esc(g.emoji || '🎯') + '</i></span>' +
+      '<span class="gl-t"><b>' + esc(g.name) + '</b><small>' + sub.map(esc).join(' · ') + '</small>' + (g.repeat === 'once' ? '' : '<span class="gl-dots" aria-hidden="true">' + dots + '</span>') + '</span><span class="gl-v" aria-hidden="true">⌄</span></div>' + act + '</div>';
+  if (open) {
+    var body = document.createElement('div'); body.className = 'gl-body';
+    var coin = (typeof g.coins === 'number') ? g.coins : 1, chips = ['+' + coin + ' 🪙'];
+    if (st.best > 0) chips.push('🏅 ' + _cl('rekord', 'best', 'рекорд') + ' ' + st.best);
+    if (Number(g.penalty) > 0) chips.push('⚠️ −' + g.penalty + ' 🪙');
+    if (g.remind) chips.push('⏰ ' + esc(g.remind));
+    if (g.endDate) chips.push('🏁 ' + tkShortDate(g.endDate));
+    if (x.ongoing) chips.push('30 ' + _cl('kunda', 'days', 'дней') + ': ' + pct + '%');
+    body.innerHTML = (g.desc ? '<p class="gl-desc">' + esc(g.desc) + '</p>' : '') + (g.repeat === 'once' ? '' : '<div class="gl-strip">' + strip + '</div>') +
+      (stage.next && !x.completed && !x.paused && g.repeat !== 'once' ? '<div class="gl-next"><span>' + stage.icon + ' → ' + stage.next[1] + '</span><u><i style="width:' + Math.round((st.cur - stage.from) / (stage.next[0] - stage.from) * 100) + '%"></i></u><small>' + _cl('yana ' + (stage.next[0] - st.cur) + ' kun', (stage.next[0] - st.cur) + ' days to go', 'ещё ' + (stage.next[0] - st.cur) + ' дн.') + '</small></div>' : '') +
+      '<div class="gl-chips">' + chips.map(function (c) { return '<span class="gx-chip">' + c + '</span>'; }).join('') + '</div>';
+    card.appendChild(body);
+    try { if (typeof window.xGoalCard === 'function') window.xGoalCard(card, g, x, body); } catch (e) { console.warn('[goal card]', e); }
+  }
+  return card;
 }
 
 function checkNotifBar() {

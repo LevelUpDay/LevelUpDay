@@ -339,25 +339,18 @@
       <button onclick="requestNotifPermission()" style="padding:6px 14px;border-radius:var(--radius-sm);border:none;background:var(--accent);color:#fff;font-size:var(--fs-xs);font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0" data-i18n="notif_bar_btn">Yoqish</button>
     </div>
 
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-      <div style="font-family:Syne,sans-serif;font-size:var(--fs-lg);font-weight:700;color:var(--text)" data-i18n="goals_title">🎯 Maqsadlarim</div>
-      <button onclick="openGoalModal()" style="padding:8px 16px;border-radius:var(--radius-sm);border:none;background:var(--accent);color:#fff;font-size:var(--fs-sm);font-weight:600;cursor:pointer" data-i18n="goals_add_btn">+ Yangi</button>
+    <div class="gl-head">
+      <h2 data-i18n="goals_title">🎯 Maqsadlarim</h2>
+      <details class="gl-menu"><summary data-l3-title="Qo'shimcha|More|Ещё">⋯</summary><div id="gx-tools"></div></details>
     </div>
-
-    <!-- Maqsadlar statistikasi — boshqa bo'limlardagi (Vazifalar tabi) qatorga o'xshab -->
-    <div class="stats">
-      <div class="stat"><div class="stat-label" data-i18n="goals_stat_active">Faol</div><div class="stat-val" id="goals-stat-active">0</div></div>
-      <div class="stat"><div class="stat-label" data-i18n="goals_stat_done">Bajarilgan</div><div class="stat-val" id="goals-stat-done">0</div></div>
-      <div class="stat"><div class="stat-label" data-i18n="goals_stat_today">Bugun belgilandi</div><div class="stat-val" id="goals-stat-today">0</div></div>
-    </div>
-
-    <div id="goals-filter-bar" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>
-    <div id="goals-list" style="display:flex;flex-direction:column;gap:10px"></div>
-    <div id="goals-empty" style="text-align:center;padding:48px 20px;color:var(--text-dim);font-size:var(--fs-base);line-height:1.7;display:none">
-      <div style="font-size:var(--fs-5xl);margin-bottom:12px;opacity:0.6">🎯</div>
-      <span data-i18n-html="goals_empty">Hali maqsad yo'q.<br>Yangi maqsad qo'shing!</span>
-    </div>
-
+    <div id="goals-hero" class="gl-hero"></div>
+    <form id="goals-add" class="gl-add">
+      <input type="text" id="goals-add-in" maxlength="80" autocomplete="off">
+      <button type="submit" data-l3="+ Yangi|+ New|+ Новая">+ Yangi</button>
+    </form>
+    <div id="goals-filter-bar" class="gl-filters"></div>
+    <div id="goals-list"></div>
+    <div id="goals-empty" class="gl-empty" style="display:none"></div>
   </div>
 
   <!-- view-stats removed — merged into view-profile -->

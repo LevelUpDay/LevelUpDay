@@ -116,6 +116,50 @@ const TESTS = {
       await p.evaluate(() => _rstFullReset()); assert.deepStrictEqual(await p.evaluate(() => [pomoGetLogs().length, pomoGetActs().length]), [0, 0]); await done(p);
     }
   },
+  async 'inbox: kelajakdagi kun, qaytarish, ko\'p tanlash, ko\'chirish'() {
+    for (const o of [{}, { w: 390, touch: 1 }]) {
+      const p = await open(o);
+      await p.evaluate(() => { const mk = (id, name, x) => Object.assign({ id, name, diff: 1, coins: 2, penalty: 1, repeat: 'daily', done: false, skipped: false, createdAt: today(), subtasks: [] }, x);
+        S.tasks = [mk(1, 'Kunlik', { subtasks: [{ id: 5, name: 'Qism', repeat: 'daily', coins: 1 }] }), mk(2, 'Ertangi', { repeat: 'once', postponedTo: addDays(today(), 1) }), mk(3, 'Oraliq', { repeat: 'interval', interval: 3, nextDate: addDays(today(), 2) }), mk(4, 'Bugungi', { repeat: 'once' })];
+        S.taskDoneLog = {}; S.taskDayFlags = {}; S.coins = 100; save(); render(); showTab('hub'); xInbox.open(); });
+      const day = (n) => p.click(`.ib4-strip [data-day="${n}"]`), chk = (id) => p.click(`.ib4-row[data-k^="${id}|"] .ib4-chk`), D = await p.evaluate(() => [today(), addDays(today(), 1), addDays(today(), 2)]), W = () => p.waitForTimeout(250);
+      // bir martalik (ertaga) — hozir bajariladi va qaytariladi, sanasi saqlanadi
+      await chk(2); await W(); assert(await p.evaluate(() => S.tasks.find((t) => t.id === 2).done)); await chk(2); await W();
+      assert.deepStrictEqual(await p.evaluate(() => { const t = S.tasks.find((x) => x.id === 2); return [t.done, t.postponedTo, S.coins]; }), [false, D[1], 100]);
+      // har N kunda: qaytarilsa avvalgi sana tiklanadi
+      await day(D[2]); await chk(3); await W(); assert(await p.evaluate(() => S.tasks.find((t) => t.id === 3).done)); await chk(3); await W(); assert.strictEqual(await p.evaluate(() => S.tasks.find((t) => t.id === 3).nextDate), D[2]);
+      // takrorlanuvchi: ertangisi oldindan bajariladi, bugungisi tegilmaydi
+      await day(D[1]); await chk(1); await p.click('#smd-yes'); await W();
+      assert.deepStrictEqual(await p.evaluate((d) => [S.tasks[0].done, wasTaskDoneOnDate(S.tasks[0], d), subtaskDoneOnDate(1, 5, d), S.coins], D[1]), [false, true, true, 103]);
+      // ertasi kuni ochilsa — bajarilgan turadi, jarima yo'q
+      assert.deepStrictEqual(await p.evaluate((d) => { const bak = JSON.stringify(S), y = addDays(d[0], -1); S.taskDoneLog[1] = [d[0]]; S.subtaskDoneLog = { '1_5': [d[0]] }; S.tasks = [S.tasks[0]]; S.lastDate = y; S.tasks[0].createdAt = d[0]; checkReset(); const r = [S.tasks[0].done, S.tasks[0].doneDate, S.tasks[0].subtasks[0].done]; Object.assign(S, JSON.parse(bak)); return r; }, D), [true, D[0], true]);
+      await p.evaluate(() => { S.tasks[0].done = false; save(); render(); });
+      await day(D[1]); await chk(1); await W(); assert(!await p.evaluate((d) => wasTaskDoneOnDate(S.tasks[0], d), D[1]));
+      // ko'p tanlash
+      await day(''); await p.click('[data-a=select]'); await p.click('[data-b=all]'); const c0 = await p.evaluate(() => S.coins); await p.click('[data-b=done]'); await W();
+      assert.deepStrictEqual(await p.evaluate(() => S.tasks.map((t) => t.done)), [true, true, true, true]);
+      await p.click('[data-a=select]'); await p.click('[data-b=all]'); await p.click('[data-b=undo]'); await W(); assert.deepStrictEqual(await p.evaluate(() => [S.tasks.some((t) => t.done), S.tasks[2].nextDate]), [false, D[2]]);
+      // ko'chirish va shu kunga qo'shish
+      await p.click('.ib4-row[data-k^="4|"] [data-a=move]'); await p.click(`[data-mv="${D[1]}"]`); await W(); assert.strictEqual(await p.evaluate(() => S.tasks.find((t) => t.id === 4).postponedTo), D[1]);
+      await day(D[2]); await p.fill('.ib4-new', 'Yangi ish'); await p.keyboard.press('Enter'); await W(); assert.strictEqual(await p.evaluate(() => S.tasks.find((t) => t.name === 'Yangi ish').postponedTo), D[2]);
+      assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await done(p);
+    }
+  },
+  async 'maqsadlar: tez qo\'shish, kecha/bugun, miqdor, tafsilot'() {
+    for (const o of [{}, { w: 390, touch: 1 }]) {
+      const p = await open(o), W = () => p.waitForTimeout(250); await p.evaluate(() => { S.goals = []; save(); showTab('goals'); renderGoals(); });
+      await p.click('.gl-tpls [data-i="5"]'); await W(); await p.fill('#goals-add-in', '3 stakan suv'); await p.keyboard.press('Enter'); await W();
+      assert.deepStrictEqual(await p.evaluate(() => [S.goals.length, S.goals[1].emoji, S.goals[1].target]), [2, '💧', 3]);
+      const a = await p.evaluate(() => S.goals[0].id), b = await p.evaluate(() => S.goals[1].id), tap = (id) => p.click(`.goal-card[data-id="${id}"] .gl-chk`), has = (i, d) => p.evaluate(([i, d]) => !!S.goals[i].daysChecked[d === 't' ? today() : yesterday()], [i, d]);
+      await p.click('.gl-days button:nth-child(2)'); await tap(a); await W(); assert(await has(0, 't')); assert(!await has(0, 'y'));
+      await p.click('.gl-days button:nth-child(1)'); await tap(a); await W(); assert(await has(0, 'y')); assert.strictEqual(await p.evaluate(() => goalStreak(S.goals[0]).cur), 2);
+      await tap(a); await W(); assert(!await has(0, 'y'));
+      await p.click('.gl-days button:nth-child(2)'); await tap(b); await tap(b); await W(); assert(!await has(1, 't')); await tap(b); await W(); assert(await has(1, 't')); await tap(b); await W(); assert(!await has(1, 't'));
+      await p.click(`.goal-card[data-id="${b}"] .gl-main`); assert(await p.isVisible('.gl-acts .del')); await p.click('.gx-cbtn.plus'); await W(); assert.strictEqual(await p.evaluate(() => S.goals[1].counts[today()]), 1);
+      await p.click('#goals-add button'); assert(await p.isVisible('#gm-name'), 'bo\'sh maydonda to\'liq oyna ochilsin');
+      assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await done(p);
+    }
+  },
   async 'yangi versiya: ko\'z oldida qayta yuklanmaydi, fonda yangilanadi'() {
     const p = await open({ sw: true }); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(1500); let loads = 0; p.on('load', () => loads++);
     await p.reload(); await p.waitForFunction(() => window._appBooted); loads = 0; ver = 'v9999';
