@@ -10,7 +10,7 @@ const srv = http.createServer((q, r) => {
 });
 let br, url;
 async function open(o) {
-  const c = await br.newContext({ viewport: { width: o.w || 1366, height: 860 }, serviceWorkers: o.sw ? 'allow' : 'block', locale: 'en-US' });
+  const c = await br.newContext({ viewport: { width: o.w || 1366, height: 860 }, serviceWorkers: o.sw ? 'allow' : 'block', locale: 'en-US', hasTouch: !!o.touch, isMobile: !!o.touch });
   await c.route((u) => u.hostname !== 'localhost', (r) => r.abort());
   await c.addInitScript((seed) => { sessionStorage.setItem('ludLanding', '0'); if (seed && !localStorage.getItem('_seed')) { localStorage.setItem('_seed', '1'); for (const k in seed) localStorage.setItem(k, seed[k]); } }, o.seed || null);
   const p = await c.newPage(); p.errs = []; p.setDefaultTimeout(8000); p.on('pageerror', (e) => p.errs.push(e.message));
@@ -78,6 +78,26 @@ const TESTS = {
       const sh = await p.evaluate(() => getComputedStyle(document.querySelector('.task-card.has-label')).boxShadow); assert(/rgb\(248, 113, 113\) 5px 0px 0px 0px inset/.test(sh), lay + ' ' + fx + ' ' + sh);
     }
     await done(p);
+  },
+  async 'telefon: surish, bosish, "+" va qidiruv'() {
+    const p = await open({ w: 390, touch: 1 }), cdp = await p.context().newCDPSession(p);
+    const drag = async (x, y, dx, dy) => { const s = (type, i) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + dx * i / 8, y: y + dy * i / 8 }] }); await s('touchStart', 0); for (let i = 1; i <= 8; i++) { await s('touchMove', i); await p.waitForTimeout(16); } await s('touchEnd'); await p.waitForTimeout(700); };
+    await p.evaluate(() => { S.simple = { on: 0 }; S.tasks = Array.from({ length: 12 }, (_, i) => ({ id: 50 + i, name: 'T' + i, diff: 1, coins: 2, penalty: 1, repeat: 'daily', done: false, createdAt: today(), subtasks: [] })); S.nextId = 90; save(); render(); });
+    const mid = (id) => p.evaluate((i) => { const r = document.querySelector('.task-card[data-id="' + i + '"] .task-info').getBoundingClientRect(); return [r.left + 60, r.top + r.height / 2]; }, id), isDone = (id) => p.evaluate((i) => S.tasks.find((t) => t.id === i).done, id), sheet = () => p.isVisible('.as-tile, .as-tiles');
+    for (const lay of [2, 3, 4]) {
+      await p.evaluate((l) => LULayout2.set(l), lay); await p.waitForTimeout(300); const id = 50 + lay;
+      let [x, y] = await mid(id); await drag(x, y, 40, 0); assert.strictEqual(await isDone(id), false, 'qisqa surish hech narsa qilmasin');
+      await drag(x, y, 0, -200); assert(await p.evaluate(() => scrollY) > 60, 'sahifa aylanmadi'); assert.strictEqual(await isDone(id), false);
+      assert(await p.evaluate(() => Math.abs(document.querySelector('.header').getBoundingClientRect().top) < 2), 'tepa qator yopishib turmadi'); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(150);
+      [x, y] = await mid(id); await drag(x, y, 130, 4); assert.strictEqual(await isDone(id), true, 'surish bajarmadi: ' + lay);
+    }
+    assert.strictEqual(await p.evaluate(() => !!document.getElementById('ph-hint')), false);
+    let [x, y] = await mid(51); await drag(x + 60, y, -130, 0); assert(await sheet(), 'chapga surish'); await p.evaluate(() => closeTaskSheet()); await p.waitForTimeout(500); assert(!await sheet());
+    [x, y] = await mid(51); await p.touchscreen.tap(x, y); await p.waitForTimeout(500); assert(await sheet(), 'bosish'); await p.evaluate(() => closeTaskSheet()); await p.waitForTimeout(500);
+    await p.click('#ph-add'); assert(await p.isVisible('#m-name') && !await p.isVisible('#m-note')); await p.click('#ph-more'); assert(await p.isVisible('#m-note')); await p.evaluate(() => { closeModal(); editTask(56); }); await p.waitForTimeout(200); assert(await p.isVisible('#m-note')); await p.evaluate(() => closeModal());
+    await p.click('#ph-find'); await p.fill('#task-search', 'T9'); await p.waitForTimeout(300); assert.strictEqual(await p.evaluate(() => document.querySelectorAll('#daily-list .task-card').length), 1); await p.click('#ph-find'); await p.waitForTimeout(300); assert(await p.evaluate(() => document.querySelectorAll('#daily-list .task-card').length) > 5);
+    await p.evaluate(() => showTab('goals')); await p.click('#ph-add'); assert(await p.evaluate(() => !!document.querySelector('.modal-overlay.open:not(#modal-overlay)')), 'maqsad oynasi'); await p.evaluate(() => { document.querySelectorAll('.modal-overlay.open').forEach((o) => o.classList.remove('open')); showTab('tasks'); });
+    await p.setViewportSize({ width: 1366, height: 800 }); await p.waitForTimeout(500); await p.evaluate(() => applyAppLayout('desktop', false)); await p.waitForTimeout(400); assert(await p.evaluate(() => !document.getElementById('ph-add') && document.getElementById('task-cat-bar').parentNode.id === 'view-tasks')); await done(p);
   },
   async 'internetsiz ochiladi'() {
     const p = await open({ sw: true }); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(2500);

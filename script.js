@@ -1582,7 +1582,7 @@ var I18N = {
     task_modal_title_edit: "✏️ Vazifani tahrirlash",
     btn_save_check2: '✅ Saqlash',
     task_select_day_toast: 'Kamida 1 kun tanlang!',
-    task_empty_msg: "Hali vazifa yo'q.<br>Yuqoridagi tugma bilan boshlang!",
+    task_empty_msg: "Hali vazifa yo'q.<br>«+» tugmasi bilan boshlang!",
     // Goal modal
     gm_title_new: 'Yangi maqsad',
     gm_title_edit: 'Maqsadni tahrirlash ✏️',
@@ -3210,7 +3210,7 @@ var I18N = {
     task_modal_title_edit: '✏️ Edit task',
     btn_save_check2: '✅ Save',
     task_select_day_toast: 'Select at least 1 day!',
-    task_empty_msg: 'No tasks yet.<br>Start with the button above!',
+    task_empty_msg: 'No tasks yet.<br>Tap + to start!',
     // Goal modal
     gm_title_new: 'New goal',
     gm_title_edit: 'Edit goal ✏️',
@@ -4827,7 +4827,7 @@ var I18N = {
     task_modal_title_edit: '✏️ Редактировать задачу',
     btn_save_check2: '✅ Сохранить',
     task_select_day_toast: 'Выберите хотя бы 1 день!',
-    task_empty_msg: 'Задач пока нет.<br>Нажмите кнопку выше!',
+    task_empty_msg: 'Задач пока нет.<br>Нажмите «+»!',
     // Цели
     gm_title_new: 'Новая цель',
     gm_title_edit: 'Редактировать цель ✏️',
@@ -28546,7 +28546,7 @@ function getOnboardingTourSteps() {
     // 1. Tasks — vazifalar ro'yxati va ularni boshqarish
     { tab: 'tasks',   target: nav('tasks'),      placement: 'bottom', icon: '📋', title: t('guide_step_tasks_title'),   desc: t('guide_step_tasks_desc'),   advanced: t('onb_step_tasks_advanced') },
     // 2. Yangi vazifa qo'shish
-    { tab: 'tasks',   target: '.add-task-btn',   placement: 'bottom', icon: '➕', title: _cl('Yangi vazifa', 'New task', 'Новая задача'),
+    { tab: 'tasks',   target: document.getElementById('ph-add') && document.documentElement.classList.contains('layout-mobile') ? '#ph-add' : document.getElementById('l4-add') ? '#l4-add' : document.getElementById('l3-add') ? '#l3-add' : '.add-task-btn',   placement: 'bottom', icon: '➕', title: _cl('Yangi vazifa', 'New task', 'Новая задача'),
       desc: _cl("Shu tugma orqali vazifa qo'shasiz: nomi, takrorlanishi, qiyinligi va eslatma vaqti.", 'Add a task here: its name, repeat, difficulty and reminder time.', 'Здесь добавляются задачи: название, повтор, сложность и время напоминания.'),
       advanced: _cl("Eslatma vaqtini qo'ysangiz, ilova yopiq bo'lsa ham telefoningizga xabar keladi (Sozlamalar → Eslatmalar).", 'Set a reminder time and you will get a notification even when the app is closed (Settings → Reminders).', 'Если указать время напоминания, уведомление придёт даже при закрытом приложении (Настройки → Напоминания).') },
     // 3. Bugungi qator: boss · kvestlar · uyqu · matritsa

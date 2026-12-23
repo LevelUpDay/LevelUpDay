@@ -1,8 +1,9 @@
 // 🧭 ILOVA DIZAYNLARI: "Dashboard" (html[data-lay="2"], standart), "Anor" (html[data-lay="3"]) va "Kahrabo" (html[data-lay="4"]).
 // Klassik (1) olib tashlangan: saqlangan 1 yoki bo'sh tanlov Dashboard hisoblanadi. Foydalanuvchiga 1-, 2- va 3-dizayn deb ko'rinadi.
-// Dizayn 2: tepada navigatsiya paneli, bo'limlar keng kartalar va grid ko'rinishida; telefonda — suzuvchi pastki menyu.
+// Dizayn 2: tepada navigatsiya paneli, bo'limlar keng kartalar va grid ko'rinishida.
+// Telefonda uchala dizaynning tuzilishi bir xil (phone.js / phone.css), faqat ranglari boshqa.
 // Dizayn 4 ("Kahrabo", layout4.css): chapda bo'limlar yozuvi bilan, tepada sarlavha, o'ng burchakda qidiruv, tanga, olmos va profil.
-// Dizayn 3 ("Anor", html[data-lay="3"], layout3.css): o'z ranglari; chapda tor menyu va katta "+", o'ngda doimiy "Bugun" paneli; telefonda rangli tepa va o'rtada "+".
+// Dizayn 3 ("Anor", html[data-lay="3"], layout3.css): o'z ranglari; chapda tor menyu va katta "+", o'ngda doimiy "Bugun" paneli.
 // Ko'rinish layout2.css / layout3.css da; bu yerda faqat: tanlovni saqlash, desktop panellarni tepaga ko'chirish,
 // Sozlamalardagi almashtirgich va yangi akkaunt uchun "qaysi dizayn qulay?" oynasi.
 (function () {
@@ -34,34 +35,27 @@
   // ---------- 3-dizayn ----------
   function mount3() {
     if (l3 || !document.body) return;
-    var desk = root.classList.contains('layout-desktop'), side = $('ds-sidebar'), aside = $('ds-aside'), stats = document.querySelector('.wrapper > .stats'), head = document.querySelector('.wrapper > .header');
-    if (desk ? !side || !aside : !head) return;
+    var desk = root.classList.contains('layout-desktop'), side = $('ds-sidebar'), aside = $('ds-aside'), stats = document.querySelector('.wrapper > .stats');
+    if (!desk || !side || !aside) return; // telefonda umumiy ko'rinish: phone.js
     l3 = []; function add(el, to, before) { to.insertBefore(el, before || null); l3.push(el); return el; }
     var plus = document.createElement('button'); plus.id = 'l3-add'; plus.type = 'button';
     plus.onclick = function (e) { openModal(e); };
     var ring = document.createElement('div'); ring.id = 'l3-ring';
     ring.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50"/><circle class="p" cx="60" cy="60" r="50" pathLength="100"/></svg><div class="n"><b></b><span></span></div>';
-    if (desk) {
-      add(plus, side, $('tabs-bar'));
-      move(side.querySelector('.header-left'), aside);
-      add(ring, aside);
-      if (stats) move(stats, aside);
-      move($('header-actions-right'), aside);
-      move($('x-today'), aside);
-      if ($('lub-cp-btn') && $('lub-cp-btn').parentNode !== $('header-actions-right')) move($('lub-cp-btn'), $('header-actions-right'));
-      move($('header-friends-btn'), aside);
-      move($('ds-shortcuts'), aside);
-      var dn = document.createElement('button'); dn.id = 'l3-dn'; dn.type = 'button'; dn.onclick = function () { toggleTheme(); fill3(); };
-      var top = document.createElement('div'), mn = document.createElement('button'); top.id = 'l3-bar'; mn.id = 'l3-min'; mn.type = 'button';
-      mn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg>';
-      mn.onclick = function () { small(!root.classList.contains('l3-small')); };
-      top.appendChild(mn); top.appendChild(dn); add(top, aside, aside.firstChild);
-    } else {
-      add(plus, document.body);
-      var d = document.createElement('div'); d.id = 'l3-top'; add(d, head);
-      d.appendChild(ring);
-      if (stats) move(stats, d);
-    }
+    add(plus, side, $('tabs-bar'));
+    move(side.querySelector('.header-left'), aside);
+    add(ring, aside);
+    if (stats) move(stats, aside);
+    move($('header-actions-right'), aside);
+    move($('x-today'), aside);
+    if ($('lub-cp-btn') && $('lub-cp-btn').parentNode !== $('header-actions-right')) move($('lub-cp-btn'), $('header-actions-right'));
+    move($('header-friends-btn'), aside);
+    move($('ds-shortcuts'), aside);
+    var dn = document.createElement('button'); dn.id = 'l3-dn'; dn.type = 'button'; dn.onclick = function () { toggleTheme(); fill3(); };
+    var top = document.createElement('div'), mn = document.createElement('button'); top.id = 'l3-bar'; mn.id = 'l3-min'; mn.type = 'button';
+    mn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg>';
+    mn.onclick = function () { small(!root.classList.contains('l3-small')); };
+    top.appendChild(mn); top.appendChild(dn); add(top, aside, aside.firstChild);
     fill3();
   }
   // Ko'rsatkichlar qatori (2- va 4-dizayn)
@@ -105,7 +99,7 @@
   // Halqa va tugma yozuvlari (qiymatlar ilovaning o'z ko'rsatkichlaridan olinadi)
   function fill3() {
     if (!l3) return;
-    var r = $('l3-ring'), p = parseInt(($('pct-label') || {}).textContent, 10) || 0, v = document.querySelectorAll('#ds-aside .stats .stat-val, #l3-top .stats .stat-val'), num = function (i) { return v[i] ? v[i].textContent.trim() : '0'; };
+    var r = $('l3-ring'), p = parseInt(($('pct-label') || {}).textContent, 10) || 0, v = document.querySelectorAll('#ds-aside .stats .stat-val'), num = function (i) { return v[i] ? v[i].textContent.trim() : '0'; };
     function put(el, t) { if (el && el.textContent !== t) el.textContent = t; }
     r.style.setProperty('--v', p); r.classList.toggle('full', p >= 100);
     put(r.querySelector('b'), p + '%'); put(r.querySelector('.n span'), num(0) + ' / ' + num(1));

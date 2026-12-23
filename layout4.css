@@ -50,7 +50,7 @@ html[data-lay="4"].layout-desktop #ds-sidebar .tab.active::before { content: '';
 html[data-lay="4"].layout-desktop #l4-foot :is(#header-friends-btn, #header-spin-btn, .ds-shortcut-btn) { width: 100% !important; height: 42px !important; box-sizing: border-box; margin: 0 !important; padding: 0 18px !important; gap: 9px !important; justify-content: flex-start !important; text-align: left; border: 0 !important; border-radius: 12px !important; background: transparent !important; color: var(--l4-txt) !important; box-shadow: none !important; animation: none; font-size: 14.5px !important; font-weight: 600 !important; }
 html[data-lay="4"].layout-desktop #l4-foot :is(#header-friends-btn, #header-spin-btn, .ds-shortcut-btn):hover { background: var(--l4-ink2) !important; color: #fff !important; }
 html[data-lay="4"].layout-desktop #l4-foot :is(#header-friends-btn, #header-spin-btn) span:not(.friend-badge-count) { color: inherit; }
-html[data-lay="4"] :is(#ds-sidebar, #x-bnav) :is(button, #ds-brand):focus-visible { outline: 3px solid var(--l4-gold); outline-offset: 2px; }
+html[data-lay="4"] #ds-sidebar :is(button, #ds-brand):focus-visible { outline: 3px solid var(--l4-gold); outline-offset: 2px; }
 
 /* Tepa qator: sarlavha | qidiruv, olmos, tanga, profil */
 #l4-top { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 0 -28px 18px; padding: 14px 28px; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
@@ -99,17 +99,4 @@ html[data-lay="4"]:not(.design-fx) body :is(.modal, .toast, #undo-toast, .luw-to
 html[data-lay="4"]:not(.design-fx) body:not(.light) :is([style*="rgb(28, 28, 37)"], #pomo-manage-panel, #pomo-float, .levelup-box, .chest-reel) { background: var(--surface) !important; }
 html[data-lay="4"]:not([data-x-theme]) #rewards-grid .rw-btn-buy:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: none; }
 
-/* ---------- Telefon: to'q tepa (o'ngda olmos, tanga, profil) va pastki menyu ---------- */
-html[data-lay="4"].layout-mobile .wrapper { padding-top: 0; }
-html[data-lay="4"].layout-mobile .header { margin: 0 calc(50% - 50vw) 18px; padding: 16px; border-radius: 0 0 24px 24px; background: var(--l4-ink); }
-html[data-lay="4"].layout-mobile .header #user-title { color: #fff; font-weight: 700; } html[data-lay="4"].layout-mobile .header #date-label { color: var(--l4-txt); }
-html[data-lay="4"].layout-mobile .header #sync-pill { background: var(--l4-ink2); border-color: transparent; color: #fff; }
-html[data-lay="4"].layout-mobile .header :is(#header-spin-btn, #header-friends-btn, #header-secret-btn, .lub-cp-btn) { background: var(--l4-ink2) !important; border-color: transparent !important; color: #fff !important; }
-html[data-lay="4"].layout-mobile .header #header-gems-pill { background: #6A4DE0; border-color: transparent; color: #fff; } html[data-lay="4"].layout-mobile .header #header-gems-pill * { color: inherit; }
-html[data-lay="4"].layout-mobile .header #header-coins-pill:not(.coins-pill-debt) { background: var(--l4-gold); border-color: transparent; color: var(--l4-on); font-weight: 700; }
-html[data-lay="4"].layout-mobile #x-bnav { background: var(--l4-ink); border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px)); }
-html[data-lay="4"].layout-mobile #x-bnav button { color: var(--l4-txt); border-radius: 14px; }
-html[data-lay="4"].layout-mobile #x-bnav button.on { background: var(--l4-gold); color: var(--l4-on); }
-html[data-lay="4"].layout-mobile .add-task-btn { background: var(--accent); border: 1px solid var(--accent); color: #fff; font-weight: 700; }
 html[data-lay="4"]:not(.design-fx) body.light .tk-chip-rep, html[data-lay="4"]:not(.design-fx) body.light [data-fg-tab].on { color: var(--accent); }
-html[data-lay="4"].layout-mobile:not(.design-fx) #pct-label { color: var(--gold); }

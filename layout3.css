@@ -68,9 +68,9 @@ html[data-lay="3"] #sync-pill { background: var(--l3-ch2); border-color: transpa
 html[data-lay="3"].layout-desktop #l3-ring { width: min(148px, 19vh); align-self: center; flex: none; margin: 2px 0; }
 html[data-lay="3"].layout-desktop #ds-aside .stats { grid-template-columns: repeat(3, 1fr) !important; gap: 8px; margin: 0; }
 html[data-lay="3"] .progress-wrap { display: none !important; } /* o'rnida halqa */
-html[data-lay="3"] :is(#ds-aside, #l3-top) .stat { display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 9px 4px !important; border: 0 !important; border-radius: 14px !important; background: var(--l3-ch2) !important; box-shadow: none !important; text-align: center; }
-html[data-lay="3"] :is(#ds-aside, #l3-top) .stat-val { font-size: 21px; line-height: 1.1; font-weight: 800; color: var(--l3-ink); }
-html[data-lay="3"] :is(#ds-aside, #l3-top) .stat-label { margin: 0; font-size: 11px; line-height: 1.2; letter-spacing: 0; text-transform: none; color: var(--l3-mut); overflow-wrap: anywhere; }
+html[data-lay="3"] #ds-aside .stat { display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 9px 4px !important; border: 0 !important; border-radius: 14px !important; background: var(--l3-ch2) !important; box-shadow: none !important; text-align: center; }
+html[data-lay="3"] #ds-aside .stat-val { font-size: 21px; line-height: 1.1; font-weight: 800; color: var(--l3-ink); }
+html[data-lay="3"] #ds-aside .stat-label { margin: 0; font-size: 11px; line-height: 1.2; letter-spacing: 0; text-transform: none; color: var(--l3-mut); overflow-wrap: anywhere; }
 html[data-lay="3"].layout-desktop #ds-aside #header-actions-right { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important; }
 html[data-lay="3"].layout-desktop #ds-aside :is(#header-coins-pill, #header-gems-pill) { justify-content: center; height: 44px !important; gap: 4px !important; white-space: nowrap; padding: 0 4px !important; margin: 0 !important; border: 0 !important; border-radius: 14px; font-size: 15px !important; font-weight: 700; }
 html[data-lay="3"].layout-desktop #ds-aside #header-coins-pill { background: var(--l3-sun); color: #4A2600; } html[data-lay="3"].layout-desktop #ds-aside #header-coins-pill * { color: inherit; font-size: 14px !important; }
@@ -88,7 +88,7 @@ html[data-lay="3"].design-fx #l3-dn { display: none !important; }
 html[data-lay="3"].layout-desktop #ds-aside #x-today { display: flex; flex-wrap: wrap; overflow: visible; gap: 7px; margin: 0; padding: 0; -webkit-mask: none; mask: none; }
 html[data-lay="3"].layout-desktop #ds-aside .x-tchip { padding: 7px 11px; border: 0; border-radius: 999px; background: var(--l3-ch2); color: var(--l3-ink); box-shadow: none; font-size: 12.5px; }
 html[data-lay="3"].layout-desktop #ds-aside .x-tchip * { color: inherit; } html[data-lay="3"].layout-desktop #ds-aside .x-tchip:hover { background: var(--l3-hov); }
-html[data-lay="3"] :is(#ds-sidebar, #ds-aside, #x-bnav, #l3-top, .header) :is(button, .stat):focus-visible, #l3-add:focus-visible { outline: 3px solid var(--l3-sun); outline-offset: 2px; }
+html[data-lay="3"] :is(#ds-sidebar, #ds-aside) :is(button, .stat):focus-visible, #l3-add:focus-visible { outline: 3px solid var(--l3-sun); outline-offset: 2px; }
 
 /* Kichraytirilgan panel: faqat rasm, halqa, tanga va olmos */
 html[data-lay="3"].l3-small { --ds-aside-w: 84px !important; }
@@ -164,37 +164,12 @@ html[data-lay="3"] .chest-list { display: grid; grid-template-columns: repeat(au
   html[data-lay="3"].layout-desktop #view-profile > .profile-subtab-panel { grid-row: 1 / span 4; margin-top: 60px !important; }
 }
 
-/* ---------- Telefon ---------- */
-html[data-lay="3"].layout-mobile .wrapper { padding-top: 0; }
-html[data-lay="3"].layout-mobile .header { flex-wrap: wrap; row-gap: 14px; margin: 0 calc(50% - 50vw) 18px; padding: 18px 16px; border-radius: 0 0 28px 28px; background: var(--l3-ch); color: var(--l3-ink); }
-html[data-lay="3"].layout-mobile .header :is(#user-title, .header-left h1) { color: var(--l3-ink); font-weight: 700; }
-html[data-lay="3"].layout-mobile .header #date-label { color: var(--l3-mut); }
-html[data-lay="3"].layout-mobile .header :is(#header-spin-btn, #header-friends-btn, #header-secret-btn, .lub-cp-btn, #header-gems-pill) { background: var(--l3-ch2) !important; border-color: transparent !important; color: var(--l3-ink) !important; }
-html[data-lay="3"].layout-mobile .header #header-gems-pill * { color: var(--l3-ink); }
-html[data-lay="3"].layout-mobile .header #header-coins-pill { background: var(--l3-sun); border-color: transparent; color: #4A2600; }
-html[data-lay="3"].layout-mobile .header #header-coins-pill.coins-pill-debt { background: #FFB4A6; color: #6E1206; }
-#l3-top { display: none; }
-html[data-lay="3"].layout-mobile:is([data-tab="tasks"], :not([data-tab])) #l3-top { display: flex; align-items: center; gap: 16px; flex: 0 0 100%; }
-#l3-top #l3-ring { flex: 0 0 108px; } #l3-top #l3-ring b { font-size: 26px; } #l3-top #l3-ring .n span { margin-top: 2px; font-size: 12px; }
-#l3-top .stats { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
-#l3-top .stat { min-height: 76px; }
-html[data-lay="3"].layout-mobile #x-bnav { background: var(--l3-ch); border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0; }
-html[data-lay="3"].layout-mobile #x-bnav button { color: var(--l3-mut); border-radius: 16px; }
-html[data-lay="3"].layout-mobile #x-bnav button.on { background: var(--l3-ch2); color: var(--l3-ink); }
-html[data-lay="3"].layout-mobile #x-bnav button:nth-child(2):nth-last-child(3) { margin-right: 74px; }
-html[data-lay="3"].layout-mobile body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
-html[data-lay="3"].layout-mobile #l3-add { position: fixed; z-index: 91; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); width: 62px; height: 62px; margin-left: -31px; padding: 0; border-radius: 22px; box-shadow: 0 0 0 5px var(--l3-ch); }
-html[data-lay="3"].layout-mobile #l3-add span { display: none; }
-html[data-lay="3"].layout-mobile body:not(:has(#x-bnav > button:nth-child(4):last-child)) #l3-add { left: auto; right: 16px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 8px 20px -8px rgba(0,0,0,.5); }
-html[data-lay="3"].layout-mobile body:has(#pomo-modal-overlay.open) #l3-add { display: none; }
-html[data-lay="3"].layout-mobile :is(.toast, #undo-toast, .luw-toasts) { bottom: calc(100px + env(safe-area-inset-bottom, 0px)) !important; }
-html[data-lay="3"].layout-mobile :is(#focus-mini-player, #reyting-myrank-panel) { bottom: calc(100px + env(safe-area-inset-bottom, 0px)) !important; }
+/* ---------- Telefon (tuzilishi phone.css da) ---------- */
 @media (max-width: 640px) {
   html[data-lay="3"] { --l3-g: 12px; }
   html[data-lay="3"].layout-mobile #rewards-grid.rw-list, html[data-lay="3"].layout-mobile .x-secs { grid-template-columns: 1fr 1fr; }
   html[data-lay="3"].layout-mobile #rewards-grid > .rw-card { padding: 14px 12px; }
   html[data-lay="3"].layout-mobile .x-sec { padding: 10px 12px; font-size: 13.5px; gap: 10px; }
-  html[data-lay="3"].layout-mobile .search-wrap { flex-wrap: nowrap; gap: 6px; } html[data-lay="3"].layout-mobile .all-toggle { flex: 0 0 auto; padding-left: 10px; padding-right: 10px; }
 }
 
 /* Tasdiqlash oynalari (rangi script.js ichida yozilgan) */

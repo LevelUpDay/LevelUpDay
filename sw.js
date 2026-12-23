@@ -61,6 +61,8 @@ const PRECACHE_URLS = [
   './min/layout2.css',
   './min/layout3.css',
   './min/layout4.css',
+  './min/phone.css',
+  './min/phone.js',
   './min/landing.js',
   './min/landing.css',
   './min/effects.css',

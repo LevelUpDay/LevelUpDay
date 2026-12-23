@@ -157,23 +157,14 @@ html:is([data-lay="2"], [data-lay="4"]).layout-desktop .x-bossr-grid { grid-temp
   html:is([data-lay="2"], [data-lay="4"]).layout-desktop .xp-col > * { break-inside: avoid; margin: 0 0 var(--l2-gap); }
 }
 
-/* ---------- Telefon: suzuvchi pastki menyu, 2 ustunli kartalar ---------- */
-html[data-lay="2"].layout-mobile #x-bnav {
-  left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); padding: 6px; border: 1px solid var(--border); border-radius: 24px;
-  background: color-mix(in srgb, var(--surface) 88%, transparent); box-shadow: 0 16px 36px -14px rgba(0, 0, 0, .6);
-}
-html[data-lay="2"].layout-mobile #x-bnav button { border-radius: 18px; }
-html[data-lay="2"].layout-mobile #x-bnav button.on { background: var(--accent); color: #fff; }
-html[data-lay="2"].layout-mobile body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
-html[data-lay="2"].layout-mobile :is(.toast, #undo-toast, .luw-toasts) { bottom: calc(100px + env(safe-area-inset-bottom, 0px)) !important; }
-html[data-lay="2"].layout-mobile #focus-mini-player { bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important; }
+/* ---------- Telefon: 2 ustunli kartalar (qolgani phone.css da) ---------- */
 @media (max-width: 640px) {
-  html[data-lay="2"].layout-mobile { --l2-gap: 10px; }
-  html[data-lay="2"].layout-mobile .pf-quick { grid-template-columns: 1fr 1fr; gap: 10px; }
-  html[data-lay="2"].layout-mobile #rewards-grid.rw-list { grid-template-columns: 1fr 1fr; }
-  html[data-lay="2"].layout-mobile #rewards-grid > .rw-card { padding: 12px; }
-  html[data-lay="2"].layout-mobile #rewards-grid .rw-actions { flex-direction: column; display: flex; align-items: stretch; }
-  html[data-lay="2"].layout-mobile .x-secs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  html:is([data-lay="2"], [data-lay="4"]).layout-mobile { --l2-gap: 10px; }
+  html:is([data-lay="2"], [data-lay="4"]).layout-mobile .pf-quick { grid-template-columns: 1fr 1fr; gap: 10px; }
+  html:is([data-lay="2"], [data-lay="4"]).layout-mobile #rewards-grid.rw-list { grid-template-columns: 1fr 1fr; }
+  html:is([data-lay="2"], [data-lay="4"]).layout-mobile #rewards-grid > .rw-card { padding: 12px; }
+  html:is([data-lay="2"], [data-lay="4"]).layout-mobile #rewards-grid .rw-actions { flex-direction: column; display: flex; align-items: stretch; }
+  html:is([data-lay="2"], [data-lay="4"]).layout-mobile .x-secs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 }
 
 /* ---------- Aniqlashtirishlar ---------- */
@@ -189,6 +180,4 @@ html:is([data-lay="2"], [data-lay="4"]).layout-desktop .fg { max-width: none; }
 }
 html:is([data-lay="2"], [data-lay="4"]).layout-desktop .fg-demo-badge { justify-self: center; }
 html:is([data-lay="2"], [data-lay="4"]).layout-desktop .x-hub-tools { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-@media (min-width: 640px) { html[data-lay="2"].layout-mobile #x-bnav { left: 50%; right: auto; width: 560px; transform: translateX(-50%); } }
-html[data-lay="2"].layout-mobile #reyting-myrank-panel { bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important; }
 #l2-root .l2-picks { max-width: 640px; }
