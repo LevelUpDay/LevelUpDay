@@ -32,7 +32,7 @@
   }
   function dayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   // Qurilmaga xos, akkaunt almashganda ham saqlanadigan kalitlar (wipe KEEP ro'yxati bilan bir xil)
-  var DEVICE_KEYS = ['appTheme', 'designAnim', 'appLayout', 'sfxVolume', 'soundEnabled', 'dsSidebarW', 'dsAsideW', 'settingsPanelOpen', 'ludAccounts', 'ludPinLock', 'ludDeviceId', 'ludIdSlot', 'ludIdSeq', 'ludSyncSkip'];
+  var DEVICE_KEYS = ['appTheme', 'designAnim', 'appLayout', 'sfxVolume', 'soundEnabled', 'dsSidebarW', 'dsAsideW', 'settingsPanelOpen', 'ludAccounts', 'ludPinLock', 'ludDeviceId', 'ludIdSlot', 'ludIdSeq', 'ludSyncSkip', 'ludWipeMark'];
   var ECON = ['coins', 'totalCoins', 'xp', 'gems', 'streak', 'bestStreak', 'reytingSeasonCoinsBase'];
 
   // ---------- umumiy oyna ----------
@@ -332,7 +332,7 @@
   // =========================================================
   function accounts() { var a = jget('ludAccounts', []); return Array.isArray(a) ? a : []; }
   function rememberAccount() {
-    if (!linked() || !owner()) return;
+    if (window._ludWiped || !linked() || !owner()) return;
     var a = accounts().filter(function (x) { return x.uid !== S.cloudUserId; });
     a.unshift({ uid: S.cloudUserId, name: (S.profile && S.profile.name) || '', email: S.cloudEmail || '', method: (S.profile && S.profile.loginMethod) || '', at: Date.now() });
     ls('ludAccounts', JSON.stringify(a.slice(0, 6)));
@@ -366,7 +366,7 @@
       L('Baribir chiqish', 'Sign out anyway', 'Всё равно выйти'), true);
   }
   function freezeAndReload(writeLs) {
-    window._cloudPullDone = false;
+    window._cloudPullDone = false; if (window._ludMarkWipe) window._ludMarkWipe();
     try { stopRealtimeSync(); } catch (e) {}
     window.save = function () {}; try { save = window.save; saveToLocalStorage = function () {}; syncTasksToLocalStorage = function () {}; } catch (e) {}
     var paidDesign = false; try { paidDesign = !!(window.LUDesign && !window.LUDesign.isFree(window.LUDesign.current())); } catch (e) {}
@@ -867,5 +867,7 @@
     if (pre && typeof wsState !== 'undefined') { wsState.loginEmail = pre; wsState.authMode = 'login'; sessionStorage.removeItem('ludLoginEmail'); }
   } catch (e) {}
 
-  window.LUAccount = { modal: modal, confirmBox: confirmBox, askUnsent: askUnsent, refresh: renderCenter, deviceId: deviceId, deviceName: deviceName, open: open, addConflict: addConflict, askGuestMerge: askGuestMerge, afterPull: afterPull, stashBeforeWipe: stashBeforeWipe, backupNow: backupNow, restoreBackup: restoreBackup, lock: lockNow, _devicePing: devicePing };
+  // Akkaunt butunlay o'chirilganda: ro'yxatdan va qurilmadagi nusxadan ham yo'qoladi
+  function forget(uid) { ls('ludAccounts', JSON.stringify(accounts().filter(function (x) { return x.uid !== uid; }))); return stashDel(uid); }
+  window.LUAccount = { forget: forget, modal: modal, confirmBox: confirmBox, askUnsent: askUnsent, refresh: renderCenter, deviceId: deviceId, deviceName: deviceName, open: open, addConflict: addConflict, askGuestMerge: askGuestMerge, afterPull: afterPull, stashBeforeWipe: stashBeforeWipe, backupNow: backupNow, restoreBackup: restoreBackup, lock: lockNow, _devicePing: devicePing };
 })();

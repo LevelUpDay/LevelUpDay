@@ -84,3 +84,103 @@
 #pomo-settings-modal-box .pomo-set-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 #pomo-settings-modal-box .pomo-set-footer { flex: 0 0 auto; }
 @media (max-width: 640px) { #pomo-settings-modal-box .pomo-set-content { max-height: none; } }
+
+/* ============================================================
+   🍅 Pomodoro oynasi (v183): chapda taymer sahnasi, o'ngda bugungi reja, faoliyatlar, vazifalar va seanslar.
+   Telefonda — ustma-ust. Ranglar tanlangan dizayndan olinadi.
+   ============================================================ */
+#pomo-modal-box { background: var(--bg) !important; color: var(--text); }
+.pv-head { display: flex; align-items: center; gap: 8px; padding: 14px 18px 10px; position: sticky; top: 0; z-index: 6; background: var(--bg); }
+.pv-head b { flex: 1; font: 800 19px Syne, sans-serif; color: var(--text); }
+.pv-keys { font-size: 12px; color: var(--text-muted); margin-right: 6px; }
+.pv-hb { width: 38px; height: 38px; flex: none; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 15px; cursor: pointer; display: grid; place-items: center; }
+.pv-hb:hover { border-color: var(--accent); }
+.pv-body { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 16px; padding: 0 18px 18px; flex: 1; min-height: 0; }
+html.layout-desktop #pomo-modal-box { overflow: hidden; }
+html #pomo-modal-box #pomo-manage-panel { background: none !important; border: 0; box-shadow: none; padding: 0 4px 0 0; margin: 0; max-width: none; width: auto; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+
+/* --- Taymer --- */
+#pomo-modal-box #pomo-hero { min-height: 0; border-radius: 22px; padding: 22px 18px 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; overflow: hidden; }
+#pv-act { display: inline-flex; align-items: center; gap: 8px; max-width: min(320px, 90%); padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.24); background: rgba(10,10,20,.42); color: #fff; font: 600 14px 'DM Sans', sans-serif; cursor: pointer; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+#pv-act b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #pv-act i { font-style: normal; opacity: .7; }
+#pv-ring { width: clamp(230px, 40vh, 340px); aspect-ratio: 1; flex: none; border-radius: 50%; }
+#pv-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+#pv-ring circle { fill: rgba(10,10,20,.58); stroke-width: 7; stroke: rgba(255,255,255,.18); }
+#pv-ring .pv-fl { fill: none; stroke: #fff; stroke-linecap: round; stroke-dasharray: 1000; transition: stroke-dashoffset .9s linear; }
+.pv-brk #pv-ring .pv-fl { stroke: #FFD580; }
+.pv-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+#pomo-modal-box #pomo-hero #pomo-hero-clock { margin: 0; padding: 0 6px; border: 0; background-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; cursor: pointer; font-size: clamp(54px, 10vh, 82px); font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: 0; animation: none; }
+#pomo-modal-box #pomo-hero #pomo-hero-clock.long { font-size: clamp(42px, 7.4vh, 60px); }
+#pomo-modal-box #pomo-hero:not([data-pt="gradient"]) #pomo-hero-clock { background: none; }
+#pomo-modal-box #pomo-hero-phase { margin: 0; color: rgba(255,255,255,.88); font-size: 13.5px; letter-spacing: 0; text-transform: none; }
+#pv-sub { min-height: 18px; font-size: 13px; color: rgba(255,255,255,.8); font-variant-numeric: tabular-nums; }
+#pv-dots { display: flex; gap: 6px; min-height: 8px; }
+#pv-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.28); } #pv-dots i.on { background: #fff; } #pv-dots i.now { box-shadow: 0 0 0 2px #fff; }
+#pomo-hero[data-pt="neon"] #pv-ring .pv-fl { filter: drop-shadow(0 0 6px var(--accent)) drop-shadow(0 0 14px var(--accent)); }
+#pomo-hero[data-pt="minimal"] #pv-ring circle { stroke-width: 3; fill: none; }
+#pomo-hero[data-pt="gradient"] #pv-ring .pv-fl { stroke: #ff7eb3; }
+#pv-pre { display: flex; gap: 6px; min-height: 36px; }
+#pv-pre:empty { display: none; }
+#pv-pre button { min-width: 58px; height: 36px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.24); background: rgba(10,10,20,.42); color: #fff; font: 700 14px 'DM Sans', sans-serif; cursor: pointer; }
+#pv-pre small { font-size: 11px; font-weight: 500; opacity: .75; }
+#pv-pre button.sel { background: #fff; color: #1b1820; border-color: #fff; }
+#pomo-modal-box #pomo-hero-controls { gap: 14px; margin: 0; }
+#pomo-modal-box .pomo-hero-start-btn { min-width: 168px; height: 54px; padding: 0 28px; font-size: 17px; text-transform: none; letter-spacing: 0; }
+#pomo-modal-box .pomo-hero-round-btn { width: 48px; height: 48px; font: 700 14px 'DM Sans', sans-serif; padding: 0; display: inline-grid; place-items: center; background: rgba(10,10,20,.42); color: #fff; }
+#pomo-modal-box #pomo-tree { margin: 0; min-height: 26px; } #pomo-modal-box .pomo-tree-text { color: rgba(255,255,255,.85); }
+#pomo-modal-box #pomo-hero .fg-busbadge { margin: 0; color: #fff; background: rgba(10,10,20,.42); }
+#pomo-modal-box #pomo-hero #pmx-break { margin: 0; }
+#pomo-modal-box #pomo-fullscreen-btn { background: rgba(10,10,20,.5); }
+
+#pomo-modal-box #pomo-scene-chip { top: auto; bottom: 16px; left: auto; right: 62px; transform: none; min-width: 38px; height: 38px; padding: 0 12px; border-radius: 12px; }
+@media (max-width: 1240px) { #pomo-modal-box #pomo-scene-chip { padding: 0; font-size: 16px; } #pomo-scene-chip span { display: none; } }
+
+/* --- O'ng ustun --- */
+#pomo-modal-box #pmx-bar { margin: 0 0 8px; }
+#pomo-modal-box #pmx-bar .pmx-goal, #pomo-modal-box #pmx-bar .pmx-plan { background: var(--surface); border-radius: 16px; min-height: 62px; }
+#pomo-modal-box #pmx-bar .pmx-plan { justify-content: center; } #pomo-modal-box #pmx-bar .pmx-goal { flex: 1.35; }
+#pomo-modal-box #pmx-bar small { font-size: 12px; }
+#pomo-modal-box .pmx-tools { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; overflow: visible; }
+#pomo-modal-box .pmx-tools button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 2px 8px; border-radius: 14px; background: var(--surface); font: 600 11px 'DM Sans', sans-serif; min-width: 0; }
+#pomo-modal-box .pmx-tools button span { font-size: 17px; line-height: 1; } #pomo-modal-box .pmx-tools button.on { border-color: var(--accent); }
+#pmx-live-n { position: absolute; top: 5px; right: 6px; min-width: 15px; padding: 0 4px; border-radius: 9px; background: var(--accent); color: #fff; font: 700 10px/15px 'DM Sans', sans-serif; } #pmx-live-n:empty { display: none; }
+.pv-sec { display: flex; align-items: center; justify-content: space-between; margin: 16px 2px 8px; min-height: 28px; }
+.pv-sec b { font: 700 14.5px 'DM Sans', sans-serif; color: var(--text); } .pv-sec em { font-style: normal; font-weight: 600; color: var(--text-muted); margin-left: 3px; }
+.pv-sec button, .pv-more { border: 0; background: none; color: var(--accent); font: 700 13px 'DM Sans', sans-serif; cursor: pointer; padding: 6px; }
+.pv-empty { padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--border); color: var(--text-muted); font-size: 13px; line-height: 1.45; }
+#pomo-modal-box #pomo-activity-list { gap: 7px; margin: 0; padding: 0; border-radius: 16px; }
+#pomo-activity-list.pv-hint { animation: pvHint 1.2s ease-out; } @keyframes pvHint { 0%, 60% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+#pomo-modal-box .pomo-act-card { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 8px 10px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); box-shadow: none; transform: none; cursor: pointer; }
+#pomo-modal-box .pomo-act-card::before, #pomo-modal-box .pomo-act-card::after { display: none; }
+#pomo-modal-box .pomo-act-card.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+#pomo-modal-box .pomo-act-avatar { width: 36px; height: 36px; flex: none; border-radius: 11px; font-size: 18px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent-card) 18%, transparent); border: 0; box-shadow: none; }
+.pv-ai { flex: 1; min-width: 0; display: grid; gap: 3px; } .pv-ai b { font-size: 14px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pv-ai small { font-size: 12px; color: var(--text-muted); }
+.pv-bar { height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; } .pv-bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent-card); }
+.pv-ab { display: flex; flex: none; } .pv-ab button { width: 30px; height: 34px; border: 0; background: none; border-radius: 9px; font-size: 13px; color: var(--green); font-weight: 800; cursor: pointer; opacity: .55; padding: 0; }
+.pv-ab button:hover, .pv-ab button:focus-visible { opacity: 1; background: color-mix(in srgb, var(--text) 8%, transparent); }
+#pomo-modal-box .pomo-act-play, .pv-go { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-size: 13px; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: none; }
+#pomo-modal-box .pomo-act-play.on { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); border: 0; }
+.pv-row { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 3px 8px 3px 12px; border-radius: 13px; background: var(--surface); border: 1px solid var(--border); margin-bottom: 6px; }
+.pv-row b { flex: 1; min-width: 0; font: 600 13.5px 'DM Sans', sans-serif; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pv-row u { text-decoration: none; color: #e0a03a; font-size: 11px; }
+.pv-row small, .pv-tm { font-size: 12.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; flex: none; }
+.pv-go { width: 32px; height: 32px; font-size: 11px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.pv-more { display: block; margin: 0 auto; }
+
+/* --- To'liq ekran --- */
+#pomo-modal-box.pomo-immersive .pv-head { display: none; }
+#pomo-modal-box.pomo-immersive .pv-body { display: flex; padding: 0; height: 100%; }
+#pomo-modal-box.pomo-immersive #pomo-hero { flex: 1; border-radius: 0; }
+
+/* --- Telefon / tor oyna --- */
+html.layout-mobile .pv-keys { display: none; }
+html.layout-mobile .pv-body { display: block; padding: 0 12px calc(24px + env(safe-area-inset-bottom)); }
+html.layout-mobile .pv-head { padding: calc(10px + env(safe-area-inset-top)) 14px 8px; }
+html.layout-mobile #pomo-modal-box:not(.pomo-immersive) #pomo-hero { padding: 18px 12px 78px; margin-bottom: 14px; gap: 14px; }
+html.layout-mobile #pomo-modal-box #pomo-manage-panel { overflow: visible; padding: 0; }
+html.layout-mobile #pomo-modal-box:not(.pomo-immersive) #pv-ring { width: min(64vw, 260px); }
+html.layout-mobile #pomo-modal-box:not(.pomo-immersive) #pomo-hero #pomo-hero-clock { font-size: min(17vw, 70px); } html.layout-mobile #pomo-modal-box:not(.pomo-immersive) #pomo-hero #pomo-hero-clock.long { font-size: min(13vw, 54px); }
+html.layout-mobile #pomo-modal-box #pomo-ambient-bubble { left: 12px; max-width: calc(100% - 126px); }
+@media (max-width: 1000px) { html.layout-desktop .pv-body { grid-template-columns: minmax(0, 1fr) 330px; } .pv-keys { display: none; } #pomo-modal-box .pmx-tools { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 720px) { html.layout-desktop .pv-body { display: block; overflow-y: auto; } html.layout-desktop #pomo-modal-box #pomo-manage-panel { overflow: visible; margin-top: 14px; } }
+@media (max-height: 620px) { #pomo-modal-box #pomo-tree { display: none; } }
+@media (prefers-reduced-motion: reduce) { #pv-ring .pv-fl { transition: none; } #pomo-activity-list.pv-hint { animation: none; outline: 3px solid var(--accent); } }

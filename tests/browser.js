@@ -100,6 +100,22 @@ const TESTS = {
     await p.evaluate(() => showTab('goals')); await p.click('#ph-add'); assert(await p.evaluate(() => !!document.querySelector('.modal-overlay.open:not(#modal-overlay)')), 'maqsad oynasi'); await p.evaluate(() => { document.querySelectorAll('.modal-overlay.open').forEach((o) => o.classList.remove('open')); showTab('tasks'); });
     await p.setViewportSize({ width: 1366, height: 800 }); await p.waitForTimeout(500); await p.evaluate(() => applyAppLayout('desktop', false)); await p.waitForTimeout(400); assert(await p.evaluate(() => !document.getElementById('ph-add') && document.getElementById('task-cat-bar').parentNode.id === 'view-tasks')); await done(p);
   },
+  async 'pomodoro: boshlash, +5, pauza, vazifa, qo\'lda vaqt, reset'() {
+    for (const o of [{}, { w: 390, touch: 1 }]) {
+      const p = await open(o), clk = () => p.textContent('#pomo-hero-clock'); await p.evaluate(() => { S.tasks.push({ id: 9191, name: 'Kitob', diff: 1, coins: 2, penalty: 1, repeat: 'daily', done: false, skipped: false, createdAt: today(), subtasks: [] }); save(); pomoOpenModal(); });
+      await p.click('#pv-pre button:nth-child(2)'); assert.strictEqual(await clk(), '25:00');
+      await p.click('#pomo-hero-toggle'); await p.waitForTimeout(1300); assert(/^24:5\d$/.test(await clk()), await clk()); assert(/^🍅 24:5/.test(await p.title()));
+      await p.click('#pv-plus'); assert(/^29:5\d$/.test(await clk()), await clk());
+      if (!o.touch) await p.keyboard.press('Space'); else await p.click('#pomo-hero-toggle'); assert(!await p.evaluate(() => pomoGetActs().some((a) => a.running)));
+      await p.click('#pv-reset'); assert.strictEqual(await clk(), '25:00');
+      await p.evaluate(() => pomoStartTask(9191)); assert.strictEqual(await p.evaluate(() => pomoActiveAct().name), 'Kitob');
+      await p.evaluate(() => { pomoActiveAct().cycleMs = 25 * 60000 - 200; }); await p.waitForFunction(() => document.getElementById('pomo-hero').classList.contains('pv-brk')); await p.click('#pomo-hero-skip-btn'); await p.waitForFunction(() => pomoActiveAct().phase === 'work');
+      await p.evaluate(() => { pomoStopActivity(); document.querySelectorAll('.x-ov').forEach((x) => x.remove()); pomoAddManual(); }); await p.waitForTimeout(300); await p.keyboard.type('30'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+      assert(await p.evaluate(() => pomoGetLogs().some((l) => l.manual && l.durationMs === 1800000)));
+      assert(await p.evaluate(() => { const b = document.getElementById('pomo-modal-box'); return b.scrollWidth <= b.clientWidth + 1; }), 'yoniga chiqib ketgan');
+      await p.evaluate(() => _rstFullReset()); assert.deepStrictEqual(await p.evaluate(() => [pomoGetLogs().length, pomoGetActs().length]), [0, 0]); await done(p);
+    }
+  },
   async 'yangi versiya: ko\'z oldida qayta yuklanmaydi, fonda yangilanadi'() {
     const p = await open({ sw: true }); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(1500); let loads = 0; p.on('load', () => loads++);
     await p.reload(); await p.waitForFunction(() => window._appBooted); loads = 0; ver = 'v9999';

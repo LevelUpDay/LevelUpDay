@@ -18,6 +18,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const PAIR_TTL_MS = 15 * 60 * 1000;
+const PAIR_RESET_FROM = Date.parse("2026-12-24T00:00:00Z"); // shu sanadan keyin ulangan qurilmalar hisobni 0 dan boshlaydi
 const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
 const APP_URL = "https://levelupday.github.io/LevelUpDay/focusgate";
 
@@ -248,7 +249,10 @@ Deno.serve(async (req) => {
     const { data: cfg } = await sb.from("fg_config").select("config,updated_at").eq("user_id", dev.user_id).maybeSingle();
     // Statistika tozalangan, lekin qurilma buni hali bilmaydi (reset_seen eski) — eski hisobni qayta yozmaymiz.
     // reset_seen yubormaydigan eski versiyalar odatdagidek ishlayveradi.
-    const resetAt = Number(cfg?.config?.statsResetAt) || 0;
+    // Yangi ulangan qurilma o'z xotirasidagi OLDINGI (masalan o'chirilgan akkaunt) hisobini yozmasin: ulangan vaqti ham "reset" hisoblanadi.
+    // Faqat shu qoida qo'shilgandan keyin ulanganlar uchun — avvaldan ulangan qurilmalar tegilmaydi.
+    const pairedAt = Date.parse(String(dev.created_at || "")) || 0;
+    const resetAt = Math.max(Number(cfg?.config?.statsResetAt) || 0, pairedAt > PAIR_RESET_FROM ? pairedAt : 0);
     const staleDevice = resetAt > 0 && typeof body.reset_seen === "number" && body.reset_seen < resetAt;
     const rows: Record<string, unknown>[] = [];
     const usage = Array.isArray(body.usage) && !staleDevice ? body.usage.slice(0, 400) : [];
@@ -354,6 +358,7 @@ Deno.serve(async (req) => {
     }
     // 🧮 Barcha qurilmalar bo'yicha hisoblanadigan bloklar: haftalik limit, ochilishlar soni, umumiy ekran vaqti
     const conf = Object.assign({}, cfg?.config || {});
+    if (resetAt) conf.statsResetAt = resetAt;
     try { conf.over = await overOf(sb, dev.user_id, conf, String(body.today || "")); } catch (_) { /* hisoblab bo'lmasa — bloklarsiz */ }
     return json({ config: conf, config_at: cfg?.updated_at || null, device: { id: dev.id, name: dev.label || dev.name, kind, parent: (upd.parent_id as string | undefined) || dev.parent_id || null }, now, site_usage, others });
   }

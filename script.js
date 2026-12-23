@@ -107,7 +107,24 @@ var loadAllTodos = async function() {
   });
 };
 
+// 🧹 Shu brauzerdagi BOSHQA oyna akkauntni o'chirgan/almashtirgan bo'lsa (ludWipeMark), bu oynaning xotirasidagi eski
+// ma'lumot endi hech qachon diskka yozilmaydi — aks holda "0 dan boshlangan" akkauntga eski ma'lumotlar qaytib qolardi.
+window._ludWipeSeen = (function () { try { return localStorage.getItem('ludWipeMark') || ''; } catch (e) { return ''; } })();
+window._ludWiped = false;
+window._ludStale = function () {
+  if (window._ludWiped) return true;
+  var m = ''; try { m = localStorage.getItem('ludWipeMark') || ''; } catch (e) { return false; }
+  if (m === window._ludWipeSeen) return false;
+  window._ludWiped = true; window._cloudPullDone = false;
+  try { stopRealtimeSync(); } catch (e) {}
+  setTimeout(function () { location.replace(location.origin + location.pathname); }, 1200); // tozalagan oyna ishini tugatsin
+  return true;
+};
+window._ludMarkWipe = function () { var m = String(Date.now()) + Math.random().toString(36).slice(2, 6); window._ludWipeSeen = m; window._ludWiped = true; try { localStorage.setItem('ludWipeMark', m); } catch (e) {} };
+window.addEventListener('storage', function (e) { if (e.key === 'ludWipeMark') window._ludStale(); });
+
 var syncTasksToLocalStorage = async function() {
+  if (window._ludStale()) return;
   try { _cloudQueueLoad(); } catch (e) {}
   const currentIds = {};
   (S.tasks || []).forEach(function(task, idx) {
@@ -122,6 +139,7 @@ var syncTasksToLocalStorage = async function() {
 };
 
 var saveToLocalStorage = async function(state) {
+  if (window._ludStale()) return;
   if (window._ludImporting) return; // import yozgan holat eski xotiradagi S bilan bosilmasin
   try {
     const clone = Object.assign({}, state);
@@ -357,8 +375,16 @@ var rewardLogSyncFromCloud = async function() {
     var res = await supabase.from('reward_log').select('*').eq('user_id', S.cloudUserId).order('created_at', { ascending: false }).limit(1000);
     if (res.error) { console.warn('[reward_log] o\'qish xatosi:', res.error.message); return; }
     var rows = res.data || [];
+    // ♻️ Reset'dan oldingi yozuvlar bulutdan ham o'chadi va qaytib kelmaydi
+    var rsAt = Number(S.statsResetAt) || 0, oldR = rsAt ? rows.filter(function (r) { return Date.parse(r.created_at) < rsAt; }) : [];
+    if (oldR.length) {
+      rows = rows.filter(function (r) { return oldR.indexOf(r) === -1; });
+      var dr = await supabase.from('reward_log').delete().eq('user_id', S.cloudUserId).lt('created_at', new Date(rsAt).toISOString());
+      if (dr.error) console.warn('[reward_log] tozalash:', dr.error.message);
+    }
 
     function mergeByCloudId(localList, cloudRows, mapFn) {
+      if (rsAt) localList = localList.filter(function (x) { return !(new Date(x.timestamp).getTime() < rsAt); });
       var byKey = {};
       localList.forEach(function (x) { byKey[x._cloudId || x.id] = x; });
       cloudRows.forEach(function (r) {
@@ -9662,6 +9688,14 @@ async function _finishApplyImportedBackup(backup) {
 
     // 🎨 Sozlamalar va pomodoro tarixi ('todolist_'siz kalitlar)
     if (backup.ls) Object.keys(backup.ls).forEach(function (k) { try { localStorage.setItem(k, backup.ls[k]); } catch (e) {} });
+    // Zaxiradan tiklangan tarix "reset" belgisi tufayli qayta o'chib ketmasin
+    if ((backup.ls && backup.ls.pomoLogs) || typeof backup.keys['__rewards__'] === 'string' || typeof backup.keys[USAGE_HISTORY_KEY] === 'string') {
+      try {
+        S.statsResetAt = 0;
+        var rsW = JSON.parse(localStorage.getItem(LOCAL_STATE_KEY) || 'null');
+        if (rsW && rsW.data) { rsW.data.statsResetAt = 0; localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(rsW)); }
+      } catch (e) {}
+    }
 
     if (typeof backup.keys['__exams__'] === 'string') {
       try {
@@ -9828,6 +9862,7 @@ function _ludAdoptDiskTasks() {
 var _ludTabSyncTimer = null;
 function _ludSyncFromOtherTab() {
   _ludTabSyncTimer = null;
+  if (window._ludStale()) return;
   if (!window._appBooted) { _ludTabSyncTimer = setTimeout(_ludSyncFromOtherTab, 300); return; }
   var changed = false;
   try { if (_ludAdoptDiskState()) changed = true; } catch (err) { console.warn('Boshqa oynadan holatni sinxronlashda xatolik:', err); }
@@ -19242,6 +19277,7 @@ function _rstResetExams(examTypes) {
 
 // ♻️ Keyinroq qo'shilgan bo'limlar ham reset'da tozalanishi uchun
 function _rstResetCoinsExtra() {
+  _rstKeys(['spinHistory', 'spinStreak', 'spinTotal', 'spinCoinsWon', 'spinJackpot', 'spinNoLuckRun', 'spinPaid', 'spinTickets', 'spinBoostUntil', 'freezeCount', 'freezeUsedDates', 'shBonus', 'pendingFreezeGrantMsg', 'pendingSubtaskPenaltyMsg', 'debtTaskList', 'debtMode']);
   S.gems = 0; S.gemLog = []; S.gemFriendsDaily = {};
   S.questClaims = {};
   S.shop = null;
@@ -19253,7 +19289,12 @@ function _rstResetCoinsExtra() {
   try { var r = document.documentElement; ['data-x-frame', 'data-x-nick', 'data-x-badge', 'data-x-theme'].forEach(function (a) { r.removeAttribute(a); }); r.style.removeProperty('--accent'); r.style.removeProperty('--accent-glow'); document.querySelectorAll('.x-nbadge,#x-profile-title').forEach(function (e) { e.remove(); }); } catch (e) {}
   try { if (typeof renderGemsPill === 'function') renderGemsPill(); } catch (e) {}
 }
+// Kalitlarni ilovaning boshlang'ich qiymatiga qaytaradi
+function _rstKeys(list) {
+  list.forEach(function (k) { if (k in _S_DEFAULTS) S[k] = JSON.parse(JSON.stringify(_S_DEFAULTS[k])); else delete S[k]; });
+}
 function _rstResetStatsExtra() {
+  _rstKeys(['pomoAch', 'pomoDone', 'pomoGoalHit', 'pomoLive', 'pomoPlan', 'chestLog', 'chestStats', 'chestStreak', 'chestRerollDate', 'chestDoneHistory', 'xCheckin', 'rwHist']);
   S.boss = null; S.bossHistory = []; S.bossWins = 0; S.xBoss = null;
   S.focusLog = {}; S.xFocusBonus = null; S.xFeedMilestone = null;
   S.onTimeDoneCount = 0;
@@ -19285,10 +19326,10 @@ function _rstExamsWithData() {
 // Faqat akkaunt/qurilma sozlamalari saqlanadi.
 function _rstFullReset() {
   var KEEP = ['profile', 'cloudLinked', 'cloudUserId', 'cloudEmail', 'lastCloudUserId', '_stateOwner', '_cloudSyncedAt', '_localUpdatedAt', '_serverSavedAt',
-    'themeMode', 'kbMap', 'welcomeSurveyDone', 'language', 'lang', 'difficulty', 'ambientFocusEnabled', 'ambientFocusSound', 'ambientFocusVolume', 'friends'];
+    'statsResetAt', 'themeMode', 'kbMap', 'welcomeSurveyDone', 'language', 'lang', 'difficulty', 'ambientFocusEnabled', 'ambientFocusSound', 'ambientFocusVolume', 'friends'];
   var kept = {};
   KEEP.forEach(function (k) { if (k in S) kept[k] = S[k]; });
-  try { if (typeof window.pomoResetAllStats === 'function') window.pomoResetAllStats(); } catch (e) {}
+  try { if (typeof window.pomoResetAllStats === 'function') window.pomoResetAllStats(true); } catch (e) {}
   try { if (typeof saveUsageHistory === 'function') saveUsageHistory([]); if (typeof savePurchaseHistory === 'function') savePurchaseHistory([]); } catch (e) {}
   Object.keys(S).forEach(function (k) { delete S[k]; });
   Object.assign(S, JSON.parse(JSON.stringify(_S_DEFAULTS)), kept);
@@ -19382,7 +19423,7 @@ function openResetOptionsModal() {
     '<h3 style="text-align:center;font-family:Syne,sans-serif;font-size:var(--fs-md);font-weight:700;color:#F87171;margin-bottom:8px">' + t('reset_opts_title') + '</h3>' +
     '<p style="text-align:center;font-size:var(--fs-xs);color:var(--text-muted);margin-bottom:18px;line-height:1.6">' + t('reset_opts_desc') + '</p>' +
     '<div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px">' +
-      _rstOptRow('ro-stats-cb', '📊', _cl('Statistika va tangalar (XP, streak, 🪙, 💎, tarix)', 'Stats & coins (XP, streak, 🪙, 💎, history)', 'Статистика и монеты (XP, серия, 🪙, 💎, история)')) +
+      _rstOptRow('ro-stats-cb', '📊', _cl('Statistika va tangalar (XP, streak, 🪙, 💎, tarix, 🍅 Pomodoro)', 'Stats & coins (XP, streak, 🪙, 💎, history, 🍅 Pomodoro)', 'Статистика и монеты (XP, серия, 🪙, 💎, история, 🍅 Pomodoro)')) +
       _rstOptRow('ro-tasks-cb', '📋', t('reset_opt_tasks')) +
       _rstOptRow('ro-diary-cb', '📔', _cl('Kundalik (kayfiyat, uyqu)', 'Journal (mood, sleep)', 'Дневник (настроение, сон)')) +
       (window.LUFocusgate && window.LUFocusgate.resetStats ? _rstOptRow('ro-fg-cb', '🛡', _cl('Focusgate (ekran vaqti, bloklash tarixi, fokus sessiyalari)', 'Focusgate (screen time, block history, focus sessions)', 'Focusgate (экранное время, история блокировок, сессии фокуса)')) : '') +
@@ -29959,6 +30000,7 @@ try {
     } catch (e) { pomoBreakStats = { taken: 0, skipped: 0 }; }
   }
   function pomoSaveBreakStats() {
+    if (window._ludWiped) return;
     try { localStorage.setItem(POMO_BREAK_STATS_KEY, JSON.stringify(pomoBreakStats)); } catch (e) {}
   }
 
@@ -30224,9 +30266,11 @@ try {
     } catch (e) { pomoActivities = []; }
   }
   function pomoSaveActivities() {
+    if (window._ludWiped) return;
     try { localStorage.setItem(POMO_ACTS_KEY, JSON.stringify(pomoActivities)); } catch (e) {}
   }
   function pomoSaveActiveId() {
+    if (window._ludWiped) return;
     try {
       if (pomoActiveId) localStorage.setItem(POMO_ACTIVE_KEY, pomoActiveId);
       else localStorage.removeItem(POMO_ACTIVE_KEY);
@@ -30263,11 +30307,13 @@ try {
     } catch (e) { pomoLogs = []; }
   }
   function pomoSaveLogs() {
+    if (window._ludWiped) return;
     try {
       if (pomoLogs.length > POMO_LOGS_MAX) pomoLogs = pomoLogs.slice(pomoLogs.length - POMO_LOGS_MAX);
       localStorage.setItem(POMO_LOGS_KEY, JSON.stringify(pomoLogs));
     } catch (e) {}
     try { if (typeof gemsSyncPomodoro === 'function') gemsSyncPomodoro(pomoLogs); } catch (e) {}
+    try { pomoRenderPanels(); } catch (e) {}
   }
   // ============================================================
   // ☁️ POMODORO CLOUD SYNC — faqat tugallangan seanslar tarixi
@@ -30298,15 +30344,79 @@ try {
     } catch (e) { console.warn('[pomo_break_stats] yozish xatosi:', e.message); }
   }
 
+  // ♻️ Statistika reset qilingan vaqt (S.statsResetAt — akkaunt bilan sinxron). Undan oldingi seanslar shu qurilmada
+  // ham, bulutda ham o'chadi va boshqa qurilmadan qayta yuklanmaydi.
+  function pomoResetAt() { return Number(window.S && window.S.statsResetAt) || 0; }
+  function pomoApplyResetMark() {
+    var at = pomoResetAt(), seen = 0; if (!at) return;
+    try { seen = Number(localStorage.getItem('ludPomoResetSeen')) || 0; } catch (e) {}
+    var n0 = pomoLogs.length;
+    pomoLogs = pomoLogs.filter(function (l) { return !(l.startAt < at); });
+    if (n0 !== pomoLogs.length) pomoSaveLogs();
+    if (seen >= at) return;
+    pomoBreakStats = { taken: 0, skipped: 0 }; pomoSaveBreakStats();
+    pomoActivities.forEach(function (a) { if (!a.running && !((a.lastTickAt || 0) >= at)) { a.elapsedMs = 0; a.cycleMs = 0; a.breakRemainingMs = 0; a.phase = 'work'; a.pomoCount = 0; } });
+    pomoSaveActivities();
+    try { localStorage.setItem('ludPomoResetSeen', String(at)); } catch (e) {}
+    try { pomoRenderActivityList(); pomoUpdateFloatUI(); } catch (e) {}
+  }
+  // 🗑 O'chirilgan bitta-bitta yozuvlar: internet bo'lmasa navbatda turadi, keyingi sinxronda bulutdan o'chadi
+  function pomoDelQ(v) {
+    try { if (v) { localStorage.setItem('ludPomoDelQ', JSON.stringify(v.slice(-300))); return v; } var q = JSON.parse(localStorage.getItem('ludPomoDelQ') || '[]'); return Array.isArray(q) ? q : []; } catch (e) { return []; }
+  }
+  var _pomoDelBusy = false;
+  async function pomoFlushDel() {
+    if (_pomoDelBusy || !window.S || !window.S.cloudLinked || !window.S.cloudUserId) return;
+    _pomoDelBusy = true;
+    try {
+      var q = pomoDelQ();
+      while (q.length) {
+        var d = q[0], rq = window.supabase.from('pomo_log').delete().eq('user_id', window.S.cloudUserId);
+        var r = await (d.id ? rq.eq('id', d.id) : rq.eq('start_at', new Date(d.start).toISOString()));
+        if (r.error) break;
+        q = pomoDelQ().filter(function (x) { return !(x.id === d.id && x.start === d.start); }); pomoDelQ(q);
+      }
+    } catch (e) {} finally { _pomoDelBusy = false; }
+  }
+  function pomoCloudDrop(log) {
+    if (!window.S || !window.S.cloudLinked) return;
+    pomoDelQ(pomoDelQ().concat([{ id: log._cloudId || null, start: log.startAt }])); pomoFlushDel();
+  }
+  async function pomoCloudFix(log) { // tahrirlangan yozuv
+    if (!window.S || !window.S.cloudLinked || !window.S.cloudUserId || !log._cloudId) return;
+    log._dirty = 1;
+    try {
+      var r = await window.supabase.from('pomo_log').update({ act_name: log.actName || '', stop_at: new Date(log.stopAt).toISOString(), duration_ms: Math.round(log.durationMs), catch_up_ms: log.catchUpMs || 0 }).eq('id', log._cloudId).eq('user_id', window.S.cloudUserId);
+      if (!r.error) { delete log._dirty; pomoSaveLogs(); }
+    } catch (e) {}
+  }
+
   var _pomoCloudSyncing = false;
   async function pomoSyncFromCloud() {
     if (!window.S || !window.S.cloudLinked || !window.S.cloudUserId || typeof window.supabase === 'undefined') return;
     if (_pomoCloudSyncing) return;
     _pomoCloudSyncing = true;
     try {
+      pomoApplyResetMark();
+      if (pomoDelQ().length) await pomoFlushDel();
+      var dq = pomoDelQ();
+      for (var di = 0; di < pomoLogs.length; di++) if (pomoLogs[di]._dirty) await pomoCloudFix(pomoLogs[di]);
       var logRes = await window.supabase.from('pomo_log').select('*').eq('user_id', window.S.cloudUserId).order('start_at', { ascending: false }).limit(POMO_LOGS_MAX);
       if (!logRes.error) {
-        var cloudRows = logRes.data || [];
+        var cloudRows = logRes.data || [], rsAt = pomoResetAt();
+        // ♻️ Reset'dan oldingilari (yoki eski versiyadagi qurilma qayta yuborganlari) bulutdan o'chiriladi
+        if (rsAt && cloudRows.some(function (r) { return Date.parse(r.start_at) < rsAt; })) {
+          cloudRows = cloudRows.filter(function (r) { return !(Date.parse(r.start_at) < rsAt); });
+          var dl = await window.supabase.from('pomo_log').delete().eq('user_id', window.S.cloudUserId).lt('start_at', new Date(rsAt).toISOString());
+          if (dl.error) console.warn('[pomo_log] tozalash:', dl.error.message);
+          pomoApplyResetMark();
+        }
+        if (dq.length) cloudRows = cloudRows.filter(function (r) { return !dq.some(function (d) { return d.id ? d.id === r.id : d.start === Date.parse(r.start_at); }); });
+        // Boshqa qurilmada o'chirilgan yozuv shu yerda ham o'chadi (bulut bo'sh qaytsa — ehtiyot uchun tegmaymiz)
+        if (cloudRows.length) {
+          var have = {}, oldest = Infinity; cloudRows.forEach(function (r) { have[r.id] = 1; oldest = Math.min(oldest, Date.parse(r.start_at)); });
+          pomoLogs = pomoLogs.filter(function (l) { return !l._cloudId || have[l._cloudId] || (cloudRows.length >= 1000 && l.startAt < oldest); });
+        }
         var byId = {};
         // 🐞 Bir seans ikki marta (mahalliy id + bulut id) ko'rinmasin: boshlanish vaqti bo'yicha moslaymiz
         var byStart = {};
@@ -30318,9 +30428,10 @@ try {
         });
         pomoLogs.forEach(function (l) { byId[l._cloudId || l.id] = l; });
         cloudRows.forEach(function (r) {
-          if (byId[r.id] && byId[r.id].actId) return; // mahalliy nusxa (faoliyat bog'langan) saqlanadi
+          if (byId[r.id] && (byId[r.id]._dirty || (byId[r.id].actId && Math.abs((byId[r.id].durationMs || 0) - r.duration_ms) < 1000))) return; // mahalliy nusxa (faoliyat bog'langan) saqlanadi
+          var was = byId[r.id] || {};
           byId[r.id] = {
-            id: r.id, _cloudId: r.id, actId: null, actName: r.act_name,
+            id: r.id, _cloudId: r.id, actId: was.actId || null, rating: was.rating, reason: was.reason, note: was.note, actName: r.act_name,
             startAt: new Date(r.start_at).getTime(), stopAt: new Date(r.stop_at).getTime(),
             durationMs: r.duration_ms, catchUpMs: r.catch_up_ms, date: pomoDateKey(new Date(r.start_at).getTime())
           };
@@ -30335,8 +30446,12 @@ try {
         }
       }
 
+      if (localStorage.getItem('ludPomoBreakReset')) {
+        var bd = await window.supabase.from('pomo_break_stats').delete().eq('user_id', window.S.cloudUserId);
+        if (!bd.error) localStorage.removeItem('ludPomoBreakReset');
+      }
       var statRes = await window.supabase.from('pomo_break_stats').select('*').eq('user_id', window.S.cloudUserId).maybeSingle();
-      if (!statRes.error && statRes.data) {
+      if (!statRes.error && statRes.data && !localStorage.getItem('ludPomoBreakReset')) {
         pomoBreakStats = { taken: statRes.data.taken || 0, skipped: statRes.data.skipped || 0 };
         pomoSaveBreakStats();
       }
@@ -30470,21 +30585,6 @@ try {
     var s = totalSec % 60;
     function p(n) { return (n < 10 ? '0' : '') + n; }
     return p(h) + ':' + p(m) + ':' + p(s);
-  }
-  // Chegaradan qancha oshib ketganini "+7 soat 44 daq oshib ketdi" ko'rinishida chiqaradi
-  function pomoFormatOverText(ms) {
-    var totalMin = Math.max(1, Math.round(ms / 60000));
-    var h = Math.floor(totalMin / 60), m = totalMin % 60;
-    var parts = [];
-    if (h > 0) parts.push(h + ' ' + _cl("soat", "h", "ч"));
-    if (m > 0 || h === 0) parts.push(m + ' ' + _cl("daq", "min", "мин"));
-    return '+' + parts.join(' ') + ' ' + _cl("oshib ketdi", "over", "сверх");
-  }
-  // Chegara vaqtini "18:44" (SS:DD) qisqa ko'rinishda beradi — solishtirish qatori uchun
-  function pomoFormatLimitShort(min) {
-    var h = Math.floor(min / 60), m = min % 60;
-    function p(n) { return (n < 10 ? '0' : '') + n; }
-    return p(h) + ':' + p(m);
   }
 
   /* ---------------- Amaliylik uchun belgi (emoji) va rang tanlash ---------------- */
@@ -30649,7 +30749,7 @@ try {
       nameInput.value = '';
       var hoursInput = document.getElementById('pomo-new-limit-hours');
       var minutesInput = document.getElementById('pomo-new-limit-minutes');
-      if (hoursInput) hoursInput.value = 12;
+      if (hoursInput) hoursInput.value = 2;
       if (minutesInput) minutesInput.value = 0;
       pomoNewEmoji = POMO_EMOJI_LIST[0];
       pomoNewColor = null;
@@ -30837,7 +30937,7 @@ try {
     }
     if (delta > 1000) {
       var now = Date.now();
-      pomoLogs.push({
+      var _ml = {
         id: 'plog_' + now + '_' + Math.floor(Math.random() * 1000),
         actId: act.id,
         actName: act.name,
@@ -30847,8 +30947,10 @@ try {
         catchUpMs: 0,
         manual: true,
         date: pomoTodayKey()
-      });
+      };
+      pomoLogs.push(_ml);
       pomoSaveLogs();
+      pushPomoLogToCloud({ actName: _ml.actName, startAt: _ml.startAt, stopAt: _ml.stopAt, durationMs: _ml.durationMs, localRef: _ml });
     } else if (pomoReduceFromLogsAmt > 1000) {
       pomoReduceManualTime(act.id, pomoReduceFromLogsAmt);
     }
@@ -30872,11 +30974,11 @@ try {
       if (l.actId === actId && l.date === dk) {
         if (l.durationMs <= amount) {
           amount -= l.durationMs;
-          pomoLogs.splice(idx, 1);
+          pomoLogs.splice(idx, 1); pomoCloudDrop(l);
         } else {
           l.durationMs -= amount;
           l.stopAt = l.startAt + l.durationMs;
-          amount = 0;
+          amount = 0; pomoCloudFix(l);
         }
       }
       idx--;
@@ -30886,75 +30988,131 @@ try {
 
   /* ---------------- Ro'yxatni chizish ---------------- */
   window.pomoCardClick = function (ev, id) {
-    pomoSelectedId = (pomoSelectedId === id) ? null : id;
+    pomoSelectedId = id;
     pomoRenderActivityList();
   };
 
+  function pomoTaskOf(act) { return (S.tasks || []).filter(function (x) { return x.pomoActId === act.id; })[0] || null; }
+  function pomoShort(ms) { var m = Math.floor((ms || 0) / 60000), h = Math.floor(m / 60); return h ? h + _cl('s', 'h', 'ч') + (m % 60 ? ' ' + (m % 60) + _cl('d', 'm', 'м') : '') : m + _cl(' daq', ' min', ' мин'); }
+  // Har soniyada chaqiriladi: matn o'zgarmagan bo'lsa DOM'ga tegmaymiz (aks holda bosish/hover uzilib qolardi)
+  function pomoPut(id, html) { var el = document.getElementById(id); if (el && el._last !== html) { el.innerHTML = html; el._last = html; } }
   function pomoRenderActivityList() {
     var list = document.getElementById('pomo-activity-list');
     if (!list) return;
     pomoRolloverStaleActivities(); // ilova ochiq turib yarim tundan o'tib ketgan bo'lsa ham har render'da tekshiriladi
     if (!pomoActivities.length) {
-      list.innerHTML = '<div style="padding:24px 10px;font-size:var(--fs-sm);color:var(--text-muted);text-align:center">' + t('pomo_no_activities_empty') + '</div>';
+      pomoPut('pomo-activity-list', '<div class="pv-empty">' + _cl("Hali faoliyat yo'q. «Boshlash»ni bossangiz, «Fokus» o'zi ochiladi.", 'No activities yet. Press Start and “Focus” is created for you.', 'Пока нет занятий. Нажмите «Начать» — «Фокус» создастся сам.') + '</div>');
+      pomoRenderPanels(); pomoRenderHero();
       return;
     }
-    var html = '';
-    var pomoCardPalette = ['var(--accent)', 'var(--gold)', 'var(--green)', 'var(--info)'];
-    pomoActivities.forEach(function (act, actIdx) {
+    var html = '', heroId = pomoHeroActId(), pal = ['var(--accent)', 'var(--gold)', 'var(--green)', 'var(--info)'];
+    pomoActivities.forEach(function (act, i) {
       if (typeof act.elapsedMs !== 'number') act.elapsedMs = 0;
-      var phase = act.phase || 'work';
-      var isActive = pomoActiveId === act.id;
-      var showCtrl = (pomoSelectedId === act.id) || isActive;
-      var isRunning = !!act.running;
-      var cardColor = act.color || pomoCardPalette[actIdx % pomoCardPalette.length];
-      var emj = act.emoji || '🎯';
-      var limitMs = (act.limit || 0) * 60000;
-      var pct = limitMs > 0 ? Math.min(100, Math.round((act.elapsedMs / limitMs) * 100)) : 0;
-      var isOver = limitMs > 0 && act.elapsedMs >= limitMs;
-
-      var isBreak = phase === 'break';
-      var cls = 'pomo-act-card' + (isActive ? ' active' : '') + (isRunning ? ' is-running' : '') + (isOver ? ' is-over' : '') + (isBreak ? ' is-break' : '');
-      html += '<div class="' + cls + '" data-act-id="' + pomoEsc(act.id) + '" style="--accent-card:' + cardColor + '" onclick="pomoCardClick(event,\'' + act.id + '\')">';
-
-      // Yuqori qator: ikonka · nom/holat · katta ▶/⏸ tugmasi
-      html += '  <div class="pomo-act-top">';
-      html += '    <div class="pomo-act-avatar">' + emj + '</div>';
-      html += '    <div class="pomo-act-info">';
-      html += '      <div class="pomo-act-name">' + pomoEsc(act.name) + '</div>';
-      html += '      <div class="pomo-act-meta">';
-      html += '        <span class="pomo-act-status-inline ' + (isRunning ? 'running' : 'paused') + '">' + (isBreak ? '☕ ' + t('pomo_act_break_word') : (isRunning ? t('pomo_act_status_running') : t('pomo_act_status_paused'))) + '</span>';
-      html += '        <span class="pomo-act-limit">' + (limitMs > 0 ? (pomoFormatLimit(act.limit) + (isOver ? '' : ' · ' + pct + '%')) : t('pomo_act_no_limit')) + '</span>';
-      html += '      </div>';
-      html += '    </div>';
-      html += '    <button type="button" class="pomo-act-play' + (isRunning ? ' on' : '') + '" onclick="pomoMiniToggle(\'' + act.id + '\', event)" aria-label="' + (isRunning ? t('pomo_act_stop_btn') : (act.elapsedMs > 0 || isBreak ? t('pomo_act_resume_btn') : t('pomo_act_start_btn'))) + '">' +
-                (isRunning ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>'
-                           : '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>') +
-              '</button>';
-      html += '  </div>';
-
-      // Progress
-      html += '  <div class="pomo-act-progress-track' + (limitMs > 0 && pct === 0 && !isOver ? ' empty' : '') + (limitMs > 0 ? '' : ' empty') + '"><div class="pomo-act-progress-fill' + (isOver ? ' over' : '') + '" style="width:' + (limitMs > 0 ? (isOver ? 100 : pct) : 0) + '%"></div></div>';
-
-      // Pastki qator: vaqt · asboblar
-      html += '  <div class="pomo-act-bottom">';
-      if (isBreak) {
-        html += '    <div class="pomo-act-elapsed-row"><span class="pomo-act-elapsed">☕ ' + pomoFormatHMS(act.breakRemainingMs || 0) + '</span></div>';
-      } else {
-        html += '    <div class="pomo-act-elapsed-row' + (isOver ? ' over' : '') + '"><span class="pomo-act-elapsed">' + pomoFormatHMS(act.elapsedMs) + '</span>' +
-                (limitMs > 0 ? '<span class="pomo-act-elapsed-cmp">/ ' + pomoFormatLimitShort(act.limit) + '</span>' : '') +
-                (isOver ? '<span class="pomo-act-overflow-text">🚨 ' + pomoFormatOverText(act.elapsedMs - limitMs) + '</span>' : '') + '</div>';
-      }
-      html += '    <div class="pomo-act-icons">';
-      html += '      <button type="button" class="pomo-act-icon-btn pin' + (pomoHeroActId() === act.id ? ' pinned' : '') + '" onclick="event.stopPropagation();pomoHeroSelect(\'' + act.id + '\')" title="' + t('pomo_act_pin_title') + '" aria-label="' + t('pomo_act_pin_title') + '">📌</button>';
-      html += '      <button type="button" class="pomo-act-icon-btn edit" onclick="pomoOpenEditTime(\'' + act.id + '\', event)" title="' + t('pomo_act_edit_title') + '" aria-label="' + t('pomo_act_edit_title') + '">✏️</button>';
-      html += '      <button type="button" class="pomo-act-icon-btn del" onclick="pomoDeleteActivity(\'' + act.id + '\', event)" title="' + t('pomo_act_delete_title') + '" aria-label="' + t('pomo_act_delete_title') + '">🗑️</button>';
-      html += '    </div>';
-      html += '  </div>';
-      html += '</div>';
+      var run = !!act.running, brk = act.phase === 'break', lim = (act.limit || 0) * 60000, over = lim > 0 && act.elapsedMs >= lim, tk = pomoTaskOf(act), id = pomoEsc(act.id);
+      var pct = lim ? Math.min(100, Math.round(act.elapsedMs / lim * 100)) : 0;
+      html += '<div class="pomo-act-card' + (act.id === heroId ? ' active' : '') + (run ? ' is-running' : '') + (over ? ' is-over' : '') + '" data-act-id="' + id + '" style="--accent-card:' + pomoEsc(act.color || pal[i % 4]) + '" onclick="pomoCardClick(event,\'' + id + '\')">' +
+        '<span class="pomo-act-avatar">' + pomoEsc(act.emoji || '🎯') + '</span>' +
+        '<span class="pv-ai"><b>' + pomoEsc(act.name) + '</b><small>' + (brk && run ? '☕ ' : '') + pomoShort(act.elapsedMs) + (lim ? ' / ' + pomoShort(lim) : '') + (over ? ' ✓' : '') + '</small><i class="pv-bar"><i style="width:' + pct + '%"></i></i></span>' +
+        '<span class="pv-ab">' + (tk && !tk.done ? '<button type="button" onclick="pomoTaskDone(\'' + id + '\', event)" title="' + _cl('Vazifa bajarildi', 'Mark task done', 'Задача выполнена') + '">✓</button>' : '') +
+        '<button type="button" onclick="pomoOpenEditTime(\'' + id + '\', event)" title="' + t('pomo_act_edit_title') + '" aria-label="' + t('pomo_act_edit_title') + '">✏️</button>' +
+        '<button type="button" onclick="pomoDeleteActivity(\'' + id + '\', event)" title="' + t('pomo_act_delete_title') + '" aria-label="' + t('pomo_act_delete_title') + '">🗑️</button></span>' +
+        '<button type="button" class="pomo-act-play' + (run ? ' on' : '') + '" onclick="pomoMiniToggle(\'' + id + '\', event)" aria-label="' + (run ? t('pomo_act_stop_btn') : t('pomo_act_start_btn')) + '">' + (run ? '⏸' : '▶') + '</button></div>';
     });
-    list.innerHTML = html;
+    pomoPut('pomo-activity-list', html);
+    pomoRenderPanels();
     pomoRenderHero();
   }
+  // Bugungi vazifalar (bir bosishda taymer) va bugungi seanslar
+  var _pomoTasksAll = false;
+  window.pomoTasksMore = function () { _pomoTasksAll = !_pomoTasksAll; pomoRenderPanels(); };
+  function pomoRenderPanels() {
+    var have = {}; pomoActivities.forEach(function (a) { have[a.id] = 1; });
+    var ts = (S.tasks || []).filter(function (k) { try { return k && !k.done && !k.skipped && !k.isDebtTask && !(k.pomoActId && have[k.pomoActId]) && taskDueToday(k); } catch (e) { return false; } });
+    var show = _pomoTasksAll ? ts : ts.slice(0, 4);
+    pomoPut('pv-tasks', !ts.length ? '' : '<div class="pv-sec"><b>' + _cl('Bugungi vazifalar', "Today's tasks", 'Задачи на сегодня') + ' <em>' + ts.length + '</em></b></div>' + show.map(function (k) {
+      return '<div class="pv-row"><span>' + pomoEsc(k.emoji || '▫️') + '</span><b>' + pomoEsc(k.name) + '</b><button type="button" class="pv-go" onclick="pomoStartTask(\'' + pomoEsc(String(k.id)) + '\')" aria-label="' + t('pomo_act_start_btn') + '">▶</button></div>';
+    }).join('') + (ts.length > 4 ? '<button type="button" class="pv-more" onclick="pomoTasksMore()">' + (_pomoTasksAll ? _cl("Kamroq ko'rsatish", 'Show less', 'Свернуть') : _cl('Yana ', 'Show ', 'Ещё ') + (ts.length - 4) + _cl(' ta', ' more', '')) + '</button>' : ''));
+    var td = pomoTodayKey(), lg = pomoLogs.filter(function (l) { return l.date === td; }).sort(function (a, b) { return b.startAt - a.startAt; });
+    pomoPut('pv-today', '<div class="pv-sec"><b>' + _cl('Bugungi seanslar', "Today's sessions", 'Сеансы за сегодня') + (lg.length ? ' <em>' + lg.length + '</em>' : '') + '</b><button type="button" onclick="pomoAddManual()">' + _cl("+ Qo'lda", '+ Manual', '+ Вручную') + '</button></div>' +
+      (lg.length ? lg.map(function (l) {
+        var id = pomoEsc(String(l.id));
+        return '<div class="pv-row"><span class="pv-tm">' + pomoHHMM(l.startAt) + '</span><b>' + pomoEsc(l.actName || '') + (l.rating ? ' <u>' + '★'.repeat(l.rating) + '</u>' : '') + '</b><small>' + pomoShort(l.durationMs) + '</small>' +
+          '<span class="pv-ab"><button type="button" onclick="pomoEditLogEntry(\'' + id + '\')" aria-label="' + t('pomo_act_edit_title') + '">✏️</button><button type="button" onclick="pomoDeleteLogEntry(\'' + id + '\')" aria-label="' + t('pomo_act_delete_title') + '">🗑️</button></span></div>';
+      }).join('') : '<div class="pv-empty">' + _cl("Bugun hali seans yo'q", 'No sessions yet today', 'Сегодня сеансов ещё нет') + '</div>'));
+  }
+  function pomoNewAct(name, emoji) {
+    var a = { id: 'pomo_' + Date.now() + '_' + Math.floor(Math.random() * 1000), name: name, limit: 120, elapsedMs: 0, cycleMs: 0, breakRemainingMs: 0, phase: 'work', running: false, lastTickAt: null, emoji: emoji || '🎯', color: null };
+    pomoActivities.push(a); pomoSaveActivities(); return a;
+  }
+  function pomoCurAct() { return pomoFindAct(pomoHeroActId()) || pomoNewAct(_cl('Fokus', 'Focus', 'Фокус')); }
+  window.pomoStartTask = function (id) {
+    var tk = (S.tasks || []).filter(function (x) { return String(x.id) === String(id); })[0], act = pomoEnsureActForTask(tk); if (!act) return;
+    try { save(); } catch (e) {}
+    pomoSelectedId = act.id; window.pomoStartOrResume(act.id);
+    var h = document.getElementById('pomo-hero'); if (h && h.scrollIntoView) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  window.pomoTaskDone = function (id, ev) {
+    if (ev) ev.stopPropagation();
+    var act = pomoFindAct(id), tk = act && pomoTaskOf(act); if (!tk || tk.done) return;
+    if (act.running) window.pomoStopActivity();
+    toggleTask(tk.id); pomoRenderActivityList();
+  };
+  // Taymersiz ishlangan vaqtni qo'lda yozish
+  window.pomoAddManual = function () {
+    var act = pomoCurAct();
+    showPromptModal(_cl('Necha daqiqa ishladingiz? (', 'How many minutes did you work? (', 'Сколько минут вы работали? (') + pomoEsc(act.name) + ')', 25, function (v) {
+      var m = parseInt(v, 10); if (!(m > 0 && m <= 720)) { toast(t('pomo_toast_invalid_value')); return; }
+      var now = Date.now(), l = { id: 'plog_' + now + '_' + Math.floor(Math.random() * 1000), actId: act.id, actName: act.name, startAt: now - m * 60000, stopAt: now, durationMs: m * 60000, catchUpMs: 0, manual: true, date: pomoTodayKey() };
+      pomoLogs.push(l); pomoSaveLogs(); pushPomoLogToCloud({ actName: l.actName, startAt: l.startAt, stopAt: l.stopAt, durationMs: l.durationMs, localRef: l });
+      act.elapsedMs = (act.elapsedMs || 0) + l.durationMs; if (act.sessionStartAt) act.sessionBaseElapsed = (act.sessionBaseElapsed || 0) + l.durationMs;
+      pomoSaveActivities(); pomoRenderActivityList(); pomoRenderHistoryIfOpen();
+      try { if (typeof pomoStatsRender === 'function') pomoStatsRender(); } catch (e) {}
+    }, { icon: '⏱' });
+  };
+  // Faoliyat tanlash — ro'yxatga olib boradi (telefon), noutbukda ro'yxat yonma-yon turadi
+  window.pomoPickActivity = function () {
+    var l = document.getElementById('pomo-activity-list'); if (!l) return;
+    if (l.scrollIntoView) l.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    l.classList.remove('pv-hint'); void l.offsetWidth; l.classList.add('pv-hint');
+  };
+  window.pomoAddFive = function () {
+    var act = pomoFindAct(pomoHeroActId()); if (!act) return;
+    pomoSyncActTime(act);
+    if (act.phase === 'break') act.breakRemainingMs = (act.breakRemainingMs || 0) + 300000; else act.cycleMs = (act.cycleMs || 0) - 300000;
+    pomoSaveActivities(); pomoRenderActivityList(); pomoUpdateFloatUI(); pomoFgSync(act.running ? act : null);
+    if (act.running) { try { window.xPomoOnStart(act); } catch (e) {} }
+    toast('⏱ +5 ' + _cl('daqiqa', 'min', 'мин'));
+  };
+  // ⏱ Soat: qolgan vaqt (odatda) yoki bugun ishlangan vaqt — soat ustiga bosib almashtiriladi
+  function pomoClockUp(act) { return act.phase !== 'break' && !!pomoGetSettings().clockUp; }
+  function pomoClockMs(act) { return pomoClockUp(act) ? Math.max(0, act.elapsedMs || 0) : window.pomoPhaseLeftMs(act); }
+  function pomoClockTxt(act) {
+    var s = pomoClockUp(act) ? Math.floor(pomoClockMs(act) / 1000) : Math.ceil(pomoClockMs(act) / 1000), h = Math.floor(s / 3600), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (h ? h + ':' : '') + p2(Math.floor(s % 3600 / 60)) + ':' + p2(s % 60);
+  }
+  window.pomoToggleClockMode = function () {
+    var st = pomoGetSettings(); st.clockUp = !st.clockUp; pomoSaveSettingsToStorage(); pomoRenderHero(); pomoUpdateFloatUI();
+    toast(st.clockUp ? '⏱ ' + _cl('Bugun ishlangan vaqt', 'Time worked today', 'Отработано сегодня') : '⏳ ' + _cl('Qolgan vaqt', 'Time left', 'Осталось времени'));
+  };
+  var POMO_QUICK = [[15, 3, 10], [25, 5, 15], [50, 10, 20], [90, 15, 30]];
+  window.pomoQuickLen = function (i) {
+    var q = POMO_QUICK[i], st = pomoGetSettings(), act = pomoFindAct(pomoHeroActId()); if (!q || pomoAnyActivityRunning()) return;
+    st.workMin = q[0]; st.shortBreakMin = q[1]; st.longBreakMin = q[2]; pomoSaveSettingsToStorage();
+    if (act && (act.cycleMs || 0) >= q[0] * 60000) act.cycleMs = 0;
+    pomoSaveActivities(); pomoRenderActivityList(); pomoUpdateFloatUI();
+  };
+  // Sichqoncha bilan bosilgan tugmada fokus qolmasin — aks holda Space o'sha tugmani qayta bosardi
+  document.addEventListener('click', function (e) {
+    var b = e.detail > 0 && e.target.closest && e.target.closest('#pomo-modal-box button'); if (b) b.blur();
+  });
+  // ⌨️ Space — boshlash/to'xtatish (faqat Pomodoro oynasi eng ustida turganda)
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== ' ' || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+    var ov = document.getElementById('pomo-modal-overlay'), el = e.target;
+    if (!ov || !ov.classList.contains('open') || (el && el.closest && el.closest('input,textarea,select,button,[contenteditable],[role="button"],[role="switch"]'))) return;
+    if (document.querySelector('.modal-overlay.open:not(#pomo-modal-overlay), .x-ov, .ps-quick, #pomo-new-form.open')) return;
+    e.preventDefault(); e.stopPropagation(); window.pomoHeroToggle();
+  }, true);
 
   // Kartani ochmasdan turib play/pause — mini boshqaruv tugmasi
   window.pomoMiniToggle = function (id, ev) {
@@ -30982,7 +31140,7 @@ try {
   };
   window.pomoHeroToggle = function () {
     var id = pomoHeroActId();
-    if (!id) { pomoToggleNewForm(true); return; }
+    if (!id) id = pomoCurAct().id; // hali faoliyat yo'q — "Fokus" o'zi ochiladi
     var act = pomoFindAct(id);
     if (act && act.running) { if (pomoActiveId !== act.id) { pomoActiveId = act.id; } window.pomoStopActivity(); }
     else { window.pomoStartOrResume(id); }
@@ -30991,33 +31149,30 @@ try {
     var id = pomoHeroActId();
     var act = pomoFindAct(id);
     if (!act) return;
-    function doReset() {
-      if (act.running) window.pomoStopActivity();
-      pomoStopBreakAlarm();
-      act.elapsedMs = 0;
-      act.cycleMs = 0;
-      act.phase = 'work';
-      act.breakRemainingMs = 0;
-      pomoSaveActivities();
-      pomoRenderActivityList();
-      pomoUpdateFloatUI();
-      try { pomoShadeSync(); } catch (e) {}
-      try { SFX.click(); } catch (e) {}
-      if (typeof toast === 'function') toast(t('pomo_toast_reset'));
-    }
-    if ((act.elapsedMs || 0) > 60000) {
-      var confirmMsg = t('pomo_reset_confirm_msg').replace('{name}', act.name).replace('{time}', pomoFormatHMS(act.elapsedMs));
-      showConfirmModal(confirmMsg, doReset, { icon: '🔄' });
-    } else {
-      doReset();
-    }
+    // Faqat joriy sanoq boshidan boshlanadi — bugun ishlangan vaqt va statistika saqlanadi
+    if (act.running) window.pomoStopActivity();
+    pomoStopBreakAlarm();
+    act.cycleMs = 0; act.phase = 'work'; act.breakRemainingMs = 0;
+    pomoSaveActivities();
+    pomoRenderActivityList();
+    pomoUpdateFloatUI();
+    try { pomoShadeSync(); } catch (e) {}
+    try { SFX.click(); } catch (e) {}
+    if (typeof toast === 'function') toast(t('pomo_toast_reset'));
   };
   window.pomoHeroSettings = function () {
     try { pomoSetActiveNav('pomo-nav-settings'); } catch (e) {}
     window.pomoOpenSettingsModal();
   };
 
-  window.pomoResetAllStats = function () {
+  window.pomoResetAllStats = function (full) {
+    // Bulut va boshqa qurilmalar ham shu belgi bo'yicha tozalanadi (aks holda tarix keyingi sinxronda qaytib kelardi)
+    var _at = Date.now();
+    if (window.S) window.S.statsResetAt = _at;
+    try { localStorage.setItem('ludPomoResetSeen', String(_at)); localStorage.setItem('ludPomoBreakReset', '1'); localStorage.removeItem('ludPomoDelQ'); } catch (e) {}
+    pomoBreakStats = { taken: 0, skipped: 0 }; pomoSaveBreakStats();
+    if (window.S && window.S.cloudLinked) { try { window.supabase.rpc('pomo_now_clear').then(function () {}, function () {}); } catch (e) {} }
+    setTimeout(function () { pomoSyncFromCloud(); try { rewardLogSyncFromCloud(); } catch (e) {} }, 0);
     if (pomoActiveId) {
       var activeAct = pomoFindAct(pomoActiveId);
       if (activeAct) activeAct.running = false;
@@ -31041,6 +31196,7 @@ try {
       act.elapsedDay = pomoTodayKey();
     });
     pomoLogs = [];
+    if (full) pomoActivities = [];
 
     pomoSaveActivities();
     pomoSaveLogs();
@@ -31240,45 +31396,35 @@ try {
   };
 
   function pomoRenderHero() {
-    var pillsEl = document.getElementById('pomo-hero-pills');
-    var clockEl = document.getElementById('pomo-hero-clock');
-    var phaseEl = document.getElementById('pomo-hero-phase');
-    var toggleEl = document.getElementById('pomo-hero-toggle');
-    if (!pillsEl || !clockEl) return;
-    var heroId = pomoHeroActId();
+    var clockEl = document.getElementById('pomo-hero-clock'), hero = document.getElementById('pomo-hero');
+    if (!clockEl || !hero) return;
     // 🔗 Focusgate: yoqish/o'chirish tugmasi Pomodoro oynasida doim ko'rinadi
-    try { if (window.LUFocusBus) { var _fa = pomoActivities.filter(function (x) { return x.id === pomoActiveId; })[0]; window.LUFocusBus.badge(document.getElementById('pomo-hero'), !!(_fa && _fa.running && _fa.phase !== 'break'), 'pomo'); } } catch (e) {}
-
-    if (!pomoActivities.length) {
-      pillsEl.innerHTML = '<div style="font-size:var(--fs-xs);color:rgba(255,255,255,0.55)">' + t('pomo_no_activities_hint') + '</div>';
-      clockEl.textContent = '00:00:00';
-      if (phaseEl) phaseEl.textContent = '—';
-      if (toggleEl) toggleEl.textContent = t('pomo_btn_start');
-      return;
-    }
-    var pillsHtml = '';
-    pomoActivities.forEach(function (act) {
-      var sel = act.id === heroId;
-      var running = act.running;
-      pillsHtml += '<button type="button" class="pomo-hero-pill' + (sel ? ' sel' : '') + (running ? ' running' : '') + '" onclick="pomoHeroSelect(\'' + act.id + '\')">' + (running ? '🟢 ' : '') + pomoEsc(act.name) + '</button>';
-    });
-    pillsEl.innerHTML = pillsHtml;
-
-    var act = pomoFindAct(heroId);
-    if (!act) { clockEl.textContent = '00:00:00'; return; }
-    var isBreak = act.phase === 'break';
-    clockEl.textContent = isBreak ? pomoFormatHMS(act.breakRemainingMs || 0) : pomoFormatHMS(act.elapsedMs || 0);
-    clockEl.classList.toggle('break', isBreak);
-    if (phaseEl) phaseEl.textContent = isBreak ? (act.lastBreakIsLong ? t('pomo_phase_long_break') : t('pomo_phase_short_break')) : t('pomo_phase_work');
-    if (toggleEl) toggleEl.textContent = act.running ? t('pomo_btn_stop') : (act.elapsedMs > 0 ? t('pomo_btn_resume') : t('pomo_btn_start'));
+    try { if (window.LUFocusBus) { var _fa = pomoFindAct(pomoActiveId); window.LUFocusBus.badge(hero, !!(_fa && _fa.running && _fa.phase !== 'break'), 'pomo'); } } catch (e) {}
+    var st = pomoGetSettings(), real = pomoFindAct(pomoHeroActId()), act = real || { name: _cl('Fokus', 'Focus', 'Фокус'), phase: 'work', elapsedMs: 0, cycleMs: 0 };
+    var brk = act.phase === 'break', run = !!act.running, left = window.pomoPhaseLeftMs(act), full = brk ? (act.lastBreakIsLong ? st.longBreakMin : st.shortBreakMin) * 60000 : pomoWorkMs();
+    var begun = brk || Math.abs(act.cycleMs || 0) > 999;
+    var put = function (id, v) { var el = document.getElementById(id); if (el && el.textContent !== v) el.textContent = v; };
+    pomoPut('pv-act', '<span>' + pomoEsc(act.emoji || '🎯') + '</span><b>' + pomoEsc(act.name) + '</b><i>▾</i>');
+    put('pomo-hero-clock', pomoClockTxt(act));
+    clockEl.classList.toggle('break', brk); clockEl.classList.toggle('long', clockEl.textContent.length > 5);
+    clockEl.title = _cl('Bosing: qolgan / ishlangan vaqt', 'Tap: time left / time worked', 'Нажмите: осталось / отработано');
+    put('pomo-hero-phase', brk ? (act.lastBreakIsLong ? '🌿 ' + t('pomo_phase_long_break') : '☕ ' + t('pomo_phase_short_break')) : pomoClockUp(act) ? '⏱ ' + _cl('Bugun ishlandi', 'Worked today', 'Отработано сегодня') : t('pomo_phase_work'));
+    put('pv-sub', run ? _cl('Tugaydi: ', 'Ends at ', 'Закончится в ') + pomoHHMM(Date.now() + left) : act.elapsedMs > 59999 ? _cl('Bugun: ', 'Today: ', 'Сегодня: ') + pomoShort(act.elapsedMs) : '');
+    var fl = hero.querySelector('.pv-fl'); if (fl) fl.style.strokeDashoffset = Math.round(1000 * (1 - Math.max(0, Math.min(1, left / Math.max(full, left, 1)))));
+    hero.classList.toggle('pv-brk', brk); hero.classList.toggle('pv-run', run);
+    var n = st.useSequence ? pomoLongEvery() : 0, dn = (act.pomoCount || 0) % (n || 1); if (n && brk && act.lastBreakIsLong) dn = n;
+    pomoPut('pv-dots', n ? Array.from({ length: n }, function (_, i) { return '<i class="' + (i < dn ? 'on' : i === dn && run && !brk ? 'now' : '') + '"></i>'; }).join('') : '');
+    pomoPut('pv-pre', run || begun ? '' : POMO_QUICK.map(function (q, i) { return '<button type="button" class="' + (st.workMin === q[0] && st.shortBreakMin === q[1] ? 'sel' : '') + '" onclick="pomoQuickLen(' + i + ')">' + q[0] + '<small>/' + q[1] + '</small></button>'; }).join('') +
+      (POMO_QUICK.some(function (q) { return st.workMin === q[0] && st.shortBreakMin === q[1]; }) ? '' : '<button type="button" class="sel" onclick="pomoHeroSettings()">' + (+st.workMin) + '<small>/' + (+st.shortBreakMin) + '</small></button>'));
+    put('pomo-hero-toggle', run ? t('pomo_btn_stop') : begun ? t('pomo_btn_resume') : t('pomo_btn_start'));
+    var vis = function (id, on) { var el = document.getElementById(id); if (el) el.style.visibility = on ? '' : 'hidden'; };
+    vis('pv-reset', begun); vis('pv-plus', begun || run);
+    var pl = document.getElementById('pv-plus'), lb = _cl('5 daqiqa qo\'shish', 'Add 5 minutes', 'Добавить 5 минут'); if (pl && pl.title !== lb) { pl.title = lb; pl.setAttribute('aria-label', lb); }
     var skipBtn = document.getElementById('pomo-hero-skip-btn');
-    if (skipBtn) skipBtn.style.display = isBreak ? 'inline-block' : 'none';
-    pomoRenderTree(act, isBreak);
-    pomoRenderNowBar(act);
+    if (skipBtn) skipBtn.style.display = brk ? '' : 'none';
+    pomoRenderTree(act, brk);
+    pomoRenderNowBar(real);
   }
-
-  // 🌳 Fokus daraxti: ish sikli davomida 🌱 → 🌿 → 🪴 → 🌳 o'sadi;
-  // bugun to'liq o'sgan daraxtlar (har bir to'liq ish sikli) "o'rmon"da ko'rinadi.
   function pomoRenderTree(act, isBreak) {
     var el = document.getElementById('pomo-tree');
     if (!el) return;
@@ -31320,7 +31466,7 @@ try {
     var isBreak = act.phase === 'break';
     var html = '<span class="pomo-now-emoji">' + (act.emoji || '🎯') + '</span>' +
       '<span class="pomo-now-name">' + pomoEsc(act.name) + (isBreak ? ' · ☕' : '') + '</span>' +
-      '<span class="pomo-now-time' + (isBreak ? ' break' : '') + '">' + pomoFormatHMS(isBreak ? (act.breakRemainingMs || 0) : (act.elapsedMs || 0)) + '</span>' +
+      '<span class="pomo-now-time' + (isBreak ? ' break' : '') + '">' + pomoClockTxt(act) + '</span>' +
       '<button type="button" class="pomo-now-btn" onclick="pomoMiniToggle(\'' + act.id + '\', event)" aria-label="' + (act.running ? t('pomo_act_stop_btn') : t('pomo_act_resume_btn')) + '">' + (act.running ? '⏸' : '▶') + '</button>';
     if (bar._last !== html) { bar.innerHTML = html; bar._last = html; }
   }
@@ -31751,12 +31897,13 @@ try {
     var txt = '';
     try { pomoSyncHubBar(act); } catch (e) {}
     if (running) {
-      // Ish fazasida — qancha vaqt o'tgani (soat:daq:son), tanaffusda — qolgan vaqt
-      var ms = brk ? (act.breakRemainingMs || 0) : Math.max(0, act.elapsedMs || 0);
-      var sec = Math.ceil(ms / 1000), h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s2 = sec % 60;
-      var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
-      txt = (h ? h + ':' : '') + p2(m) + ':' + p2(s2);
+      txt = pomoClockTxt(act);
     }
+    // Brauzer yorlig'ida ham vaqt ko'rinib turadi
+    try {
+      if (running) { document.title = (brk ? '☕ ' : '🍅 ') + txt + ' · ' + (act.name || 'Pomodoro'); window._pomoTitle = 1; }
+      else if (window._pomoTitle) { document.title = 'LevelUpDay'; window._pomoTitle = 0; }
+    } catch (e) {}
     // Pomodoro asosiy menyuda bo'lsa — vaqt o'sha tugmada, aks holda Hub tugmasida
     var pomoBtn = document.getElementById('tab-pomo'), hubBtn = document.getElementById('tab-hub');
     var tgt = (pomoBtn && pomoBtn.offsetParent !== null) ? pomoBtn : hubBtn;
@@ -31803,8 +31950,7 @@ try {
       bar.querySelector('[data-hp="toggle"]').onclick = function () { window.pomoFloatToggle(); };
       bar.querySelector('[data-hp="open"]').onclick = function () { window.pomoOpenModal(); };
     }
-    var ms = brk ? (act.breakRemainingMs || 0) : (act.elapsedMs || 0);
-    var tEl = bar.querySelector('.x-hp-time'), tx = pomoFormatHMS(ms);
+    var tEl = bar.querySelector('.x-hp-time'), tx = pomoClockTxt(act);
     if (tEl && tEl.textContent !== tx) tEl.textContent = tx;
   }
   window.pomoSyncHubBar = function () { _hubBarState = null; try { pomoSyncHubBar(pomoActiveId ? pomoFindAct(pomoActiveId) : null); } catch (e) {} };
@@ -31834,8 +31980,7 @@ try {
     floatEl.classList.toggle('break-mode', act.phase === 'break');
     floatEl.classList.toggle('running', !!act.running); // 🆕 PiP oynachadagi vaqt matnining nafas oluvchi (pulse) animatsiyasi shunga bog'liq
     fdoc.getElementById('pomo-float-label').textContent = act.name + (act.phase === 'break' ? (act.lastBreakIsLong ? ' · 🌿 ' + _cl("Uzoq tanaffus", "Long break", "Длинный перерыв") : ' · ☕ ' + _cl("Qisqa tanaffus", "Short break", "Короткий перерыв")) : '') + (act.running ? '' : ' · ' + _cl("To'xtatilgan", "Paused", "На паузе"));
-    var timeMs = act.phase === 'break' ? (act.breakRemainingMs || 0) : act.elapsedMs;
-    fdoc.getElementById('pomo-float-time').textContent = pomoFormatHMS(timeMs);
+    fdoc.getElementById('pomo-float-time').textContent = pomoClockTxt(act);
     fdoc.getElementById('pomo-float-toggle').textContent = act.running ? '⏸️' : '▶️';
     fdoc.getElementById('pomo-float-toggle').title = act.running ? 'Stop' : 'Resume';
     if (headerBtn) headerBtn.classList.toggle('running', !!act.running);
@@ -32110,12 +32255,15 @@ try {
     if (idx === -1) return;
     var removedLog = pomoLogs[idx];
     pomoLogs.splice(idx, 1);
-    pomoSaveLogs();
+    pomoSaveLogs(); pomoCloudDrop(removedLog);
     pomoRenderHistory();
     pomoRenderCalendarIfOpen();
     if (typeof pomoStatsRender === 'function') pomoStatsRender();
     pomoShowUndoToast(t('pomo_toast_log_deleted'), function () {
       pomoLogs.splice(Math.min(idx, pomoLogs.length), 0, removedLog);
+      var qd = pomoDelQ(), q2 = qd.filter(function (x) { return !((x.id && x.id === removedLog._cloudId) || (!x.id && x.start === removedLog.startAt)); });
+      if (q2.length < qd.length) pomoDelQ(q2); // hali bulutdan o'chmagan edi
+      else if (removedLog._cloudId) { delete removedLog._cloudId; pushPomoLogToCloud({ actName: removedLog.actName, startAt: removedLog.startAt, stopAt: removedLog.stopAt, durationMs: removedLog.durationMs, catchUpMs: removedLog.catchUpMs, localRef: removedLog }); }
       pomoSaveLogs();
       pomoRenderHistory();
       pomoRenderCalendarIfOpen();
@@ -32140,7 +32288,7 @@ try {
         log.stopAt = log.startAt + log.durationMs;
         log.catchUpMs = 0; // qo'lda tahrirlangani uchun fon/oflayn belgisi endi tegishli emas
         log.manual = true; // 🆕 qo'lda tahrirlangani belgilanadi (Tarix/Kalendarda "✏️ qo'lda kiritilgan" ko'rinsin)
-        pomoSaveLogs();
+        pomoSaveLogs(); pomoCloudFix(log);
         if (log.date === pomoTodayKey()) {
           var logAct = pomoFindAct(log.actId);
           if (logAct) {
@@ -32213,9 +32361,6 @@ try {
   };
 
   window.pomoNavAdd = function () {
-    pomoSetActiveNav('pomo-nav-projects');
-    var panel = document.getElementById('pomo-manage-panel');
-    if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     window.pomoToggleNewForm(true);
   };
 
@@ -36285,7 +36430,7 @@ var cloudPullAppState = async function(force, pre) {
   Object.keys(keys).forEach(function (k) {
     if (skipK(k)) return;
     if (!mine || !(k in mine)) { if (k in cd) S[k] = cd[k]; return; }
-    if (!base && hb && hb[k] === _syncHash(mine[k])) { if (k in cd) S[k] = cd[k]; return; }
+    if (!base && hb && hb[k] === _syncHash(mine[k])) { if (k in cd) S[k] = cd[k]; else delete S[k]; return; } // boshqa qurilmada o'chirilgan
     if (!(k in cd)) { if (base && k in base && _canon(base[k]) === _canon(mine[k])) delete S[k]; else S[k] = mine[k]; return; }
     S[k] = _mergeTop(k, base ? base[k] : undefined, mine[k], cd[k]);
   });
@@ -36453,7 +36598,7 @@ function _cloudPullFailToast() {
 // bo'lsa, kirish sessiyasi saqlanadi). Akkaunt almashganda, chiqishda va o'chirishda ishlatiladi —
 // ma'lumotlar bulutda qoladi va qayta kirilganda tiklanadi.
 var _cloudWipeLocalAndReload = function(msg, keepAuth, opts) {
-  var KEEP = ['uiLayout2', 'l3Small', 'phSwipeHint', 'ludBg', 'appTheme', 'designAnim', 'appLayout', 'sfxVolume', 'soundEnabled', 'dsSidebarW', 'dsAsideW', 'settingsPanelOpen', 'ludAccounts', 'ludPinLock', 'ludDeviceId', 'ludIdSlot', 'ludIdSeq', 'ludSyncSkip'];
+  var KEEP = ['uiLayout2', 'l3Small', 'phSwipeHint', 'ludBg', 'appTheme', 'designAnim', 'appLayout', 'sfxVolume', 'soundEnabled', 'dsSidebarW', 'dsAsideW', 'settingsPanelOpen', 'ludAccounts', 'ludPinLock', 'ludDeviceId', 'ludIdSlot', 'ludIdSeq', 'ludSyncSkip', 'ludWipeMark'];
   opts = opts || {};
   // 👥 Akkaunt almashganda: oldingi akkauntning qurilmadagi holati (yuborilmagan o'zgarishlari bilan) saqlab qo'yiladi —
   // keyin "Akkauntlar"dan qaytsangiz, hech narsa yo'qolmaydi
@@ -36464,6 +36609,7 @@ var _cloudWipeLocalAndReload = function(msg, keepAuth, opts) {
   }
   try {
     window._cloudPullDone = false;
+    window._ludMarkWipe(); // boshqa ochiq oynalar ham eski ma'lumotni qayta yozmasin
     if (typeof _appStateTimer !== 'undefined' && _appStateTimer) { clearTimeout(_appStateTimer); _appStateTimer = null; }
     if (typeof _todosCloudSyncTimer !== 'undefined' && _todosCloudSyncTimer) clearTimeout(_todosCloudSyncTimer);
     if (typeof _cloudSyncTimer !== 'undefined' && _cloudSyncTimer) clearTimeout(_cloudSyncTimer);
@@ -36477,7 +36623,7 @@ var _cloudWipeLocalAndReload = function(msg, keepAuth, opts) {
     var del = [];
     for (var i = 0; i < localStorage.length; i++) {
       var k = localStorage.key(i);
-      if (k && KEEP.indexOf(k) === -1 && !(keepAuth && k.indexOf('sb-') === 0) && k.indexOf('cloudQueue2_') !== 0) del.push(k);
+      if (k && KEEP.indexOf(k) === -1 && !(keepAuth && k.indexOf('sb-') === 0) && (opts.deleted || k.indexOf('cloudQueue2_') !== 0)) del.push(k);
     }
     del.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
     try { sessionStorage.removeItem('cloudPomoReloaded'); } catch (e) {}
@@ -36511,7 +36657,7 @@ var cloudLogoutAndWipe = async function() {
       try { _unsentStash(); } catch (e) {}
     }
   }
-  try { if (typeof window.xPushOffSilent === 'function') await window.xPushOffSilent(); } catch (e) {}
+  try { if (typeof window.xPushOffSilent === 'function') await Promise.race([window.xPushOffSilent(), new Promise(function (y) { setTimeout(y, 3000); })]); } catch (e) {}
   try { await cloudLogout(); } catch (e) {}
   _cloudWipeLocalAndReload('👋 ' + _cl('Akkauntdan chiqdingiz', 'Signed out', 'Вы вышли из аккаунта'), false);
 };
@@ -36707,6 +36853,14 @@ var cloudForgotPassword = async function() {
   _cloudToast(_cl('Parolni tiklash havolasi emailingizga yuborildi 📧', 'Password reset link sent to your email 📧', 'Ссылка для сброса пароля отправлена на email 📧'));
 };
 
+// 🗑 O'chirilgan akkauntning shu qurilmadagi barcha nusxalari: kunlik zaxira, fon navbati, akkauntlar ro'yxati va uning nusxasi
+var _cloudForgetDeleted = async function (uid) {
+  window._ludMarkWipe(); // shu paytdan boshlab hech bir oyna eski ma'lumotni yozmaydi
+  var lim = function (p) { return Promise.race([Promise.resolve(p).catch(function () {}), new Promise(function (y) { setTimeout(y, 1500); })]); };
+  try { if (window.LUAccount && window.LUAccount.forget) await lim(window.LUAccount.forget(uid)); } catch (e) {}
+  try { await lim(_snapDb().then(function (db) { return new Promise(function (y) { var tx = db.transaction('snaps', 'readwrite'); tx.objectStore('snaps').clear(); tx.oncomplete = tx.onerror = y; }); })); } catch (e) {}
+  try { await lim(Promise.all([_bgPut('queue', null), _bgPut('session', null)])); } catch (e) {}
+};
 var cloudDeleteAccount = async function() {
   if (!S.cloudLinked) return;
   var _msg1 = _cl('Akkaunt va bulutdagi BARCHA ma\'lumotlar butunlay o\'chiriladi. Davom etasizmi?',
@@ -36738,12 +36892,15 @@ var cloudDeleteAccount = async function() {
     var lt = await supabase.storage.from('task-img').list(uidA, { limit: 1000 });
     if (!lt.error && lt.data && lt.data.length) await supabase.storage.from('task-img').remove(lt.data.map(function (f) { return uidA + '/' + f.name; }));
   } catch (e) {}
-  try { if (typeof window.xPushOffSilent === 'function') await window.xPushOffSilent(); } catch (e) {}
+  try { if (typeof window.xPushOffSilent === 'function') await Promise.race([window.xPushOffSilent(), new Promise(function (y) { setTimeout(y, 3000); })]); } catch (e) {}
+  var delUid = S.cloudUserId;
   var r = await supabase.rpc('delete_my_account');
   if (r.error) { _cloudToast('⚠️ ' + _cl('Akkauntni o\'chirib bo\'lmadi', 'Could not delete the account', 'Не удалось удалить аккаунт') + ': ' + r.error.message); return; }
   var m = document.getElementById('profile-edit-modal'); if (m) m.remove();
+  window._cloudManualLogout = true;
   try { await supabase.auth.signOut(); } catch (e) {}
-  _cloudWipeLocalAndReload('🗑 ' + _cl('Akkaunt o\'chirildi', 'Account deleted', 'Аккаунт удалён'), false);
+  await _cloudForgetDeleted(delUid);
+  _cloudWipeLocalAndReload('🗑 ' + _cl('Akkaunt o\'chirildi', 'Account deleted', 'Аккаунт удалён'), false, { noStash: true, deleted: true });
 };
 
 /* ============================================================

@@ -5488,8 +5488,7 @@
     var bar = document.getElementById('pmx-bar');
     if (!bar) {
       bar = document.createElement('div'); bar.id = 'pmx-bar';
-      var list = document.getElementById('pomo-activity-list');
-      panel.insertBefore(bar, list);
+      panel.insertBefore(bar, panel.firstChild);
       bar.addEventListener('click', onBarClick);
     }
     var d = dkey(), g = goalMin(), m = minsOn(d) + liveMin();
@@ -5500,17 +5499,19 @@
     h += '<div class="pmx-plan" data-a="plan" role="button" tabindex="0"><b>🍅 ' + dn + (pl ? ' / ' + pl : '') + '</b><small>' + (pl ? L('Reja', 'Plan', 'План') : L('Reja yo\'q', 'No plan', 'Нет плана')) + (plT ? ' · ' + L('ertaga', 'tmrw', 'завтра') + ' ' + plT : '') + '</small>';
     if (pl) h += '<div class="pmx-dots">' + Array.from({ length: Math.min(pl, 16) }, function (_, i) { return '<i class="' + (i < dn ? 'on' : '') + '"></i>'; }).join('') + '</div>';
     h += '</div></div>';
-    h += '<div class="pmx-tools">'
-      + '<button type="button" data-a="stats">📊 ' + L('Tahlil', 'Insights', 'Анализ') + '</button>'
-      + '<button type="button" data-a="live">👥 ' + L('Do\'stlar', 'Friends', 'Друзья') + '<span id="pmx-live-n"></span></button>'
-      + '<button type="button" data-a="noise">🎚 ' + L('Shovqin', 'Noise', 'Шум') + (NZ.on ? ' •' : '') + '</button>'
-      + '<button type="button" data-a="ach">🏅 ' + L('Yutuqlar', 'Badges', 'Награды') + '</button></div>';
-    bar.innerHTML = h;
+    if (bar._last !== h) { bar.innerHTML = h; bar._last = h; }
+    var tl = document.getElementById('pmx-tools');
+    if (!tl) { tl = document.createElement('div'); tl.id = 'pmx-tools'; tl.className = 'pmx-tools'; panel.insertBefore(tl, bar.nextSibling); tl.addEventListener('click', onBarClick); }
+    var th = [['cal', '📊', L('Statistika', 'Stats', 'Статистика')], ['stats', '📈', L('Tahlil', 'Insights', 'Анализ')], ['live', '👥', L('Do\'stlar', 'Friends', 'Друзья')], ['noise', '🎚', L('Shovqin', 'Noise', 'Шум')], ['ach', '🏅', L('Yutuqlar', 'Badges', 'Награды')], ['focus', '🧘', L('Fokus', 'Focus', 'Фокус')]]
+      .map(function (x) { return '<button type="button" data-a="' + x[0] + '"' + (x[0] === 'noise' && NZ.on ? ' class="on"' : '') + '><span>' + x[1] + '</span>' + x[2] + (x[0] === 'live' ? '<em id="pmx-live-n">' + (LIVE.list.length || '') + '</em>' : '') + '</button>'; }).join('');
+    if (tl._last !== th) { tl.innerHTML = th; tl._last = th; }
   }
   function onBarClick(e) {
     var el = e.target.closest('[data-a]'); if (!el) return;
     var a = el.getAttribute('data-a');
     if (a === 'goal') askGoal();
+    else if (a === 'cal') window.pomoNavStats();
+    else if (a === 'focus') { window.pomoCloseModal(); window.xOpenFocus(); }
     else if (a === 'plan') askPlan();
     else if (a === 'stats') openStats();
     else if (a === 'live') openLive();
@@ -5636,8 +5637,8 @@
       }).then(function () {}, function () {});
     }, 400);
   }
-  window.xPomoOnStart = function (act) { schedAlarm(act); setTimeout(renderBar, 0); };
-  window.xPomoOnStop = function () { schedAlarm(null); setTimeout(renderBar, 0); };
+  window.xPomoOnStart = function (act) { schedAlarm(act); setTimeout(function () { renderBar(); syncBreak(); }, 0); };
+  window.xPomoOnStop = function () { schedAlarm(null); setTimeout(function () { renderBar(); syncBreak(); }, 0); };
   window.xPomoOnPhase = function (act, last, events) {
     var n = (events || []).filter(function (x) { return x === 'work-done'; }).length;
     if (n) {
@@ -5656,7 +5657,7 @@
     if (!cloud()) { cb && cb(); return; }
     supabase.rpc('pomo_friends_live').then(function (r) {
       LIVE.list = (r && r.data) || []; LIVE.at = Date.now();
-      var n = document.getElementById('pmx-live-n'); if (n) n.textContent = LIVE.list.length ? ' ' + LIVE.list.length : '';
+      var n = document.getElementById('pmx-live-n'); if (n) n.textContent = LIVE.list.length || '';
       cb && cb();
     }, function () { cb && cb(); });
   }

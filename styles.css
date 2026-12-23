@@ -265,18 +265,7 @@
   #pomo-fullscreen-btn.active { background:rgba(255,255,255,0.3); border-color:rgba(255,255,255,0.5); }
 
   /* 🗂️ Pomodoro — pastki navigatsiya paneli: Loyihalar / Sozlama / (+) / Statistika / Musiqa */
-  #pomo-modal-box { padding-bottom:88px; box-sizing:border-box; }
-  #pomo-bottomnav { position:fixed; left:0; right:0; bottom:0; z-index:60; display:flex; align-items:flex-end; justify-content:space-around; gap:2px; padding:8px 10px calc(8px + env(safe-area-inset-bottom)); background:#15121F; border-top:1px solid rgba(255,255,255,0.08); backdrop-filter:blur(14px); }
-  .pomo-nav-item { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; background:none; border:none; color:rgba(255,255,255,0.42); font-size:9px; font-weight:700; font-family:'DM Sans',sans-serif; letter-spacing:0.02em; cursor:pointer; padding:5px 6px 3px; min-width:54px; border-radius:var(--radius-sm); transition:color 0.15s; }
-  .pomo-nav-item .pomo-nav-icon { font-size:var(--fs-lg); line-height:1; filter:grayscale(0.4); opacity:0.7; transition:all 0.15s; }
-  .pomo-nav-item:hover { color:rgba(255,255,255,0.75); }
-  .pomo-nav-item.active { color:#fff; }
-  .pomo-nav-item.active .pomo-nav-icon { opacity:1; filter:none; transform:translateY(-1px); }
-  .pomo-nav-add-btn { width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,var(--accent),color-mix(in srgb, var(--accent) 72%, #000)); border:none; color:#fff; font-size:22px; font-weight:600; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 4px 12px color-mix(in srgb, var(--accent) 45%, transparent); transition:transform 0.15s; flex-shrink:0; align-self:center; }
-  .pomo-nav-add-btn:hover { transform:scale(1.06); }
-  .pomo-nav-add-btn:active { transform:scale(0.95); }
-  #pomo-modal-box.pomo-immersive #pomo-bottomnav { display:none; }
-  @media (max-width:360px) { .pomo-nav-item { min-width:44px; font-size:8px; } }
+  #pomo-modal-box { box-sizing:border-box; }
 
   /* 📅 Pomodoro — Statistika kalendari (bottom nav "Statistika" bosilganda) */
   .pomo-cal-nav-btn { width:34px; height:34px; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--surface2); color:var(--text); font-size:var(--fs-md); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.15s; }
@@ -433,11 +422,9 @@
     display:flex; flex-direction:column;
   }
   html.layout-desktop #pomo-hero { flex-shrink:0; }
-  html.layout-desktop #pomo-bottomnav { flex-shrink:0; }
   /* Pastki navigatsiya endi butun brauzer oynasiga emas, shu "quti"ning
      o'ziga yopishadi (sticky) — chunki #pomo-modal-box endi haqiqiy
      viewport emas, o'zining ichki scrolliga ega chegaralangan konteyner. */
-  html.layout-desktop #pomo-bottomnav { position:sticky; left:auto; right:auto; bottom:0; border-radius:0 0 var(--radius-xl) var(--radius-xl); }
   /* Immersive (to'liq ekran taymer) rejimi — cheksiz 100vh o'rniga
      "quti" ichida mos keladigan qat'iy balandlik ishlatiladi, aks holda
      karta o'zining max-height'idan tashqariga chiqib ketardi. */
@@ -466,7 +453,6 @@
      saqlanadi (yuqoridagi @media (max-width:600px) bloki). */
   html.layout-mobile #pomo-modal-overlay { padding:0; align-items:stretch; justify-content:stretch; }
   html.layout-mobile #pomo-modal-box { max-width:none; width:100%; min-height:100vh; min-height:100dvh; border-radius:0; border:none; max-height:none; }
-  html.layout-mobile #pomo-bottomnav { position:fixed; left:0; right:0; bottom:0; border-radius:0; }
 
   /* 📊 Pomodoro statistikasi (Kalendar) — endi kichkina markazlashgan
      popup EMAS, balki katta to'liq ekran/yirik oyna: bu yerga keyinchalik

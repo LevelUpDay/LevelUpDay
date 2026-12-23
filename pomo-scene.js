@@ -445,7 +445,7 @@
     var txt;
     if (key === 'custom') txt = '🖼 ' + L('Mening rasmim', 'My photo', 'Моё фото');
     else { var sc = sceneOf(key); txt = (sc ? sc.icon + ' ' + L(sc.n[0], sc.n[1], sc.n[2]) : ''); if (key.indexOf('snd:') === 0) txt += ' · ' + L('jonli', 'live', 'живой'); }
-    if (chip._t !== txt) { chip._t = txt; chip.textContent = txt; chip.title = L('Fonni almashtirish', 'Change background', 'Сменить фон'); }
+    if (chip._t !== txt) { chip._t = txt; var sp = txt.indexOf(' '); chip.innerHTML = E(txt.slice(0, sp)) + '<span>' + E(txt.slice(sp)) + '</span>'; chip.setAttribute('aria-label', L('Fonni almashtirish', 'Change background', 'Сменить фон')); chip.title = L('Fonni almashtirish', 'Change background', 'Сменить фон'); }
   }
   function apply(force) {
     var h = hero(); if (!h) return;

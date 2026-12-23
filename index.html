@@ -2142,27 +2142,32 @@
 <div class="modal-overlay" id="pomo-modal-overlay" onclick="if(event.target===this)pomoCloseModal()">
   <div class="modal" id="pomo-modal-box">
 
+    <div class="pv-head">
+      <b>🍅 Pomodoro</b>
+      <span class="pv-keys" data-l3="Space — boshlash / to'xtatish|Space — start / stop|Пробел — старт / стоп">Space — boshlash / to'xtatish</span>
+      <button type="button" class="pv-hb" onclick="pomoHeroSettings()" data-l3-title="Sozlamalar|Settings|Настройки">⚙️</button>
+      <button type="button" class="pv-hb" onclick="pomoCloseModal()" data-i18n-title="btn_close" aria-label="Close">✕</button>
+    </div>
+    <div class="pv-body">
     <div id="pomo-hero">
-      <div id="pomo-hero-topbar">
-        <div id="pomo-hero-brand">PomoTimer<span data-i18n="pomo_brand_tagline">fokus &amp; davomiylik</span></div>
-        <div id="pomo-hero-topbtns">
-          <button type="button" class="pomo-hero-icon-btn" onclick="pomoCloseModal()" data-i18n-title="btn_close">✕</button>
+      <button type="button" id="pv-act" onclick="pomoPickActivity()"></button>
+      <div id="pv-ring" role="timer">
+        <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="pv-tr" cx="100" cy="100" r="92"/><circle class="pv-fl" cx="100" cy="100" r="92" pathLength="1000"/></svg>
+        <div class="pv-in">
+          <div id="pomo-hero-phase" data-i18n="pomo_phase_work">🎯 Ish vaqti</div>
+          <button type="button" id="pomo-hero-clock" onclick="pomoToggleClockMode()">50:00</button>
+          <div id="pv-sub"></div>
+          <div id="pv-dots"></div>
         </div>
       </div>
-
-      <div id="pomo-hero-pills"></div>
-
-      <div id="pomo-hero-clock">00:00:00</div>
-      <div id="pomo-hero-phase" data-i18n="pomo_phase_work">🎯 Ish vaqti</div>
-      <div id="pomo-tree" class="pomo-tree"></div>
-      <button type="button" id="pomo-hero-skip-btn" onclick="pomoSkipBreak()" style="display:none;margin:2px 0 18px;padding:9px 18px;border-radius:var(--radius-full);border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.08);color:#fff;font-size:var(--fs-sm);font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;backdrop-filter:blur(6px);position:relative;z-index:1" data-i18n="pomo_skip_break_btn">Tanaffusni o'tkazib yuborish ⏭️</button>
-
+      <div id="pv-pre"></div>
       <div id="pomo-hero-controls">
+        <button type="button" class="pomo-hero-round-btn" id="pv-reset" onclick="pomoHeroReset()" data-l3-title="Boshidan boshlash|Restart|Начать заново"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
         <button type="button" id="pomo-hero-toggle" class="pomo-hero-start-btn" onclick="pomoHeroToggle()" data-i18n="pomo_btn_start">start</button>
-        <button type="button" class="pomo-hero-round-btn" onclick="pomoHeroReset()" data-i18n-title="pomo_reset_title">↻</button>
-        <button type="button" class="pomo-hero-round-btn" onclick="pomoHeroSettings()" data-i18n-title="pomo_settings_title">⚙️</button>
-        <button type="button" class="pomo-hero-round-btn pomo-focus-btn" onclick="pomoCloseModal();xOpenFocus()" title="🎯 Focus">🎯</button>
+        <button type="button" class="pomo-hero-round-btn" id="pv-plus" onclick="pomoAddFive()">+5</button>
+        <button type="button" class="pomo-hero-round-btn" id="pomo-hero-skip-btn" onclick="pomoSkipBreak()" data-l3-title="Tanaffusni o'tkazib yuborish|Skip break|Пропустить перерыв" style="display:none"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M5 5.6v12.8a1 1 0 0 0 1.5.86L16 13.2V18a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-1a1 1 0 0 0-1 1v4.8L6.5 4.74A1 1 0 0 0 5 5.6z"/></svg></button>
       </div>
+      <div id="pomo-tree" class="pomo-tree"></div>
 
       <div id="pomo-ambient-bubble" data-i18n-title="pomo_ambient_title">
         <button type="button" id="pomo-ambient-prev" onclick="event.stopPropagation();focusCycleSound(-1)" data-i18n-title="pomo_ambient_prev">‹</button>
@@ -2182,12 +2187,11 @@
 
     <div id="pomo-manage-panel">
       <div id="pomo-now-bar" onclick="var h=document.getElementById('pomo-hero'); if(h&&h.scrollIntoView&&event.target.tagName!=='BUTTON') h.scrollIntoView({behavior:'smooth'})"></div>
+      <div class="pv-sec"><b data-l3="Faoliyatlar|Activities|Занятия">Faoliyatlar</b><button type="button" onclick="pomoNavAdd()" data-l3="+ Yangi|+ New|+ Новое">+ Yangi</button></div>
       <div id="pomo-activity-list"></div>
+      <div id="pv-tasks"></div>
+      <div id="pv-today"></div>
 
-      <!-- 🆕 "+ Yangi amaliylik qo'shish" tugmasi shu yerdan olib tashlandi —
-           bu funksiya endi pastki navigatsiyadagi katta 🟣 "+" tugmasi
-           orqali ishlaydi (qarang: window.pomoNavAdd, u ham xuddi shu
-           #pomo-new-form blokini ochadi). -->
       <div id="pomo-new-backdrop" onclick="pomoToggleNewForm(false)"></div>
       <div id="pomo-new-form" role="dialog" aria-modal="true">
         <div class="ct-sheet-handle"></div>
@@ -2200,7 +2204,7 @@
         <div class="pomo-limit-hm">
           <div class="pomo-limit-hm-field">
             <label data-i18n="pomo_limit_hours_label">Soat</label>
-            <input type="number" id="pomo-new-limit-hours" min="0" max="99" step="1" value="12" inputmode="numeric" />
+            <input type="number" id="pomo-new-limit-hours" min="0" max="99" step="1" value="2" inputmode="numeric" />
           </div>
           <div class="pomo-limit-hm-field">
             <label data-i18n="pomo_limit_minutes_label">Daqiqa</label>
@@ -2213,34 +2217,7 @@
         </div>
       </div>
 
-      <!-- 🆕 "Tarix (History)" bo'limi shu yerdan olib tashlandi — bu
-           funksiya endi pastki navigatsiyadagi 📊 "Statistika" tugmasi
-           orqali ishlaydi (qarang: window.pomoNavStats → pomoOpenCalendar,
-           u kalendar ko'rinishida kunlar bo'yicha statistikani ko'rsatadi).
-           pomoRenderHistory/pomoToggleHistory funksiyalari kodda
-           qoldirildi — ular null-safe (elementlar topilmasa jim
-           chiqib ketadi), shuning uchun boshqa joyni buzmaydi. -->
-
-      <div class="modal-actions">
-        <button class="btn-cancel" onclick="pomoCloseModal()" data-i18n="btn_close">Yopish</button>
-      </div>
     </div>
-
-    <!-- 🗂️ Pastki navigatsiya: Loyihalar / Sozlama / (+) / Statistika / Musiqa -->
-    <div id="pomo-bottomnav">
-      <button type="button" class="pomo-nav-item active" id="pomo-nav-projects" onclick="pomoNavProjects()" data-i18n-title="pomo_nav_projects">
-        <span class="pomo-nav-icon">📁</span><span data-i18n="pomo_nav_projects">Loyihalar</span>
-      </button>
-      <button type="button" class="pomo-nav-item" id="pomo-nav-settings" onclick="pomoNavSettings()" data-i18n-title="pomo_nav_settings">
-        <span class="pomo-nav-icon">⚙️</span><span data-i18n="pomo_nav_settings">Sozlama</span>
-      </button>
-      <button type="button" class="pomo-nav-add-btn" id="pomo-nav-add" onclick="pomoNavAdd()" data-i18n-title="pomo_nav_add">+</button>
-      <button type="button" class="pomo-nav-item" id="pomo-nav-stats" onclick="pomoNavStats()" data-i18n-title="pomo_nav_stats">
-        <span class="pomo-nav-icon">📊</span><span data-i18n="pomo_nav_stats">Statistika</span>
-      </button>
-      <button type="button" class="pomo-nav-item" id="pomo-nav-music" onclick="pomoNavMusic()" data-i18n-title="pomo_nav_music">
-        <span class="pomo-nav-icon">🎧</span><span data-i18n="pomo_nav_music">Musiqa</span>
-      </button>
     </div>
   </div>
 </div>
