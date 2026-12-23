@@ -1,0 +1,1 @@
+(function(){var e=false;try{e=!!(localStorage.getItem("ludTz")||localStorage.getItem("ludSkew"));localStorage.removeItem("ludTz");localStorage.removeItem("ludSkew")}catch(l){}var t=null;try{t=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(l){}window.LUD_TZ={active:false,tz:null,device:t,skew:0,cleared:e}})();

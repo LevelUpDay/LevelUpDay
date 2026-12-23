@@ -9,7 +9,7 @@
 // ============================================================
 (function () {
   'use strict';
-  window.APP_VERSION = 'v178'; // sw.js CACHE_VERSION bilan bir xil
+  window.APP_VERSION = 'v179'; // sw.js CACHE_VERSION bilan bir xil
 
   function L(uz, en, ru) { try { return _cl(uz, en, ru); } catch (e) { return uz; } }
   function H(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -33,6 +33,13 @@
     return ov;
   }
   var staffLevel = 0;
+  // 👑 Admin paneli (admin.js) faqat kerak bo'lganda yuklanadi — oddiy foydalanuvchi uni yuklab o'tirmaydi
+  window.openAdminPanel = function (tab) {
+    var me = window.openAdminPanel, s = document.createElement('script'); s.src = 'min/admin.js';
+    s.onload = function () { if (window.openAdminPanel !== me) window.openAdminPanel(tab); };
+    s.onerror = function () { s.remove(); try { toast('⚠️ ' + _cl('Internetni tekshiring', 'Check your connection', 'Проверьте интернет')); } catch (e) {} };
+    document.head.appendChild(s);
+  };
   function isStaff() { return staffLevel > 0 || !!window._isAdmin; }
 
   // =========================================================

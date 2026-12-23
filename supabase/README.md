@@ -25,6 +25,7 @@ Barcha o'zgarishlar Supabase migratsiyalari sifatida qo'llangan
 | `clans` | 🛡 klanlar: 30 kishigacha, haftalik klan jangi (o'rtacha XP), top-3 klan a'zolariga 💎; chiqqanlar o'chirilmaydi (left_at) |
 | `profiles_anti_cheat_rate_limits` | reyting firibgarligiga qarshi: XP/tanga/gem/streak o'sishi serverda cheklanadi |
 | `feedback_images` | 🖼 fikrga rasm: `feedback.images`, yopiq `feedback` ombori (nusxasi: `feedback_images.sql`) |
+| `task_images_calendar.sql` | Vazifa rasmlari (yopiq `task-img` ombori) va kalendar obunasi (`calendar_feeds`, `calendar_feed()`); havolani `functions/calendar` beradi (JWT tekshiruvi o'chiq, himoya maxfiy kalitda) |
 
 Edge function: `functions/send-reminders` (verify_jwt o'chiq — o'rniga Vault'dagi `push_cron_secret` sarlavhasi tekshiriladi).
 

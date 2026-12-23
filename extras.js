@@ -2417,14 +2417,16 @@
       ['matrix', '▦', L('Matritsa', 'Matrix', 'Матрица')],
       ['stats', '📊', L('Statistika', 'Statistics', 'Статистика')]];
     if (window._isAdmin) tools.push(['admin', '👑', L('Admin', 'Admin', 'Админ')]);
-    v.innerHTML = '<div id="x-hub-pomo"></div>' + sectionsGrid() + '<div class="x-hub-tools">' + tools.map(function (t) { return '<button data-tool="' + t[0] + '"><span>' + t[1] + '</span>' + t[2] + '</button>'; }).join('') + '</div>' +
-      '<div class="x-hub-nav">' + HUB_SECS.map(function (s) { return '<button class="' + (s[0] === sec ? 'on' : '') + '" data-sec="' + s[0] + '">' + s[1] + ' ' + L(s[2][0], s[2][1], s[2][2]) + '</button>'; }).join('') + '</div>' +
+    var SM = window.LUSimple && LUSimple.on() ? LUSimple : null, secs = SM ? HUB_SECS.filter(function (x) { return !SM.hides(x[0]); }) : HUB_SECS; // 🌱
+    if (SM) { tools = tools.filter(function (x) { return !SM.hides(x[0]); }); if (!secs.some(function (x) { return x[0] === sec; })) sec = secs.length ? secs[0][0] : ''; }
+    v.innerHTML = '<div id="x-hub-pomo"></div>' + (SM ? SM.hubHtml() : '') + (SM && !secList().length ? '' : sectionsGrid()) + '<div class="x-hub-tools">' + tools.map(function (t) { return '<button data-tool="' + t[0] + '"><span>' + t[1] + '</span>' + t[2] + '</button>'; }).join('') + '</div>' +
+      '<div class="x-hub-nav"' + (secs.length ? '' : ' hidden') + '>' + secs.map(function (s) { return '<button class="' + (s[0] === sec ? 'on' : '') + '" data-sec="' + s[0] + '">' + s[1] + ' ' + L(s[2][0], s[2][1], s[2][2]) + '</button>'; }).join('') + '</div>' +
       '<div id="x-hub-body"></div>';
     v.querySelectorAll('[data-tool]').forEach(function (b) { b.onclick = function () { ({ wheel: function () { window.LUWheel.open(); }, matrix: openMatrix, stats: function () { showTab('profile'); try { showProfileSubtab('stats'); } catch (e) {} }, admin: function () { window.openAdminPanel(); } })[b.dataset.tool](); }; });
     v.querySelectorAll('[data-sec]').forEach(function (b) { b.onclick = function () { S.xHubSec = b.dataset.sec; save(); renderHub(); }; });
     bindSections(v);
     try { if (typeof window.pomoSyncHubBar === 'function') window.pomoSyncHubBar(); } catch (e) {}
-    renderHubSection(sec, true);
+    if (sec) renderHubSection(sec, true);
   }
   function renderHubSection(sec, force) {
     var body = document.getElementById('x-hub-body'); if (!body) return;
@@ -2796,6 +2798,7 @@
       ['secret', '🕵️', L('Shaxsiy nazorat', 'Personal check', 'Личный контроль'), function () { showTab('secret'); }]
     ];
     var ok = all.filter(function (x) {
+      if (window.LUSimple && LUSimple.hides(x[0])) return false; // 🌱 oddiy rejim: hali ochilmagan
       if (['tasks', 'goals', 'hub', 'rewards', 'friends', 'spin', 'invite', 'timeline'].indexOf(x[0]) !== -1) return true;
       if (x[0] === 'inbox') return !!window.xInbox;
       if (x[0] === 'secret') return true; // 🕵️ har doim Hub bo'limlarida; birinchi kirishda yoqish so'raladi

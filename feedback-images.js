@@ -82,15 +82,16 @@
   function drop(paths) { if (paths && paths.length) try { supabase.storage.from('feedback').remove(paths).then(function () {}, function () {}); } catch (e) {} }
 
   // ---------- Ko'rish (Mening xabarlarim, admin) ----------
-  function html(list) {
+  function html(list, bucket) {
     list = (Array.isArray(list) ? list : []).filter(function (p) { return /^[\w-]+\/[\w.-]+$/.test(p); });
-    return list.length ? '<div class="fbx-imgs">' + list.map(function (p) { return '<button type="button" class="fbx-img" data-fbimg="' + p + '" aria-label="' + L('Rasmni ochish', 'Open image', 'Открыть изображение') + '"></button>'; }).join('') + '</div>' : '';
+    return list.length ? '<div class="fbx-imgs">' + list.map(function (p) { return '<button type="button" class="fbx-img" data-fbimg="' + p + '" data-bk="' + (bucket || 'feedback') + '" aria-label="' + L('Rasmni ochish', 'Open image', 'Открыть изображение') + '"></button>'; }).join('') + '</div>' : '';
   }
   async function hydrate(root) {
     var n = root ? Array.prototype.slice.call(root.querySelectorAll('.fbx-img:empty')) : []; if (!n.length) return;
     var need = n.map(function (b) { return b.dataset.fbimg; }).filter(function (p, i, a) { return a.indexOf(p) === i && !(urls[p] && urls[p].t > Date.now()); });
     if (need.length) try {
-      var r = await supabase.storage.from('feedback').createSignedUrls(need, 3600);
+      await supabase.auth.getSession(); // ilova endi ochilgan bo'lsa, sessiya tiklanishini kutamiz
+      var r = await supabase.storage.from(n[0].dataset.bk || 'feedback').createSignedUrls(need, 3600);
       (r.data || []).forEach(function (x) { if (x.signedUrl) urls[x.path] = { u: x.signedUrl, t: Date.now() + 3e6 }; });
     } catch (e) {}
     n.forEach(function (b) {
@@ -108,5 +109,5 @@
     document.addEventListener('keydown', key, true); o.onclick = close;
     o.appendChild(im); o.appendChild(x); document.body.appendChild(o); x.focus();
   }
-  window.LUFbImg = { mount: mount, upload: upload, clear: clear, remove: drop, html: html, hydrate: hydrate, count: function () { return items.length; } };
+  window.LUFbImg = { mount: mount, upload: upload, clear: clear, remove: drop, html: html, hydrate: hydrate, shrink: shrink, count: function () { return items.length; } };
 })();

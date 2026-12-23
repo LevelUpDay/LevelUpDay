@@ -417,6 +417,7 @@ var loadUserDataAndInit = async function() {
     // 💰 Har bir qiyinlikdan bittadan misol vazifa — har bir vazifa qancha tanga berishini darrov ko'rsatadi
     try { econSampleTasks(); } catch (e) {}
     S.econV = 2;
+    S.simple = { on: 1, from: 0, step: 0, at: Date.now() }; // 🌱 oddiy rejim (simple.js) — faqat yangi foydalanuvchida
     // 🎉 Yangi foydalanuvchi — hech narsa so'ramasdan, to'g'ridan-to'g'ri mehmon
     // sifatida ilovadan foydalana boshlaydi (yutuq/mukofotlar darhol ishlaydi).
     // Akkaunt yaratish/kirish — faqat tepadagi banner orqali, xohlasa.
@@ -10437,6 +10438,7 @@ function openModal(e) {
   tmFillLabels();
   ensureTaskCats(); mCat = (function () { var f = taskCatFilter(); return (f !== 'all' && f !== 'none') ? f : ''; })(); mCats = mCat ? [mCat] : []; tmRenderCats();
   document.getElementById('modal-title').textContent = t('task_modal_title_new');
+  try { if (window.LUPlus) LUPlus.opened(null); } catch (e) { console.warn(e); }
   document.getElementById('modal-save-btn').textContent = t('btn_save_disk');
   document.getElementById('modal-overlay').classList.add('open');
   setTimeout(()=>document.getElementById('m-name').focus(),150);
@@ -10473,6 +10475,7 @@ function editTask(id) {
     el.classList.toggle('sel', mDays.includes(parseInt(el.dataset.d)));
   });
   document.getElementById('modal-title').textContent = t('task_modal_title_edit');
+  try { if (window.LUPlus) LUPlus.opened(tk); } catch (e) { console.warn(e); }
   document.getElementById('modal-save-btn').textContent = t('btn_save_check2');
   document.getElementById('modal-overlay').classList.add('open');
   setTimeout(()=>document.getElementById('m-name').focus(),150);
@@ -10672,6 +10675,7 @@ function toggleDay(d) {
 
 function tmDiffFromCoins(c){ c=Number(c)||0; return c<=0?0:c<=10?1:c<=20?2:3; }
 function saveTask() {
+  if (window.LUPlus && LUPlus.saving()) return; // rasm hali yuklanmoqda
   const name = document.getElementById('m-name').value.trim();
   if (!name) { document.getElementById('m-name').focus(); return; }
   if (mRepeat==='custom-days' && mDays.length===0) { toast(t('task_select_day_toast')); return; }
@@ -10721,6 +10725,7 @@ function saveTask() {
       tk.autoPomo = autoPomo;
       tk.emoji = mEmoji || null;
       taskSetCats(tk, mCats);
+      if (window.LUPlus) LUPlus.applyTo(tk);
       try { refreshStalePenaltyAmts(S.taskDayFlags && S.taskDayFlags[tk.id], tk); } catch (e) {}
     }
     _editingTaskId = null;
@@ -10758,6 +10763,7 @@ function saveTask() {
     subtasks: [],
   };
   try { tbApplyPendingDate(task); } catch (e) {}
+  if (window.LUPlus) LUPlus.applyTo(task);
   S.tasks.push(task);
   ensureFullTaskOrder();
   save(); render(); closeModal();
@@ -14499,6 +14505,7 @@ function makeTaskEl(t, future) {
       <div class="task-info">
         <div class="task-name">${t.pinned ? '<span class="tk-pin" title="' + esc(tr('task_pinned_badge')) + '">📌</span>' : ''}${(t.fromParentName && t.fromParentId != null && (S.tasks || []).some(function (p) { return p.id === t.fromParentId; })) ? `<span class="task-parent-badge">${esc(t.fromParentName)} ›</span> ` : ''}${t.emoji ? `<span class="tk-emoji">${t.emoji}</span>` : ''}${esc(t.name)}</div>
         ${t.note ? `<div class="task-note task-note-collapsed" id="note-${t.id}">📝 ${esc(t.note)}</div><button class="task-note-toggle" onclick="event.stopPropagation();toggleNote(${t.id},this)">${tr('note_more_btn')}</button>` : ''}
+        ${window.LUPlus ? LUPlus.cardHtml(t) : ''}
         <div class="tk-meta">
           ${taskCatsOf(t).map(function (_c) { return `<span class="tk-chip tk-chip-cat" style="--tc:${esc(_c.color || '#7C5CFC')}">${esc(taskCatLabel(_c))}</span>`; }).join('')}${tbChip}${tbDur}${window.xTaskChips ? window.xTaskChips(t, future) : ''}${(t.done && t.startTime && !future && getTaskDayFlag(t.id, today()).onTimeGiven) ? `<span class="tk-chip tk-chip-ontime">⏱ ${_cl("O'z vaqtida", 'On time', 'Вовремя')} +${TB_ONTIME_BONUS}🪙</span>` : ''}${(t.autoPomo && t.startTime && !t.done) ? `<span class="tk-chip tk-chip-info" title="${_cl("Boshlanganda Pomodoro avtomatik yoqiladi", "Pomodoro auto-starts at the start time", "Pomodoro запустится автоматически")}">🍅 ${_cl('Avto', 'Auto', 'Авто')}</span>` : ''}
           ${t.skipped && !t.done ? `<span class="tk-chip tk-chip-skip">⏭ ${_cl("O'tkazildi", 'Skipped', 'Пропущено')}</span>` : ''}
@@ -14517,6 +14524,7 @@ function makeTaskEl(t, future) {
     </div>
     ${hasSubtasks?`<div class="task-card-bottom"><div class="subtask-wrap" id="subtask-wrap-${t.id}">${future ? renderFutureSubtasksHtml(t) : renderSubtasksHtml(t)}</div></div>`:''}
   `;
+  if (t.imgs && t.imgs.length && window.LUPlus) LUPlus.hydrate(d);
   // ☑️ Tanlash rejimida kartaning bo'sh joyiga bosish ham tanlaydi
   if (_bulkMode && !future) {
     d.addEventListener('click', function (e) {
@@ -28554,6 +28562,8 @@ function getOnboardingTourSteps() {
     // 8. Do'stlar — sarlavhadagi tugma
     { tab: 'tasks',   target: '#header-friends-btn', placement: 'bottom', icon: '👥', title: t('onb_step_friends_title'), desc: t('onb_step_friends_desc'), advanced: t('onb_step_friends_advanced') }
   ];
+  // 🌱 Oddiy rejimda yopiq bo'limlar tanishtirilmaydi
+  if (window.LUSimple && LUSimple.on()) steps = steps.filter(function (s) { return !((s.target === '#x-today' && LUSimple.hides('today')) || (s.tab === 'goals' && LUSimple.hides('goals')) || (s.target === '#header-friends-btn' && LUSimple.hides('friends')) || s.tab === 'hub'); });
   return steps;
 }
 
@@ -36668,6 +36678,8 @@ var cloudDeleteAccount = async function() {
     if (!ls.error && ls.data && ls.data.length) await supabase.storage.from('avatars').remove(ls.data.map(function (f) { return uidA + '/' + f.name; }));
     var lf = await supabase.storage.from('feedback').list(uidA);
     if (!lf.error && lf.data && lf.data.length) await supabase.storage.from('feedback').remove(lf.data.map(function (f) { return uidA + '/' + f.name; }));
+    var lt = await supabase.storage.from('task-img').list(uidA, { limit: 1000 });
+    if (!lt.error && lt.data && lt.data.length) await supabase.storage.from('task-img').remove(lt.data.map(function (f) { return uidA + '/' + f.name; }));
   } catch (e) {}
   try { if (typeof window.xPushOffSilent === 'function') await window.xPushOffSilent(); } catch (e) {}
   var r = await supabase.rpc('delete_my_account');

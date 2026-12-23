@@ -1,0 +1,66 @@
+// Haqiqiy brauzerdagi sinovlar (tarmoqdagi server ishlatilmaydi — hamma so'rov to'siladi).   node tests/browser.js
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), root = path.join(__dirname, '..');
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+let up = true;
+const srv = http.createServer((q, r) => {
+  if (!up) { q.socket.destroy(); return; }
+  const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
+  if (!f.startsWith(root + path.sep) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
+  r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
+let br, url;
+async function open(o) {
+  const c = await br.newContext({ viewport: { width: o.w || 1366, height: 860 }, serviceWorkers: o.sw ? 'allow' : 'block', locale: 'en-US' });
+  await c.route((u) => u.hostname !== 'localhost', (r) => r.abort());
+  await c.addInitScript((seed) => { sessionStorage.setItem('ludLanding', '0'); if (seed && !localStorage.getItem('_seed')) { localStorage.setItem('_seed', '1'); for (const k in seed) localStorage.setItem(k, seed[k]); } }, o.seed || null);
+  const p = await c.newPage(); p.errs = []; p.setDefaultTimeout(8000); p.on('pageerror', (e) => p.errs.push(e.message));
+  await p.goto(url); await p.waitForFunction(() => window._appBooted); await p.waitForTimeout(1200);
+  return p;
+}
+const done = async (p) => { assert.deepStrictEqual(p.errs, []); await p.context().close(); };
+const TESTS = {
+  async 'vazifa qo\'shish, bajarish, qayta ochish'() {
+    const p = await open({}); await p.click('.add-task-btn'); await p.fill('#m-name', 'Sinov vazifasi'); await p.click('#modal-save-btn');
+    const id = await p.evaluate(() => S.tasks[S.tasks.length - 1].id), c0 = await p.evaluate(() => S.coins);
+    await p.click('.task-card[data-id="' + id + '"] .check-btn'); await p.waitForTimeout(600);
+    assert.deepStrictEqual(await p.evaluate((i) => { const t = S.tasks.find((x) => x.id === i); return [t.name, t.done]; }, id), ['Sinov vazifasi', true]);
+    assert((await p.evaluate(() => S.coins)) > c0, 'tanga berilmadi');
+    await p.waitForTimeout(600); await p.reload(); await p.waitForFunction(() => window._appBooted);
+    assert(await p.evaluate((i) => S.tasks.some((x) => x.id === i && x.done), id), 'saqlanmadi'); await done(p);
+  },
+  async 'oddiy rejim: yangi foydalanuvchida yoqiq, eskisida yo\'q'() {
+    const p = await open({}); assert.strictEqual(await p.evaluate(() => LUSimple.hides('goals') && LUSimple.hides('spin')), true); assert(!await p.isVisible('#header-spin-btn'));
+    await p.evaluate(() => { S.xp = 40; }); await p.waitForTimeout(1800); assert.deepStrictEqual(await p.evaluate(() => [LUSimple.hides('goals'), LUSimple.hides('spin')]), [false, true]);
+    await p.evaluate(() => { delete S.simple; save(); }); await p.waitForTimeout(600); await p.reload(); await p.waitForFunction(() => window._appBooted); await p.waitForTimeout(1200);
+    assert.strictEqual(await p.evaluate(() => LUSimple.on()), false); assert(await p.isVisible('#header-spin-btn')); await done(p);
+  },
+  async 'tayyor reja vazifalarni qo\'shadi, takror qo\'shmaydi'() {
+    const p = await open({ w: 390 }); const add = async () => { await p.evaluate(() => LUPlus.plans()); await p.click('[data-p=morning]'); };
+    await add(); const n = await p.evaluate(() => S.tasks.length); await p.click('.tp-add'); assert.strictEqual(await p.evaluate(() => S.tasks.length), n + 4);
+    await add(); assert(await p.isDisabled('.tp-add')); await done(p);
+  },
+  async 'hamma bo\'lim ochiladi, sahifa yoniga chiqib ketmaydi'() {
+    for (const w of [390, 1366]) {
+      const p = await open({ w }); await p.evaluate(() => { S.simple = { on: 0 }; save(); });
+      for (const lay of [2, 3]) for (const lang of ['uz', 'en', 'ru']) {
+        await p.evaluate(([l, g]) => { S.profile = S.profile || {}; S.profile.language = g; save(); LULayout2.set(l); applyLanguage(); render(); }, [lay, lang]);
+        assert.strictEqual(await p.evaluate(() => document.documentElement.dataset.lay), String(lay));
+        for (const t of ['tasks', 'goals', 'hub', 'rewards', 'profile', 'blocker', 'spin']) {
+          await p.evaluate((x) => showTab(x), t); await p.waitForTimeout(60);
+          assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'yoniga chiqdi: ' + [w, lay, lang, t]);
+        }
+      }
+      await done(p);
+    }
+  },
+  async 'internetsiz ochiladi'() {
+    const p = await open({ sw: true }); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(2500);
+    up = false; try { await p.reload(); await p.waitForFunction(() => window._appBooted && window.LUPlus && window.LUSimple, null, { timeout: 15000 }); } finally { up = true; } await p.context().close();
+  }
+};
+(async () => {
+  await new Promise((r) => srv.listen(0, r)); url = 'http://localhost:' + srv.address().port + '/';
+  br = await chromium.launch(); let bad = 0; const only = process.argv[2];
+  for (const k in TESTS) { if (only && !k.includes(only)) continue; try { await TESTS[k](); console.log('ok   ' + k); } catch (e) { bad++; console.log('XATO ' + k + '\n     ' + String(e.message).slice(0, 600)); } }
+  await br.close(); srv.close(); process.exit(bad ? 1 : 0);
+})();

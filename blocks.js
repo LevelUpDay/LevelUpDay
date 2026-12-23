@@ -63,6 +63,8 @@
     function has(id) { return function () { return !!$(id); }; }
     var list = [
       ['add-task', '➕', [L('Yangi vazifa qo\'shish', 'Add new task', 'Добавить задачу')], A, 'add task new vazifa qoshish yangi задача добавить create todo', go('tasks', function () { openModal(); })],
+      ['plans', '📋', [L('Tayyor rejalar', 'Ready-made plans', 'Готовые планы')], A, 'plan reja tayyor shablon template ielts sat sport ertalab готовый план шаблон', function () { LUPlus.plans(); }],
+      ['voice', '🎤', [L('Ovoz bilan vazifa qo\'shish', 'Add a task by voice', 'Добавить задачу голосом')], A, 'voice ovoz mikrofon gapirish speech голос микрофон', function () { if (LUPlus.hasVoice) LUPlus.voice(); else openModal(); }],
       ['add-goal', '🎯', [L('Yangi maqsad qo\'shish', 'Add new goal', 'Добавить цель')], A, 'add goal maqsad yangi цель добавить', go('goals', function () { openGoalModal(); })],
       ['add-reward', '🎁', [L('Yangi mukofot qo\'shish', 'Add new reward', 'Добавить награду')], A, 'add reward mukofot sovga награда', go('rewards', function () { toggleAddReward(); })],
       ['focus', '⏱', [L('Fokus rejimini boshlash', 'Start focus mode', 'Режим фокуса')], A, 'focus fokus timer taymer diqqat фокус таймер', function () { window.xOpenFocus && window.xOpenFocus(); }],
