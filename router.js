@@ -85,5 +85,5 @@
     _cur = SLUG2TAB[slug] ? (slug === 'tasks' ? '' : slug) : '';
     if (slug) setTimeout(function () { apply(slug); }, 0);
   }
-  if (document.readyState === 'complete') boot(); else window.addEventListener('load', boot);
+  if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
 })();

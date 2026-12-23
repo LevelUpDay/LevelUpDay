@@ -573,5 +573,5 @@
     g.appendChild(row);
   }
   function boot() { injectSettingsTab(); injectShadeStyle(); apply(true); }
-  if (document.readyState === 'complete') boot(); else window.addEventListener('load', boot);
+  if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
 })();

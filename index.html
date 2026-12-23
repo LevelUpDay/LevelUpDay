@@ -9,7 +9,8 @@
     var raw=localStorage.getItem('todolist_app_state')||'',u=/"cloudUserId":"([^"]+)"/.exec(raw),o=/"_stateOwner":"([^"]+)"/.exec(raw);
     if(!clean&&u&&o&&u[1]===o[1])return;
     document.documentElement.classList.add('lud-pending');setTimeout(function(){document.documentElement.classList.remove('lud-pending')},25000);})();}catch(e){}</script>
-  <style>html.lud-pending body{visibility:hidden}html.lud-pending .acc-loading{visibility:visible}</style>
+  <script>try{var _bg=/^rgb\((\d+), (\d+), (\d+)\)$/.exec(localStorage.getItem('ludBg')||'');if(_bg){document.documentElement.style.setProperty('--boot-bg',_bg[0]);document.documentElement.style.setProperty('--boot-ink',(+_bg[1]*.3+ +_bg[2]*.59+ +_bg[3]*.11)>140?'#15151c':'#fff');}}catch(e){}</script>
+  <style>html.lud-pending{background:var(--boot-bg,#0E0E12)}html.lud-pending body{visibility:hidden}html.lud-pending .acc-loading{visibility:visible}</style>
 <meta charset="UTF-8">
 <script src="min/tz.js"></script>
 <script>
@@ -31,7 +32,13 @@
   root.classList.add('lud-boot');
   window.ludUiReady = function () { ui = true; open(); };
   window.ludBootDone = function () { cloud = true; open(); };
-  setTimeout(function () { ui = true; cloud = true; open(); }, cloud ? 2500 : 3500);
+  // Ilova ko'rinishi qurilmaguncha parda OCHILMAYDI (avval 2.5 s da ochilib, sekin internetda xom/eski ko'rinish chiqib qolardi)
+  setTimeout(function () { cloud = true; open(); }, 3500);
+  // Oxirgi chora: kod yuklanib bo'lgach ham ilova 8 soniyada ishga tushmasa (yoki 60 soniyada umuman yuklanmasa)
+  var force = function () { ui = true; cloud = true; open(); };
+  document.addEventListener('DOMContentLoaded', function () { setTimeout(force, 8000); }); setTimeout(force, 60000);
+  // 'load' o'rniga: 'load' hamma rasm yuklanishini kutadi, ilovaga esa kod yetarli
+  window.ludOnReady = function (fn) { if (document.readyState !== 'loading') setTimeout(fn, 0); else document.addEventListener('DOMContentLoaded', fn); };
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">

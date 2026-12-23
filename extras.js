@@ -3477,6 +3477,7 @@
 
   function boot() {
     try { markMovedTabs(); buildBottomNav(); renderInstallUI(); handleLaunchAction(); } catch (e) { console.warn('[extras nav]', e); }
+    try { LULayout2.sync(); } catch (e) {}
     // Ko'rinish tayyor — yuklanish pardasini ochamiz (index.html)
     try { requestAnimationFrame(function () { if (window.ludUiReady) window.ludUiReady(); }); } catch (e) { if (window.ludUiReady) window.ludUiReady(); }
     try { renderPushSettings(); setTimeout(window.xPushAuto, 4000); } catch (e) { console.warn('[push]', e); }
@@ -3505,7 +3506,8 @@
   }
   // Asosiy ilova (bootSharedApp) tayyor bo'lishi bilan — qat'iy 600 ms kutmasdan (parda tezroq ochiladi)
   var bootWhenReady = function () { var n = 0; (function w() { if (window._appBooted || n++ > 80) boot(); else setTimeout(w, 25); })(); };
-  if (document.readyState === 'complete') bootWhenReady(); else window.addEventListener('load', bootWhenReady);
+  // 'load' emas: u hamma rasm (avatar, bayroqlar) yuklanishini kutardi
+  if (document.readyState !== 'loading') bootWhenReady(); else document.addEventListener('DOMContentLoaded', bootWhenReady);
 })();
 
 // ============================================================
@@ -4127,7 +4129,7 @@
     // Hub / Sozlamalar qayta chizilganda belgilar yo'qolmasin
     setInterval(function () { try { paintAdminBadges(); paintUserBadges(); } catch (e) {} }, 4000);
   }
-  if (document.readyState === 'complete') setTimeout(boot, 800); else window.addEventListener('load', function () { setTimeout(boot, 800); });
+  ludOnReady(function () { setTimeout(boot, 800); });
   window._fbx = { A: A, U: U, userCheck: userCheck, adminCountCheck: adminCountCheck, paint: function () { paintAdminBadges(); paintUserBadges(); } };
 })();
 

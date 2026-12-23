@@ -22,7 +22,11 @@
     st.textContent = ['Syne', 'DM Sans'].map(function (f) { return [['latin', ''], ['cyrillic', 'unicode-range:U+0400-045F,U+0490-0491,U+2116;']].map(function (x) { return "@font-face{font-family:'" + f + "';src:url(vendor/fonts/onest-" + x[0] + "-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap;" + x[1] + '}'; }).join(''); }).join('');
     document.head.appendChild(st);
   }
+  if (!ls()) { try { var m0 = /"uiLayout":([234])/.exec(localStorage.getItem('todolist_app_state') || ''); if (m0) ls(m0[1]); } catch (e) {} }
   root.setAttribute('data-lay', String(norm(+ls())));
+  // Yuklanish oynasi keyingi safar ilovaning o'z fonida chiqadi (index.html o'qiydi)
+  function keepBg() { try { if (!root.classList.contains('lud-boot') && !root.classList.contains('lud-land')) localStorage.setItem('ludBg', getComputedStyle(document.body).backgroundColor); } catch (e) {} }
+  window.addEventListener('pagehide', keepBg); document.addEventListener('visibilitychange', function () { if (document.hidden) keepBg(); });
   try { if (localStorage.getItem('l3Small') === '1') root.classList.add('l3-small'); } catch (e) {}
   font(); // birinchi chizishdan oldin (miltillamasin)
 
@@ -238,11 +242,13 @@
     var e = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
     return !document.hidden && !document.querySelector('.modal-overlay.open, .x-ov, .ws-overlay.open') && !!e && (e === document.body || e === root || !!e.closest('.wrapper'));
   }
+  // Saqlangan yoki boshqa qurilmada tanlangan dizayn darhol qo'llanadi (eski dizayn bir zum ko'rinib qolmasin)
+  function sync() { if (typeof S !== 'undefined' && S && S.uiLayout && norm(S.uiLayout) !== cur() && !$('l2-ask')) apply(S.uiLayout); }
   var checked = null, calm = 0, busy = false;
   function tick() {
     if (typeof S === 'undefined' || !S) return;
     if (S.cloudLinked && !window._cloudPullDone) return;
-    if (S.uiLayout && norm(S.uiLayout) !== cur() && !$('l2-ask')) apply(S.uiLayout); // boshqa qurilmada tanlangan
+    sync();
     if (!S.cloudLinked || S.layoutAsked || S.uiLayout || busy) return;
     if (checked !== S.cloudUserId) {
       if (!window.supabase || !supabase.auth || !supabase.auth.getSession) return;
@@ -258,7 +264,7 @@
     if (calm >= 2) { calm = 0; ask(); }
   }
 
-  window.LULayout2 = { set: set, get: cur, mount: mount, unmount: unmount, ask: ask, toggle: function () { set(cur() === 4 ? 2 : cur() + 1); } };
+  window.LULayout2 = { sync: sync, set: set, get: cur, mount: mount, unmount: unmount, ask: ask, toggle: function () { set(cur() === 4 ? 2 : cur() + 1); } };
   function start() {
     mount(); paint();
     if (typeof luOnLang === 'function') luOnLang(paint);

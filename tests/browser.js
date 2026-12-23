@@ -1,11 +1,12 @@
 // Haqiqiy brauzerdagi sinovlar (tarmoqdagi server ishlatilmaydi — hamma so'rov to'siladi).   node tests/browser.js
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), root = path.join(__dirname, '..');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
-let up = true;
+let up = true, ver = null; // ver — "yangi versiya chiqdi" sinovi uchun
 const srv = http.createServer((q, r) => {
   if (!up) { q.socket.destroy(); return; }
   const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
   if (!f.startsWith(root + path.sep) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
+  if (ver && /[\\/]sw\.js$/.test(f)) { r.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' }); r.end(fs.readFileSync(f, 'utf8').replace(/CACHE_VERSION = '[^']+'/, "CACHE_VERSION = '" + ver + "'")); return; }
   r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 });
 let br, url;
@@ -98,6 +99,22 @@ const TESTS = {
     await p.click('#ph-find'); await p.fill('#task-search', 'T9'); await p.waitForTimeout(300); assert.strictEqual(await p.evaluate(() => document.querySelectorAll('#daily-list .task-card').length), 1); await p.click('#ph-find'); await p.waitForTimeout(300); assert(await p.evaluate(() => document.querySelectorAll('#daily-list .task-card').length) > 5);
     await p.evaluate(() => showTab('goals')); await p.click('#ph-add'); assert(await p.evaluate(() => !!document.querySelector('.modal-overlay.open:not(#modal-overlay)')), 'maqsad oynasi'); await p.evaluate(() => { document.querySelectorAll('.modal-overlay.open').forEach((o) => o.classList.remove('open')); showTab('tasks'); });
     await p.setViewportSize({ width: 1366, height: 800 }); await p.waitForTimeout(500); await p.evaluate(() => applyAppLayout('desktop', false)); await p.waitForTimeout(400); assert(await p.evaluate(() => !document.getElementById('ph-add') && document.getElementById('task-cat-bar').parentNode.id === 'view-tasks')); await done(p);
+  },
+  async 'yangi versiya: ko\'z oldida qayta yuklanmaydi, fonda yangilanadi'() {
+    const p = await open({ sw: true }); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(1500); let loads = 0; p.on('load', () => loads++);
+    await p.reload(); await p.waitForFunction(() => window._appBooted); loads = 0; ver = 'v9999';
+    try {
+      for (let i = 0; i < 80 && await p.evaluate(async () => (await caches.keys()).join()) !== 'todolist-cache-v9999'; i++) await p.waitForTimeout(300); await p.waitForTimeout(1500);
+      assert.strictEqual(loads, 0, 'ko\'z oldida qayta yuklandi'); assert(await p.evaluate(() => /new version|yangi versiya/i.test((document.querySelector('.luw-toasts') || {}).textContent || '')), 'xabar chiqmadi');
+      await p.evaluate(() => { document.querySelectorAll('.x-ov, .modal-overlay.open').forEach((x) => x.remove()); Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+      await p.waitForTimeout(3500); assert.strictEqual(loads, 1, 'fonda yangilanmadi');
+    } finally { ver = null; } await done(p);
+  },
+  async 'rasm yuklanmay qolsa ham ilova ochiladi, dizayn birdan to\'g\'ri'() {
+    const p = await open({}); await p.evaluate(() => LULayout2.set(4)); await p.waitForTimeout(300); await p.evaluate(() => localStorage.removeItem('uiLayout2'));
+    await p.route(/logo\.svg|\.png/, () => {}); await p.addInitScript(() => { window._lays = []; const f = () => { const r = document.documentElement; if (r && document.body && !r.classList.contains('lud-boot') && window._appBooted) { if (window._lays[window._lays.length - 1] !== r.dataset.lay) window._lays.push(r.dataset.lay); } requestAnimationFrame(f); }; f(); });
+    const t = Date.now(); await p.reload({ waitUntil: 'commit' }); await p.waitForFunction(() => window._lays && window._lays.length, null, { timeout: 5000 }); console.log('     ochilish: ' + (Date.now() - t) + ' ms');
+    await p.waitForTimeout(2200); assert.deepStrictEqual(await p.evaluate(() => window._lays), ['4']); await p.context().close();
   },
   async 'internetsiz ochiladi'() {
     const p = await open({ sw: true }); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(2500);

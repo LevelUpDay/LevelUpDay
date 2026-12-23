@@ -550,5 +550,5 @@
 
   function boot() { try { sync(); } catch (e) { console.warn('[LUW] boot:', e); } }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  window.addEventListener('load', boot);
+  ludOnReady(boot);
 })();

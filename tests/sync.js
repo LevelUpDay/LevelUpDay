@@ -46,6 +46,11 @@ const TESTS = {
     const m = server(), p = await device(m); await p.evaluate(() => { S.goals.push({ id: 77, name: 'Mening maqsadim', duration: 7, startDate: today(), endDate: addDays(today(), 6), daysChecked: {}, daysCoinsGiven: {}, coins: 1 }); save(); });
     await login(p); await p.waitForTimeout(3000); await p.click('.acc-top [data-yes]', { timeout: 3000 }); await ready(p, 6000); assert(await p.evaluate(() => S.goals.some((g) => g.name === 'Mening maqsadim')));
   },
+  async 'boshqa qurilmadagi dizayn kirishda birdan chiqadi (eskisi ko\'rinmaydi)'() {
+    const m = server(); m.app.data.uiLayout = 4; const p = await device(m);
+    await p.addInitScript(() => { window._lays = []; const f = () => { const r = document.documentElement; if (r && document.body && !r.classList.contains('lud-boot') && !r.classList.contains('lud-pending') && !document.querySelector('.acc-loading') && window._lays[window._lays.length - 1] !== r.dataset.lay) window._lays.push(r.dataset.lay); requestAnimationFrame(f); }; f(); });
+    await login(p); await ready(p, 6000); await p.waitForTimeout(2500); assert.deepStrictEqual(await p.evaluate(() => window._lays), ['4']); assert.deepStrictEqual(p.errs, []);
+  },
   async 'so\'rov osilib qolsa ham kiradi'() {
     const m = server(), p = await device(m); let n = 0; m.bad = (me, x) => (me === 'GET' && x === 'profiles' && n++ === 0 ? 'hang' : null); await login(p); const ms = await ready(p, 16000); console.log('     osilgan so\'rov bilan: ' + ms + ' ms'); assert(n > 1);
   },

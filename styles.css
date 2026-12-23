@@ -4023,10 +4023,11 @@ body.light .th-dates input { color-scheme: light; }
 
 /* ===== ⏳ Ochilishda bulut sinxroni kutilayotganda — eski ma'lumot ko'rinmasin ===== */
 html.lud-boot body { visibility: hidden; }
-html.lud-boot { background: var(--bg, #0E0E12); }
-html.lud-boot::before { content: ""; position: fixed; left: 50%; top: 50%; width: 64px; height: 64px; margin: -52px 0 0 -32px; z-index: 2147483647;
+html.lud-boot { background: var(--boot-bg, #0E0E12); }
+/* Akkaunt yuklanayotganda ham (.acc-loading) xuddi shu ko'rinish — bitta uzluksiz oyna */
+html.lud-boot::before, html:not(.lud-boot) .acc-loading::before { content: ""; position: fixed; left: 50%; top: 50%; width: 64px; height: 64px; margin: -52px 0 0 -32px; z-index: 2147483647;
   background: url("icons/logo.svg") center / contain no-repeat; animation: ludBootPulse 1.1s ease-in-out infinite; }
-html.lud-boot::after { content: ""; position: fixed; left: 50%; top: 50%; width: 120px; height: 4px; margin: 28px 0 0 -60px; border-radius: 4px; z-index: 2147483647;
+html.lud-boot::after, html:not(.lud-boot) .acc-loading::after { content: ""; position: fixed; left: 50%; top: 50%; width: 120px; height: 4px; margin: 28px 0 0 -60px; border-radius: 4px; z-index: 2147483647;
   background: linear-gradient(90deg, transparent, var(--accent, #7C5CFC), transparent) 0 0 / 50% 100% no-repeat, color-mix(in srgb, var(--accent, #7C5CFC) 18%, transparent);
   animation: ludBootBar 1s linear infinite; }
 @keyframes ludBootPulse { 50% { transform: scale(.9); opacity: .7; } }

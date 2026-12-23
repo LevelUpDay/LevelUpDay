@@ -1335,7 +1335,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   // Ilova S.themeMode ni keyinroq (loadTheme) qo'llaydi — animatsion dizaynda light'ni qaytaramiz
   // Ilova to'liq yuklanib bo'lgach (birinchi ishga tushirish tugagach) tekshiramiz
-  window.addEventListener('load', function () {
+  ludOnReady(function () {
     syncLightClass();
     var n = 0;
     (function wait() {

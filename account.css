@@ -67,6 +67,9 @@ html.lud-pending .acc-top, html.lud-pending .acc-lock { visibility: visible; }
 .acc-loading-box h3, .acc-loading-box p, .acc-loading-box .acc-acts { display: none; }
 .acc-loading-box.show-info h3, .acc-loading-box.show-info p { display: block; }
 .acc-loading-box.show-info .acc-acts { display: flex; }
+.acc-loading { background: var(--boot-bg, #0E0E12); color: var(--boot-ink, #fff); }
+.acc-loading .x-btn.ghost { color: inherit; background: transparent; border-color: currentColor; }
+.acc-loading .acc-spin { display: none; } .acc-loading-box { position: absolute; top: calc(50% + 54px); left: 50%; width: calc(100% - 32px); transform: translateX(-50%); } .acc-loading-box p { color: inherit; opacity: .8; }
 .acc-spin { width: 42px; height: 42px; border-radius: 50%; border: 4px solid var(--border); border-top-color: var(--accent); animation: acc-spin .9s linear infinite; }
 @keyframes acc-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .acc-spin { animation-duration: 3s; } }

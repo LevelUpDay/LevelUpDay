@@ -758,5 +758,5 @@
 
   function boot() { call(mountSearchBtn); call(renderStatCards); call(renderSpinDeck); masonrySoon(600); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  window.addEventListener('load', boot);
+  ludOnReady(boot);
 })();

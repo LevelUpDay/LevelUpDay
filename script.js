@@ -22,23 +22,37 @@ try {
 // 📲 Haqiqiy sw.js ro'yxatdan o'tkaziladi (avval blob: URL ishlatilardi — brauzerlar uni rad etardi,
 // shuning uchun offline kesh ham, ilovani o'rnatish ham ishlamasdi).
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', function() {
-    navigator.serviceWorker.register('sw.js').then(function (reg) {
-      reg.update().catch(function () {}); // internet uzilgan bo'lsa — keyingi ochilishda
-    }).catch(function (err) { console.log('SW error:', err); });
-    // 🔄 Yangi versiya o'rnatildi (yangi SW boshqaruvni oldi) — sahifa keshdagi eski koddan ochilgan bo'lsa, bir marta yangilaymiz.
-    // Faqat ilova ochilganiga 20 soniya bo'lmagan bo'lsa (ishlayotgan paytda to'satdan qayta yuklanmasin) va sessiyada bir marta.
-    var _swHad = !!navigator.serviceWorker.controller, _swAt = Date.now();
-    navigator.serviceWorker.addEventListener('controllerchange', function () {
+  ludOnReady(function() {
+    var _swHad = !!navigator.serviceWorker.controller, _swReg = null, _swNew = false, _swChk = Date.now();
+    var _swUpd = function () { _swChk = Date.now(); if (_swReg) _swReg.update().catch(function () {}); }; // internet uzilgan bo'lsa — keyingi safar
+    // Kesh bor bo'lsa ilova undan ochildi: yangilanishni ochilish tugagach tekshiramiz (tarmoqni band qilmasin)
+    setTimeout(function () {
+      navigator.serviceWorker.register('sw.js').then(function (reg) { _swReg = reg; if (_swHad) _swUpd(); }).catch(function (err) { console.log('SW error:', err); });
+    }, _swHad ? 3000 : 1200);
+    // 🔄 Yangi versiya o'rnatildi. Ko'z oldida O'ZI QAYTA YUKLANMAYDI (avval: eski ko'rinish → yana yuklanish oynasi).
+    // Ilova fonga o'tganda jimgina yangilanadi, keyingi ochilishda yangisi chiqadi; xohlasa — tugma bilan darhol.
+    var _swIdle = function () {
       try {
-        if (!_swHad) return;
-        if (Date.now() - _swAt <= 20000 && !sessionStorage.getItem('ludSwReload')) { sessionStorage.setItem('ludSwReload', '1'); location.reload(); return; }
-        // Ilova anchadan beri ochiq — o'zi yangilanmaydi, foydalanuvchiga tugma bilan aytamiz (aks holda eski ko'rinish qolib ketadi)
+        if (document.documentElement.classList.contains('x-pomo-running') || document.querySelector('.modal-overlay.open, .x-ov, .ws-overlay.open, #welcome-survey-modal')) return false;
+        var el = document.activeElement; if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.value) return false;
+        return !Array.prototype.some.call(document.querySelectorAll('audio, video'), function (m) { return !m.paused; });
+      } catch (e) { return false; }
+    };
+    var _swGo = function () { try { save(); } catch (e) {} location.reload(); };
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!_swHad) { _swHad = true; return; } // birinchi o'rnatilish — yangilanish emas
+      _swNew = true;
+      if (document.hidden) { if (_swIdle()) _swGo(); return; }
+      try {
         if (window.LUWidgets && LUWidgets.toast) LUWidgets.toast({
-          title: '✨ ' + _cl('Yangi versiya tayyor', 'A new version is ready', 'Доступна новая версия'), duration: 15000,
-          actionLabel: _cl('Yangilash', 'Refresh', 'Обновить'), onAction: function () { try { save(); } catch (e) {} location.reload(); }
+          title: '✨ ' + _cl('Yangi versiya tayyor', 'A new version is ready', 'Доступна новая версия'), duration: 12000,
+          actionLabel: _cl('Yangilash', 'Refresh', 'Обновить'), onAction: _swGo
         });
       } catch (e) {}
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) { if (Date.now() - _swChk > 18e5) _swUpd(); return; }
+      if (_swNew) setTimeout(function () { if (document.hidden && _swIdle()) _swGo(); }, 1500);
     });
   });
 }
@@ -9765,10 +9779,10 @@ function removeTestDataForJuly1() {
 }
 
 /* bootSharedApp: blok boshiga (global var sifatida) ko'chirildi */
-if (document.readyState === 'complete') {
+if (document.readyState !== 'loading') {
   bootSharedApp();
 } else {
-  window.addEventListener('load', bootSharedApp);
+  document.addEventListener('DOMContentLoaded', bootSharedApp);
 }
 
 // ===== Bir qurilmada bir nechta tab/oyna (yoki PWA + brauzer) sinxronizatsiyasi =====
@@ -9871,7 +9885,7 @@ document.addEventListener('DOMContentLoaded', function() {
   // biroz kutib, keyin tekshiramiz, race-condition bo'lmasin.
   setTimeout(_restoreTasksFromPlainKeyIfNeeded, 400);
 });
-window.addEventListener('load', function() {
+ludOnReady(function() {
   setTimeout(_restoreTasksFromPlainKeyIfNeeded, 700);
 });
 // ======================================================================
@@ -36178,7 +36192,7 @@ window.openAdminPanel = async function () {
 
 function _checkAdminHash() { if (location.hash === '#admin') openAdminPanel(); }
 window.addEventListener('hashchange', _checkAdminHash);
-window.addEventListener('load', _checkAdminHash);
+ludOnReady(_checkAdminHash);
 
 } catch (_blockErr7) {
   console.error('[script.js] Blok 7 ichida xatolik (qolgan kod baribir ishga tushadi):', _blockErr7);
@@ -36282,6 +36296,7 @@ var cloudPullAppState = async function(force, pre) {
   });
   try { _syncLsApply(cd._ls || {}, (base && base._ls) || {}, !!mine); } catch (e) { console.warn('[sync] sozlamalar:', e); }
   S._cloudSyncedAt = cloudMs;
+  try { LULayout2.sync(); } catch (e) {} // tanlangan dizayn parda ochilishidan oldin
   try { if (typeof ensureCefrDefaults === 'function') ensureCefrDefaults(); } catch (e) {}
   try { if (typeof ensureFullTaskOrder === 'function') ensureFullTaskOrder(); } catch (e) {}
   try { saveToLocalStorage(S); } catch (e) {}
@@ -36438,7 +36453,7 @@ function _cloudPullFailToast() {
 // bo'lsa, kirish sessiyasi saqlanadi). Akkaunt almashganda, chiqishda va o'chirishda ishlatiladi —
 // ma'lumotlar bulutda qoladi va qayta kirilganda tiklanadi.
 var _cloudWipeLocalAndReload = function(msg, keepAuth, opts) {
-  var KEEP = ['appTheme', 'designAnim', 'appLayout', 'sfxVolume', 'soundEnabled', 'dsSidebarW', 'dsAsideW', 'settingsPanelOpen', 'ludAccounts', 'ludPinLock', 'ludDeviceId', 'ludIdSlot', 'ludIdSeq', 'ludSyncSkip'];
+  var KEEP = ['uiLayout2', 'l3Small', 'phSwipeHint', 'ludBg', 'appTheme', 'designAnim', 'appLayout', 'sfxVolume', 'soundEnabled', 'dsSidebarW', 'dsAsideW', 'settingsPanelOpen', 'ludAccounts', 'ludPinLock', 'ludDeviceId', 'ludIdSlot', 'ludIdSeq', 'ludSyncSkip'];
   opts = opts || {};
   // 👥 Akkaunt almashganda: oldingi akkauntning qurilmadagi holati (yuborilmagan o'zgarishlari bilan) saqlab qo'yiladi —
   // keyin "Akkauntlar"dan qaytsangiz, hech narsa yo'qolmaydi

@@ -809,5 +809,5 @@
     // Qaytarish — ilova holati (S) yuklangandan keyin
     var n = 0; (function w() { if (window._appBooted) { setTimeout(function () { try { refundRetired(); sync(); } catch (e) {} }, 300); } else if (n++ < 120) setTimeout(w, 100); })();
     sync(); try { if (window.LUDesign) window.LUDesign.renderPicker(); } catch (e) {} }
-  if (document.readyState === 'complete') boot(); else window.addEventListener('load', boot);
+  if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
 })();
