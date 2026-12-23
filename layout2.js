@@ -83,6 +83,19 @@
     if (mn && mn.title !== mt) { mn.title = mt; mn.setAttribute('aria-label', mt); mn.setAttribute('aria-expanded', String(!sm)); }
     if (dn && dn.title !== dt) { dn.title = dt; dn.setAttribute('aria-label', dt); dn.textContent = day ? '🌙' : '☀️'; }
   }
+  // Tepa qator sig'yaptimi: yo'q bo'lsa tugmalar ixchamlashadi, baribir sig'masa bo'limlar ikkinchi qatorga tushadi
+  var fitRaf = 0;
+  function fitSoon() { if (!fitRaf) fitRaf = requestAnimationFrame(function () { fitRaf = 0; fit(); }); }
+  function fit() {
+    root.classList.remove('l2-tight', 'l2-two');
+    var tb = $('tabs-bar'); if (!bar || !tb || !bar.isConnected) return;
+    function tight() {
+      var x = Infinity; Array.prototype.forEach.call(bar.querySelectorAll('button, #header-coins-pill, .header-left'), function (e) { var r = e.getBoundingClientRect(); if (r.width) x = Math.min(x, r.left); });
+      return tb.scrollWidth > tb.clientWidth + 1 || x < tb.getBoundingClientRect().right + 14;
+    }
+    if (tight()) { root.classList.add('l2-tight'); if (tight()) { root.classList.remove('l2-tight'); root.classList.add('l2-two'); } }
+    revealTab();
+  }
   function mount() {
     if (cur() === 3) { mount3(); return; }
     if (cur() !== 2 || bar || !root.classList.contains('layout-desktop')) return;
@@ -99,12 +112,18 @@
       stats.parentNode.insertBefore(dash, stats);
       move(stats, dash);
     }
-    revealTab();
+    fit();
+    if (!fit.ob) { // bo'lim qo'shilsa/olinsa, til, tanga yoki oyna o'zgarsa
+      fit.ob = new MutationObserver(fitSoon); window.addEventListener('resize', fitSoon);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);
+      fit.ob.observe($('tabs-bar'), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'hidden'] });
+    }
+    fit.ob.observe(bar, { childList: true, subtree: true, characterData: true });
   }
   function unmount() {
     if (!bar && !l3) return;
     for (var i = moved.length - 1; i >= 0; i--) { var x = moved[i]; if (x.m.parentNode) { x.m.parentNode.insertBefore(x.el, x.m); x.m.remove(); } }
-    moved = []; if (bar) bar.remove(); bar = null;
+    moved = []; if (bar) bar.remove(); bar = null; root.classList.remove('l2-tight', 'l2-two');
     (l3 || []).forEach(function (x) { x.remove(); }); l3 = null;
     var d = $('l2-dash'); if (d) d.remove();
   }

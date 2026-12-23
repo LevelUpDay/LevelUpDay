@@ -47,11 +47,11 @@ html[data-lay="2"].layout-desktop #ds-sidebar .tab:not(.active) { background: tr
 html[data-lay="2"].layout-desktop #ds-sidebar .tab:not(.active):hover { background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); }
 html[data-lay="2"].layout-desktop #l2-right { grid-area: 1 / 3; display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 /* Profil: rasm, yonida nik, nik tagida sinxron holati */
-html[data-lay="2"].layout-desktop #ds-sidebar .header-left { display: grid; grid-template-columns: auto minmax(0, auto); align-items: center; column-gap: 11px; row-gap: 3px; border: none; margin: 0 0 0 6px; padding: 0 0 0 16px; border-left: 1px solid var(--border); flex: 0 0 auto; }
+html[data-lay="2"].layout-desktop #ds-sidebar .header-left { display: grid; grid-template-columns: auto 150px; align-items: center; column-gap: 11px; row-gap: 3px; border: none; margin: 0 0 0 6px; padding: 0 0 0 16px; border-left: 1px solid var(--border); flex: 0 0 auto; }
 html[data-lay="2"].layout-desktop #ds-sidebar .header-left > div:first-child { display: contents !important; }
 html[data-lay="2"].layout-desktop #ds-sidebar .header-left #level-badge { grid-row: 1 / span 2; }
-html[data-lay="2"].layout-desktop #ds-sidebar .header-left #user-title { grid-area: 1 / 2; align-self: end; max-width: 130px; font-size: 14px; font-weight: 700; line-height: 1.25; }
-html[data-lay="2"].layout-desktop #ds-sidebar .header-left #sync-pill { grid-area: 2 / 2; align-self: start; justify-self: start; display: block; max-width: 160px; margin: 0; padding: 1px 8px; font-size: 11px; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-lay="2"].layout-desktop #ds-sidebar .header-left #user-title { grid-area: 1 / 2; align-self: end; max-width: 150px; font-size: 14px; font-weight: 700; line-height: 1.25; }
+html[data-lay="2"].layout-desktop #ds-sidebar .header-left #sync-pill { grid-area: 2 / 2; align-self: start; justify-self: start; display: block; max-width: 150px; box-sizing: border-box; margin: 0; padding: 1px 8px; font-size: 11px; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html[data-lay="2"].layout-desktop #ds-sidebar .header-left #date-label { display: none; }
 html[data-lay="2"].layout-desktop #l2-right #header-actions-right { display: flex; flex-direction: row; gap: 8px; width: auto; flex: 0 0 auto; }
 html[data-lay="2"].layout-desktop #l2-right :is(#header-coins-pill, #header-gems-pill, #header-spin-btn, #header-friends-btn, .lub-cp-btn, .ds-shortcut-btn) {
@@ -60,17 +60,22 @@ html[data-lay="2"].layout-desktop #l2-right :is(#header-coins-pill, #header-gems
 html[data-lay="2"].layout-desktop #l2-right .lub-cp-btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text-muted); }
 html[data-lay="2"].layout-desktop #l2-right .lub-cp-btn-k { display: none; }
 html[data-lay="2"].layout-desktop #l2-right :is(.coins-text, .lub-cp-btn-t) { display: none; }
-@media (max-width: 1500px) {
-  html[data-lay="2"].layout-desktop #ds-sidebar { column-gap: 14px; }
-  html[data-lay="2"].layout-desktop #l2-right :is(#header-friends-btn, #header-spin-btn) > span:not(.friend-badge-count) { display: none; }
-}
+html[data-lay="2"].layout-desktop { scroll-padding-top: 92px; }
+/* Joy yetmasa (layout2.js fit): avval tugmalar ixchamlashadi, keyin bo'limlar alohida qatorga tushadi */
+html[data-lay="2"].layout-desktop.l2-tight #ds-sidebar { column-gap: 14px; }
+html[data-lay="2"].layout-desktop.l2-tight #l2-right :is(#header-friends-btn, #header-spin-btn) > span:not(.friend-badge-count) { display: none; }
+html[data-lay="2"].layout-desktop.l2-two body.layout-shell-ready { padding-top: 132px !important; }
+html[data-lay="2"].layout-desktop.l2-two #ds-sidebar { height: 132px; grid-template: 72px 50px / auto minmax(0, 1fr); row-gap: 0; align-content: start; }
+html[data-lay="2"].layout-desktop.l2-two #l2-right { grid-area: 1 / 2; }
+html[data-lay="2"].layout-desktop.l2-two #tabs-bar.tabs { grid-area: 2 / 1 / 3 / 3; justify-self: start; max-width: 100%; box-sizing: border-box; }
+html[data-lay="2"].layout-desktop.l2-two { scroll-padding-top: 144px; }
 @media (max-width: 1270px) {
+  html[data-lay="2"].layout-desktop #ds-sidebar .header-left { grid-template-columns: auto 110px; }
   html[data-lay="2"].layout-desktop #ds-sidebar .header-left :is(#user-title, #sync-pill) { max-width: 110px; }
   html[data-lay="2"].layout-desktop #ds-brand span { display: none; }
   html[data-lay="2"].layout-desktop #ds-sidebar .tab { padding: 0 11px; }
 }
 html[data-lay="2"].layout-desktop .wrapper { max-width: 1400px; margin: 0 auto; padding: 22px 32px 64px; }
-html[data-lay="2"].layout-desktop { scroll-padding-top: 92px; }
 
 /* ---------- Dashboard tepasi: ko'rsatkichlar (daraja profilda) ---------- */
 #l2-dash { display: none; }
