@@ -1,27 +1,27 @@
-/* 💧 "AQUA" DIZAYNI: aqua ko'k ramka ichida varaq, asosiy belgilar oq. Faqat html[data-lay="3"] da ishlaydi. */
+/* 🍎 "ANOR" DIZAYNI (oldin "Aqua"): anor qizili ramka ichida varaq, asosiy belgilar oq va tilla. Faqat html[data-lay="3"] da ishlaydi. */
 
 /* ---------- Tanlov kartasidagi kichik rasm (hamma dizaynda ko'rinadi) ---------- */
-.l2-mini.m3 { background: #0A7696; border-color: #0A7696; }
+.l2-mini.m3 { background: #8A1538; border-color: #8A1538; }
 .l2-mini.m3 > span { display: flex; flex-direction: column; gap: 4px; }
-.l2-mini.m3 .s { width: 11%; } .l2-mini.m3 .s i { aspect-ratio: 1; background: #5FB4CC; border-radius: 4px; } .l2-mini.m3 .s i:first-child { background: #FFFFFF; }
-.l2-mini.m3 .c { flex: 1; flex-direction: row; padding: 6px; background: #E6F4F9; border-radius: 6px; } .l2-mini.m3 .c span { flex: 1; display: flex; flex-direction: column; gap: 4px; } .l2-mini.m3 .c i { flex: 1; background: #fff; }
-.l2-mini.m3 .r { width: 20%; align-items: center; } .l2-mini.m3 .r i { width: 100%; height: 12%; background: #5FB4CC; } .l2-mini.m3 .r i:first-child { width: 78%; height: auto; aspect-ratio: 1; box-sizing: border-box; border-radius: 50%; background: none; border: 4px solid #FFFFFF; }
+.l2-mini.m3 .s { width: 11%; } .l2-mini.m3 .s i { aspect-ratio: 1; background: #C9637F; border-radius: 4px; } .l2-mini.m3 .s i:first-child { background: #FFFFFF; }
+.l2-mini.m3 .c { flex: 1; flex-direction: row; padding: 6px; background: #FBF1F4; border-radius: 6px; } .l2-mini.m3 .c span { flex: 1; display: flex; flex-direction: column; gap: 4px; } .l2-mini.m3 .c i { flex: 1; background: #fff; }
+.l2-mini.m3 .r { width: 20%; align-items: center; } .l2-mini.m3 .r i { width: 100%; height: 12%; background: #C9637F; } .l2-mini.m3 .r i:first-child { width: 78%; height: auto; aspect-ratio: 1; box-sizing: border-box; border-radius: 50%; background: none; border: 4px solid #FFD25E; }
 
 /* ---------- Ranglar ---------- */
 html[data-lay="3"] {
-  --l3-ch: #0A7696; --l3-ch2: #075F7A; --l3-hov: #054C63; --l3-line: #4BA9C4; --l3-ink: #FFFFFF; --l3-mut: #D3F0F9; --l3-pop: #FFFFFF; --l3-pop2: #DDF4FB; --l3-popi: #07495E; --l3-sun: #FFFFFF;
+  --l3-ch: #8A1538; --l3-ch2: #6C0D2A; --l3-hov: #560821; --l3-line: #C9637F; --l3-ink: #FFFFFF; --l3-mut: #FBD9E1; --l3-pop: #FFFFFF; --l3-pop2: #FFE6EC; --l3-popi: #6C0D2A; --l3-sun: #FFD25E;
   --radius-sm: 10px; --radius-md: 14px; --radius-lg: 18px; --ds-sidebar-w: 104px !important; --ds-aside-w: 260px !important; --l3-g: 16px;
 }
 html[data-lay="3"]:not(.design-fx) body {
-  --bg: #0B1B23; --surface: #122A35; --surface2: #1B3B49; --border: rgba(185,228,243,.13); --border-hover: rgba(185,228,243,.32);
-  --gold: #FFC94D; --gold-dim: rgba(255,201,77,.15); --green: #4ADE9B; --red: #FF8A7A; --info: #7CC4FF; --text: #F0F9FC; --text-muted: #A6C6D2; --text-dim: #96B7C4; --theme-toggle-bg: rgba(185,228,243,.09);
+  --bg: #180C11; --surface: #26141B; --surface2: #371E28; --border: rgba(255,200,215,.13); --border-hover: rgba(255,200,215,.32);
+  --gold: #FFC94D; --gold-dim: rgba(255,201,77,.15); --green: #4ADE9B; --red: #FF8A7A; --info: #8FC2FF; --text: #FBF1F4; --text-muted: #D3B3BE; --text-dim: #C3A1AD; --theme-toggle-bg: rgba(255,200,215,.09);
 }
 html[data-lay="3"]:not(.design-fx) body.light {
-  --bg: #EAF6FA; --surface: #FFFFFF; --surface2: #DAEDF4; --border: rgba(6,62,82,.14); --border-hover: rgba(6,62,82,.36);
-  --gold: #8F5600; --gold-dim: rgba(255,190,50,.24); --green: #08703F; --red: #BC2C1A; --info: #155AB0; --text: #08262F; --text-muted: #41616D; --text-dim: #4A6A76; --theme-toggle-bg: rgba(6,62,82,.07);
+  --bg: #FBF1F4; --surface: #FFFFFF; --surface2: #F6E3E9; --border: rgba(90,15,40,.14); --border-hover: rgba(90,15,40,.36);
+  --gold: #8F5600; --gold-dim: rgba(255,190,50,.24); --green: #08703F; --red: #BC2C1A; --info: #155AB0; --text: #2A0E17; --text-muted: #6E4854; --text-dim: #7A5460; --theme-toggle-bg: rgba(90,15,40,.07);
 }
-html[data-lay="3"]:not(.design-fx):not([data-x-theme]) body { --accent: #0E84A7; --accent-glow: rgba(14,132,167,.3); }
-html[data-lay="3"]:not(.design-fx):not([data-x-theme]) body.light { --accent: #0A7090; --accent-glow: rgba(10,112,144,.22); }
+html[data-lay="3"]:not(.design-fx):not([data-x-theme]) body { --accent: #C92A55; --accent-glow: rgba(201,42,85,.3); }
+html[data-lay="3"]:not(.design-fx):not([data-x-theme]) body.light { --accent: #A31A43; --accent-glow: rgba(163,26,67,.22); }
 html[data-lay="3"] body { font-family: 'DM Sans', system-ui, sans-serif; }
 html[data-lay="3"]:not(.design-fx) body::before, html[data-lay="3"]:not(.design-fx) body::after { display: none; }
 
@@ -73,9 +73,9 @@ html[data-lay="3"] :is(#ds-aside, #l3-top) .stat-val { font-size: 21px; line-hei
 html[data-lay="3"] :is(#ds-aside, #l3-top) .stat-label { margin: 0; font-size: 11px; line-height: 1.2; letter-spacing: 0; text-transform: none; color: var(--l3-mut); overflow-wrap: anywhere; }
 html[data-lay="3"].layout-desktop #ds-aside #header-actions-right { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important; }
 html[data-lay="3"].layout-desktop #ds-aside :is(#header-coins-pill, #header-gems-pill) { justify-content: center; height: 44px !important; gap: 4px !important; white-space: nowrap; padding: 0 4px !important; margin: 0 !important; border: 0 !important; border-radius: 14px; font-size: 15px !important; font-weight: 700; }
-html[data-lay="3"].layout-desktop #ds-aside #header-coins-pill { background: var(--l3-sun); color: #07495E; } html[data-lay="3"].layout-desktop #ds-aside #header-coins-pill * { color: inherit; font-size: 14px !important; }
+html[data-lay="3"].layout-desktop #ds-aside #header-coins-pill { background: var(--l3-sun); color: #4A2600; } html[data-lay="3"].layout-desktop #ds-aside #header-coins-pill * { color: inherit; font-size: 14px !important; }
 html[data-lay="3"].layout-desktop #ds-aside #header-coins-pill.coins-pill-debt { background: #FFB4A6; color: #6E1206; }
-html[data-lay="3"].layout-desktop #ds-aside #header-gems-pill { background: #BDEBF8; color: #07495E; } html[data-lay="3"].layout-desktop #ds-aside #header-gems-pill * { color: inherit; }
+html[data-lay="3"].layout-desktop #ds-aside #header-gems-pill { background: #FFD3DE; color: #6C0D2A; } html[data-lay="3"].layout-desktop #ds-aside #header-gems-pill * { color: inherit; }
 html[data-lay="3"].layout-desktop #ds-aside #header-actions-right > :is(#header-spin-btn, .lub-cp-btn) { order: 3; }
 html[data-lay="3"].layout-desktop #ds-aside :is(#header-spin-btn, #header-friends-btn, .lub-cp-btn, .ds-shortcut-btn) { display: flex; max-width: none; flex: none; align-items: center; justify-content: flex-start !important; gap: 9px !important; width: 100% !important; height: 42px !important; min-height: 42px; box-sizing: border-box; margin: 0 !important; padding: 0 14px !important; border: 1px solid var(--l3-line) !important; border-radius: 14px !important; background: transparent !important; color: var(--l3-ink) !important; box-shadow: none !important; font-size: 14px !important; font-weight: 600 !important; cursor: pointer; }
 html[data-lay="3"].layout-desktop #ds-aside :is(#header-spin-btn, #header-friends-btn, .lub-cp-btn, .ds-shortcut-btn):hover { background: var(--l3-ch2) !important; }
@@ -166,12 +166,12 @@ html[data-lay="3"] .chest-list { display: grid; grid-template-columns: repeat(au
 
 /* ---------- Telefon ---------- */
 html[data-lay="3"].layout-mobile .wrapper { padding-top: 0; }
-html[data-lay="3"].layout-mobile .header { flex-wrap: wrap; row-gap: 14px; margin: 0 -20px 18px; padding: 18px 16px; border-radius: 0 0 28px 28px; background: var(--l3-ch); color: var(--l3-ink); }
+html[data-lay="3"].layout-mobile .header { flex-wrap: wrap; row-gap: 14px; margin: 0 calc(50% - 50vw) 18px; padding: 18px 16px; border-radius: 0 0 28px 28px; background: var(--l3-ch); color: var(--l3-ink); }
 html[data-lay="3"].layout-mobile .header :is(#user-title, .header-left h1) { color: var(--l3-ink); font-weight: 700; }
 html[data-lay="3"].layout-mobile .header #date-label { color: var(--l3-mut); }
 html[data-lay="3"].layout-mobile .header :is(#header-spin-btn, #header-friends-btn, #header-secret-btn, .lub-cp-btn, #header-gems-pill) { background: var(--l3-ch2) !important; border-color: transparent !important; color: var(--l3-ink) !important; }
 html[data-lay="3"].layout-mobile .header #header-gems-pill * { color: var(--l3-ink); }
-html[data-lay="3"].layout-mobile .header #header-coins-pill { background: var(--l3-sun); border-color: transparent; color: #07495E; }
+html[data-lay="3"].layout-mobile .header #header-coins-pill { background: var(--l3-sun); border-color: transparent; color: #4A2600; }
 html[data-lay="3"].layout-mobile .header #header-coins-pill.coins-pill-debt { background: #FFB4A6; color: #6E1206; }
 #l3-top { display: none; }
 html[data-lay="3"].layout-mobile:is([data-tab="tasks"], :not([data-tab])) #l3-top { display: flex; align-items: center; gap: 16px; flex: 0 0 100%; }

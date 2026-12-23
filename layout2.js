@@ -1,20 +1,21 @@
-// 🧭 ILOVA DIZAYNLARI: "Dashboard" (html[data-lay="2"], standart) va "Aqua" (html[data-lay="3"]).
-// Klassik (1) olib tashlangan: saqlangan 1 yoki bo'sh tanlov Dashboard hisoblanadi. Foydalanuvchiga 1- va 2-dizayn deb ko'rinadi.
+// 🧭 ILOVA DIZAYNLARI: "Dashboard" (html[data-lay="2"], standart), "Anor" (html[data-lay="3"]) va "Kahrabo" (html[data-lay="4"]).
+// Klassik (1) olib tashlangan: saqlangan 1 yoki bo'sh tanlov Dashboard hisoblanadi. Foydalanuvchiga 1-, 2- va 3-dizayn deb ko'rinadi.
 // Dizayn 2: tepada navigatsiya paneli, bo'limlar keng kartalar va grid ko'rinishida; telefonda — suzuvchi pastki menyu.
-// Dizayn 3 ("Aqua", html[data-lay="3"], layout3.css): o'z ranglari; chapda tor menyu va katta "+", o'ngda doimiy "Bugun" paneli; telefonda aqua tepa va o'rtada "+".
+// Dizayn 4 ("Kahrabo", layout4.css): chapda bo'limlar yozuvi bilan, tepada sarlavha, o'ng burchakda qidiruv, tanga, olmos va profil.
+// Dizayn 3 ("Anor", html[data-lay="3"], layout3.css): o'z ranglari; chapda tor menyu va katta "+", o'ngda doimiy "Bugun" paneli; telefonda rangli tepa va o'rtada "+".
 // Ko'rinish layout2.css / layout3.css da; bu yerda faqat: tanlovni saqlash, desktop panellarni tepaga ko'chirish,
 // Sozlamalardagi almashtirgich va yangi akkaunt uchun "qaysi dizayn qulay?" oynasi.
 (function () {
   'use strict';
-  var LS = 'uiLayout2', root = document.documentElement, moved = [], bar = null, l3 = null;
+  var LS = 'uiLayout2', root = document.documentElement, moved = [], bar = null, l3 = null, l4 = null;
   function L(uz, en, ru) { try { return _cl(uz, en, ru); } catch (e) { return en; } }
   function $(id) { return document.getElementById(id); }
   function ls(v) { try { if (v === undefined) return localStorage.getItem(LS); localStorage.setItem(LS, v); } catch (e) { return null; } }
-  function norm(n) { return n === 3 ? 3 : 2; }
+  function norm(n) { return n === 3 || n === 4 ? n : 2; }
   function cur() { return norm(+root.getAttribute('data-lay')); }
-  // 3-dizayn shrifti: ilova uslublaridagi 'Syne' / 'DM Sans' nomlari shu dizaynda Onest'ga ulanadi
+  // 3- va 4-dizayn shrifti: ilova uslublaridagi 'Syne' / 'DM Sans' nomlari shu dizaynda Onest'ga ulanadi
   function font() {
-    var st = $('l3-font'), on = cur() === 3; if (on === !!st) return;
+    var st = $('l3-font'), on = cur() !== 2; if (on === !!st) return;
     if (!on) { st.remove(); return; }
     st = document.createElement('style'); st.id = 'l3-font';
     st.textContent = ['Syne', 'DM Sans'].map(function (f) { return [['latin', ''], ['cyrillic', 'unicode-range:U+0400-045F,U+0490-0491,U+2116;']].map(function (x) { return "@font-face{font-family:'" + f + "';src:url(vendor/fonts/onest-" + x[0] + "-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap;" + x[1] + '}'; }).join(''); }).join('');
@@ -63,6 +64,38 @@
     }
     fill3();
   }
+  // Ko'rsatkichlar qatori (2- va 4-dizayn)
+  function dash() {
+    var stats = document.querySelector('.wrapper > .stats'); if (!stats) return;
+    var d = document.createElement('div'); d.id = 'l2-dash';
+    stats.parentNode.insertBefore(d, stats); move(stats, d);
+  }
+  // ---------- 4-dizayn: chapda bo'limlar, tepada sarlavha va o'ng burchakda hisob ----------
+  function mount4() {
+    var side = $('ds-sidebar'), wrap = document.querySelector('.wrapper');
+    if (l4 || !side || !wrap || !root.classList.contains('layout-desktop')) return;
+    l4 = {};
+    var plus = document.createElement('button'), foot = document.createElement('div'), top = document.createElement('div'), right = document.createElement('div');
+    plus.id = 'l4-add'; plus.type = 'button'; plus.onclick = function (e) { openModal(e); };
+    foot.id = 'l4-foot'; top.id = 'l4-top'; right.id = 'l4-right';
+    top.innerHTML = '<div id="l4-h"><b></b><span></span></div>'; top.appendChild(right);
+    side.insertBefore(plus, $('tabs-bar')); side.appendChild(foot); wrap.insertBefore(top, wrap.firstChild);
+    l4 = { plus: plus, foot: foot, top: top };
+    move($('header-friends-btn'), foot); move($('header-spin-btn'), foot); move($('ds-shortcuts'), foot);
+    move($('lub-cp-btn'), right); move($('header-actions-right'), right); move(side.querySelector('.header-left'), right);
+    dash(); fill4();
+  }
+  function fill4() {
+    if (!l4) return;
+    function put(el, t) { if (el && el.textContent !== t) el.textContent = t; }
+    var id = root.getAttribute('data-tab') || 'tasks', a = $('tab-' + id);
+    var X = { profile: L('Profil', 'Profile', 'Профиль'), spin: L('Spin', 'Spin', 'Спин'), tarix: L('Tarix', 'History', 'История') }, n = X[id] || (a ? a.textContent : '');
+    // Bo'lim nomi belgisiz: menyuda belgi bor
+    put(l4.top.querySelector('b'), n.replace(/^[^A-Za-z0-9\u00C0-\u024F\u0400-\u04FF]+/, '').trim());
+    put(l4.top.querySelector('span'), ($('date-label') || {}).textContent || '');
+    var t = L('Yangi vazifa', 'New task', 'Новая задача');
+    if (l4.plus.getAttribute('data-t') !== t) { l4.plus.setAttribute('data-t', t); l4.plus.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>' + t + '</span>'; }
+  }
   // O'ng panelni kichraytirish: tanlov shu qurilmada saqlanadi
   function small(on) {
     root.classList.toggle('l3-small', on);
@@ -98,8 +131,9 @@
   }
   function mount() {
     if (cur() === 3) { mount3(); return; }
+    if (cur() === 4) { mount4(); return; }
     if (cur() !== 2 || bar || !root.classList.contains('layout-desktop')) return;
-    var side = $('ds-sidebar'), aside = $('ds-aside'), stats = document.querySelector('.wrapper > .stats');
+    var side = $('ds-sidebar'), aside = $('ds-aside');
     if (!side || !aside) return;
     bar = document.createElement('div'); bar.id = 'l2-right'; side.appendChild(bar);
     move($('lub-cp-btn'), bar);
@@ -107,11 +141,7 @@
     move($('header-friends-btn'), bar);
     move($('header-actions-right'), bar);
     move(side.querySelector('.header-left'), bar);
-    if (stats) {
-      var dash = document.createElement('div'); dash.id = 'l2-dash';
-      stats.parentNode.insertBefore(dash, stats);
-      move(stats, dash);
-    }
+    dash();
     fit();
     if (!fit.ob) { // bo'lim qo'shilsa/olinsa, til, tanga yoki oyna o'zgarsa
       fit.ob = new MutationObserver(fitSoon); window.addEventListener('resize', fitSoon);
@@ -121,10 +151,11 @@
     fit.ob.observe(bar, { childList: true, subtree: true, characterData: true });
   }
   function unmount() {
-    if (!bar && !l3) return;
+    if (!bar && !l3 && !l4) return;
     for (var i = moved.length - 1; i >= 0; i--) { var x = moved[i]; if (x.m.parentNode) { x.m.parentNode.insertBefore(x.el, x.m); x.m.remove(); } }
     moved = []; if (bar) bar.remove(); bar = null; root.classList.remove('l2-tight', 'l2-two');
     (l3 || []).forEach(function (x) { x.remove(); }); l3 = null;
+    if (l4) [l4.plus, l4.foot, l4.top].forEach(function (x) { x.remove(); }); l4 = null;
     var d = $('l2-dash'); if (d) d.remove();
   }
   function centerLevel() {
@@ -159,12 +190,13 @@
   function mini(n) {
     var i4 = '<i></i><i></i><i></i><i></i>';
     if (n === 3) return '<span class="l2-mini m3" aria-hidden="true"><span class="s"><i></i>' + i4 + '</span><span class="c"><span>' + i4 + '</span><span>' + i4 + '</span></span><span class="r"><i></i><i></i><i></i></span></span>';
+    if (n === 4) return '<span class="l2-mini m4" aria-hidden="true"><span class="s"><i></i>' + i4 + '</span><span class="c"><span class="t"><i></i><i></i><i></i></span><span class="g">' + i4 + '</span><span class="b"><i></i><i></i></span></span></span>';
     return '<span class="l2-mini m2" aria-hidden="true"><span class="t">' + i4 + '</span><span class="g"><i class="w"></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>';
   }
   function cards(sel) {
-    var N = [L('1-dizayn · Dashboard', 'Design 1 · Dashboard', 'Дизайн 1 · Дашборд'), L('2-dizayn · Aqua', 'Design 2 · Aqua', 'Дизайн 2 · Аква')],
-      I = [L('Tepa menyu va keng kartalar', 'Top menu and wide cards', 'Верхнее меню и широкие карточки'), L('Yangi ranglar, bugungi natija doim ko\'rinadi', 'New colours, today\'s progress always in view', 'Новые цвета, прогресс дня всегда на виду')];
-    return [2, 3].map(function (n) {
+    var N = [L('1-dizayn · Dashboard', 'Design 1 · Dashboard', 'Дизайн 1 · Дашборд'), L('2-dizayn · Anor', 'Design 2 · Pomegranate', 'Дизайн 2 · Гранат'), L('3-dizayn · Kahrabo', 'Design 3 · Amber', 'Дизайн 3 · Янтарь')],
+      I = [L('Tepa menyu va keng kartalar', 'Top menu and wide cards', 'Верхнее меню и широкие карточки'), L('Bugungi natija doim ko\'rinib turadi', 'Today\'s progress always in view', 'Прогресс дня всегда на виду'), L('Chapda bo\'limlar, o\'ngda profil va tanga', 'Sections on the left, profile and coins on the right', 'Разделы слева, профиль и монеты справа')];
+    return [2, 3, 4].map(function (n) {
       return '<button type="button" class="l2-pick' + (sel === n ? ' sel' : '') + '" data-l2="' + n + '" aria-pressed="' + (sel === n) + '">' + mini(n) +
         '<b>' + N[n - 2] + '</b>' +
         '<small>' + I[n - 2] + '</small></button>';
@@ -232,21 +264,22 @@
     if (calm >= 2) { calm = 0; ask(); }
   }
 
-  window.LULayout2 = { set: set, get: cur, mount: mount, unmount: unmount, ask: ask, toggle: function () { set(cur() === 2 ? 3 : 2); } };
+  window.LULayout2 = { set: set, get: cur, mount: mount, unmount: unmount, ask: ask, toggle: function () { set(cur() === 4 ? 2 : cur() + 1); } };
   function start() {
     mount(); paint();
     if (typeof luOnLang === 'function') luOnLang(paint);
-    if (typeof luOnLang === 'function') luOnLang(fill3);
+    if (typeof luOnLang === 'function') { luOnLang(fill3); luOnLang(function () { setTimeout(fill4, 0); }); }
     setInterval(tick, 1500);
-    // 3-dizayn: ekran turi almashsa qayta yig'iladi; ko'rsatkich o'zgarsa halqa yangilanadi
-    new MutationObserver(function () { if (cur() === 3) mount(); }).observe(root, { attributes: true, attributeFilter: ['class'] });
+    // 3- va 4-dizayn: ekran turi almashsa qayta yig'iladi; ko'rsatkich o'zgarsa halqa yangilanadi
+    new MutationObserver(function () { if (cur() !== 2) mount(); }).observe(root, { attributes: true, attributeFilter: ['class'] });
+    var o4 = new MutationObserver(fill4); [$('tabs-bar'), $('date-label')].forEach(function (x) { if (x) o4.observe(x, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] }); });
     var ob = new MutationObserver(fill3), st = document.querySelector('.stats');
     [st, $('pct-label')].forEach(function (x) { if (x) ob.observe(x, { childList: true, characterData: true, subtree: true }); });
     ob.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('click', function (e) { // yon paneldagi ko'rsatkichlar oynasi Vazifalar bo'limida ochiladi
       if (l3 && e.target.closest && e.target.closest('#ds-aside .stats .stat') && (root.getAttribute('data-tab') || 'tasks') !== 'tasks') showTab('tasks');
     }, true);
-    new MutationObserver(function () { revealTab(); centerLevel(); }).observe(root, { attributes: true, attributeFilter: ['data-tab'] });
+    new MutationObserver(function () { revealTab(); centerLevel(); fill4(); }).observe(root, { attributes: true, attributeFilter: ['data-tab'] });
     var lp = $('all-levels-list'); if (lp) new MutationObserver(centerLevel).observe(lp, { childList: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(start, 0); }); else setTimeout(start, 0);

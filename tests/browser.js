@@ -60,7 +60,7 @@ const TESTS = {
   async 'hamma bo\'lim ochiladi, sahifa yoniga chiqib ketmaydi'() {
     for (const w of [390, 1366]) {
       const p = await open({ w }); await p.evaluate(() => { S.simple = { on: 0 }; save(); });
-      for (const lay of [2, 3]) for (const lang of ['uz', 'en', 'ru']) {
+      for (const lay of [2, 3, 4]) for (const lang of ['uz', 'en', 'ru']) {
         await p.evaluate(([l, g]) => { S.profile = S.profile || {}; S.profile.language = g; save(); LULayout2.set(l); applyLanguage(); render(); }, [lay, lang]);
         assert.strictEqual(await p.evaluate(() => document.documentElement.dataset.lay), String(lay));
         for (const t of ['tasks', 'goals', 'hub', 'rewards', 'profile', 'blocker', 'spin']) {
@@ -73,7 +73,7 @@ const TESTS = {
   },
   async 'vazifa rangi kartada chiziqcha bo\'lib ko\'rinadi'() {
     const p = await open({}); await p.evaluate(() => { S.tasks[0].label = '#F87171'; save(); render(); });
-    for (const lay of [2, 3]) for (const fx of [false, true]) {
+    for (const lay of [2, 3, 4]) for (const fx of [false, true]) {
       await p.evaluate(([l, f]) => { LULayout2.set(l); document.documentElement.classList.toggle('design-fx', f); }, [lay, fx]); await p.waitForTimeout(400); await p.hover('.task-card.has-label');
       const sh = await p.evaluate(() => getComputedStyle(document.querySelector('.task-card.has-label')).boxShadow); assert(/rgb\(248, 113, 113\) 5px 0px 0px 0px inset/.test(sh), lay + ' ' + fx + ' ' + sh);
     }
