@@ -1,9 +1,9 @@
-// 🧭 ILOVA DIZAYNLARI: "Dashboard" (html[data-lay="2"], standart), "Anor" (html[data-lay="3"]) va "Kahrabo" (html[data-lay="4"]).
+// 🧭 ILOVA DIZAYNLARI: "Dashboard" (html[data-lay="2"], standart), "Sutli qahva" (html[data-lay="3"]) va "Kahrabo" (html[data-lay="4"]).
 // Klassik (1) olib tashlangan: saqlangan 1 yoki bo'sh tanlov Dashboard hisoblanadi. Foydalanuvchiga 1-, 2- va 3-dizayn deb ko'rinadi.
 // Dizayn 2: tepada navigatsiya paneli, bo'limlar keng kartalar va grid ko'rinishida.
 // Telefonda uchala dizaynning tuzilishi bir xil (phone.js / phone.css), faqat ranglari boshqa.
 // Dizayn 4 ("Kahrabo", layout4.css): chapda bo'limlar yozuvi bilan, tepada sarlavha, o'ng burchakda qidiruv, tanga, olmos va profil.
-// Dizayn 3 ("Anor", html[data-lay="3"], layout3.css): o'z ranglari; chapda tor menyu va katta "+", o'ngda doimiy "Bugun" paneli.
+// Dizayn 3 ("Sutli qahva", html[data-lay="3"], layout3.css): o'z ranglari; chapda tor menyu va katta "+", o'ngda doimiy "Bugun" paneli.
 // Ko'rinish layout2.css / layout3.css da; bu yerda faqat: tanlovni saqlash, desktop panellarni tepaga ko'chirish,
 // Sozlamalardagi almashtirgich va yangi akkaunt uchun "qaysi dizayn qulay?" oynasi.
 (function () {
@@ -45,21 +45,25 @@
     var plus = document.createElement('button'); plus.id = 'l3-add'; plus.type = 'button';
     plus.onclick = function (e) { openModal(e); };
     var ring = document.createElement('div'); ring.id = 'l3-ring';
-    ring.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50"/><circle class="p" cx="60" cy="60" r="50" pathLength="100"/></svg><div class="n"><b></b><span></span></div>';
+    ring.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50"/><circle class="p" cx="60" cy="60" r="50" pathLength="100"/></svg><div class="n"><b></b></div>';
     add(plus, side, $('tabs-bar'));
-    move(side.querySelector('.header-left'), aside);
-    add(ring, aside);
-    if (stats) move(stats, aside);
+    // O'ng panel — kartalar: profil | tanga, olmos | bugungi natija | tezkor bo'limlar | menyu
+    function box(id, to) { var d = document.createElement('div'); d.id = id; to.appendChild(d); return d; }
+    var me = add(document.createElement('div'), aside, aside.firstChild); me.id = 'l3-me';
+    move(side.querySelector('.header-left'), me);
     move($('header-actions-right'), aside);
+    var day = box('l3-day', aside); l3.push(day);
+    move($('date-label'), day);
+    var prog = box('l3-prog', day); prog.appendChild(ring);
+    if (stats) move(stats, prog);
     move($('x-today'), aside);
-    if ($('lub-cp-btn') && $('lub-cp-btn').parentNode !== $('header-actions-right')) move($('lub-cp-btn'), $('header-actions-right'));
-    move($('header-friends-btn'), aside);
-    move($('ds-shortcuts'), aside);
+    var menu = box('l3-menu', aside); l3.push(menu);
+    move($('lub-cp-btn'), menu); move($('header-spin-btn'), menu); move($('header-friends-btn'), menu); move($('ds-shortcuts'), menu);
     var dn = document.createElement('button'); dn.id = 'l3-dn'; dn.type = 'button'; dn.onclick = function () { toggleTheme(); fill3(); };
     var top = document.createElement('div'), mn = document.createElement('button'); top.id = 'l3-bar'; mn.id = 'l3-min'; mn.type = 'button';
     mn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg>';
     mn.onclick = function () { small(!root.classList.contains('l3-small')); };
-    top.appendChild(mn); top.appendChild(dn); add(top, aside, aside.firstChild);
+    top.appendChild(dn); top.appendChild(mn); me.appendChild(top);
     fill3();
   }
   // Ko'rsatkichlar qatori (2- va 4-dizayn)
@@ -103,10 +107,10 @@
   // Halqa va tugma yozuvlari (qiymatlar ilovaning o'z ko'rsatkichlaridan olinadi)
   function fill3() {
     if (!l3) return;
-    var r = $('l3-ring'), p = parseInt(($('pct-label') || {}).textContent, 10) || 0, v = document.querySelectorAll('#ds-aside .stats .stat-val'), num = function (i) { return v[i] ? v[i].textContent.trim() : '0'; };
+    var r = $('l3-ring'), p = parseInt(($('pct-label') || {}).textContent, 10) || 0;
     function put(el, t) { if (el && el.textContent !== t) el.textContent = t; }
     r.style.setProperty('--v', p); r.classList.toggle('full', p >= 100);
-    put(r.querySelector('b'), p + '%'); put(r.querySelector('.n span'), num(0) + ' / ' + num(1));
+    put(r.querySelector('b'), p + '%');
     var a = $('l3-add'), t = L('Vazifa', 'Task', 'Задача');
     if (a.getAttribute('data-t') !== t) { a.setAttribute('data-t', t); a.setAttribute('aria-label', L('Yangi vazifa', 'New task', 'Новая задача')); a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>' + t + '</span>'; }
     var dn = $('l3-dn'), day = document.body.classList.contains('light'), dt = day ? L('Tungi rang', 'Night colours', 'Ночные цвета') : L('Kunduzgi rang', 'Day colours', 'Дневные цвета');
@@ -192,7 +196,7 @@
     return '<span class="l2-mini m2" aria-hidden="true"><span class="t">' + i4 + '</span><span class="g"><i class="w"></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>';
   }
   function cards(sel) {
-    var N = [L('1-dizayn · Dashboard', 'Design 1 · Dashboard', 'Дизайн 1 · Дашборд'), L('2-dizayn · Anor', 'Design 2 · Pomegranate', 'Дизайн 2 · Гранат'), L('3-dizayn · Kahrabo', 'Design 3 · Amber', 'Дизайн 3 · Янтарь')],
+    var N = [L('1-dizayn · Dashboard', 'Design 1 · Dashboard', 'Дизайн 1 · Дашборд'), L('2-dizayn · Sutli qahva', 'Design 2 · Latte', 'Дизайн 2 · Латте'), L('3-dizayn · Kahrabo', 'Design 3 · Amber', 'Дизайн 3 · Янтарь')],
       I = [L('Tepa menyu va keng kartalar', 'Top menu and wide cards', 'Верхнее меню и широкие карточки'), L('Bugungi natija doim ko\'rinib turadi', 'Today\'s progress always in view', 'Прогресс дня всегда на виду'), L('Chapda bo\'limlar, o\'ngda profil va tanga', 'Sections on the left, profile and coins on the right', 'Разделы слева, профиль и монеты справа')];
     return [2, 3, 4].map(function (n) {
       return '<button type="button" class="l2-pick' + (sel === n ? ' sel' : '') + '" data-l2="' + n + '" aria-pressed="' + (sel === n) + '">' + mini(n) +

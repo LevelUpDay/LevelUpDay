@@ -496,17 +496,17 @@
     try {
       var Q = mqGetQuests(), dn = Q.daily.filter(function (q) { return q.claimed; }).length;
       var ready = Q.daily.concat(Q.weekly).filter(function (q) { return q.done && !q.claimed; }).length;
-      chips.push('<button class="x-tchip' + (ready ? ' x-tchip-hot' : '') + '" data-tc="quests"><span>🎯</span><b>' + dn + '/' + Q.daily.length + '</b>' + (ready ? '<em>' + ready + '</em>' : '') + '</button>');
+      chips.push('<button class="x-tchip' + (ready ? ' x-tchip-hot' : '') + '" data-tc="quests"><span>🎯</span><b>' + dn + '/' + Q.daily.length + '</b><small>' + L('Topshiriq', 'Quests', 'Задания') + '</small>' + (ready ? '<em>' + ready + '</em>' : '') + '</button>');
     } catch (e) {}
     var sl = (S.health && S.health[today()] && S.health[today()].sleep) || null;
-    chips.push('<button class="x-tchip" data-tc="sleep"><span>😴</span><b>' + (sl ? sl + L(' s', 'h', ' ч') : '—') + '</b></button>');
+    chips.push('<button class="x-tchip" data-tc="sleep"><span>😴</span><b>' + (sl ? sl + L(' s', 'h', ' ч') : '—') + '</b><small>' + L('Uyqu', 'Sleep', 'Сон') + '</small></button>');
     chips.push('<button class="x-tchip" data-tc="matrix"><span>▦</span><b>' + L('Matritsa', 'Matrix', 'Матрица') + '</b></button>');
     // 📱 Focusgate: bugungi ekran vaqti (qurilma ulangan bo'lsa); maqsaddan oshsa — qizil
     try {
       var FGa = window.LUDFocusgate;
       if (FGa && FGa.real()) {
         var fm = FGa.todayMin(), fgl = FGa.goalMin(), fh = Math.floor(fm / 60), fmm = Math.round(fm % 60);
-        chips.push('<button class="x-tchip' + (fgl && fm > fgl ? ' x-tchip-over' : '') + '" data-tc="screen" title="Focusgate"><span>📱</span><b>' + (fh ? fh + L(' s ', 'h ', ' ч ') : '') + fmm + L(' d', 'm', ' м') + '</b></button>');
+        chips.push('<button class="x-tchip' + (fgl && fm > fgl ? ' x-tchip-over' : '') + '" data-tc="screen" title="Focusgate"><span>📱</span><b>' + (fh ? fh + L(' s ', 'h ', ' ч ') : '') + fmm + L(' d', 'm', ' м') + '</b><small>' + L('Ekran', 'Screen', 'Экран') + '</small></button>');
       }
     } catch (e) {}
     var nn = notesList().length;

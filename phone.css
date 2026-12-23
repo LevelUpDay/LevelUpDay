@@ -1,6 +1,6 @@
 /* 📱 TELEFON KO'RINISHI: hamma dizayn uchun bitta tuzilish (phone.js). Ranglar pastdagi --ph-* orqali dizaynga moslanadi. */
 html.layout-mobile { --ph-bar: var(--surface); --ph-ink: var(--text); --ph-mut: color-mix(in srgb, var(--text) 74%, transparent); --ph-chip: var(--surface2); --ph-on: var(--accent); --ph-onink: #fff; --ph-fab: var(--accent); --ph-fabink: #fff; --ph-coin: var(--gold-dim); --ph-coinink: var(--gold); --ph-gem: var(--surface2); --ph-gemink: var(--text); --ph-nav: calc(68px + env(safe-area-inset-bottom, 0px)); }
-html[data-lay="3"].layout-mobile { --ph-bar: var(--l3-ch); --ph-ink: #fff; --ph-mut: var(--l3-mut); --ph-chip: var(--l3-ch2); --ph-on: var(--l3-ch2); --ph-fab: #fff; --ph-fabink: var(--l3-popi); --ph-coin: var(--l3-sun); --ph-coinink: #4A2600; --ph-gem: #FFD3DE; --ph-gemink: #6C0D2A; }
+html[data-lay="3"].layout-mobile { --ph-bar: var(--l3-ch); --ph-ink: var(--l3-ink); --ph-mut: var(--l3-mut); --ph-chip: var(--l3-card); --ph-on: var(--l3-card); --ph-onink: var(--l3-ink); --ph-fab: var(--l3-pop); --ph-fabink: var(--l3-popi); --ph-coin: var(--l3-coin); --ph-coinink: var(--l3-coini); --ph-gem: var(--l3-card); --ph-gemink: var(--l3-ink); }
 html[data-lay="4"].layout-mobile { --ph-bar: var(--l4-ink); --ph-ink: #fff; --ph-mut: var(--l4-txt); --ph-chip: var(--l4-ink2); --ph-on: var(--l4-ink2); --ph-fab: var(--l4-gold); --ph-fabink: var(--l4-on); --ph-coin: var(--l4-gold); --ph-coinink: var(--l4-on); --ph-gem: #6A4DE0; --ph-gemink: #fff; }
 
 html.layout-mobile body { overflow-x: clip; padding-bottom: calc(var(--ph-nav) + 28px) !important; } /* clip: tepa qator "yopishib" tursin */
@@ -34,7 +34,7 @@ html.layout-mobile:is([data-tab="tasks"], :not([data-tab])) #ph-today { display:
 #ph-ring { position: relative; flex: none; width: 52px; height: 52px; }
 #ph-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke: var(--surface2); stroke-width: 5; }
 #ph-ring .p { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: calc(var(--v, 0) * 1px) 200px; opacity: min(1, var(--v, 0)); transition: stroke-dasharray .6s ease; }
-html[data-lay="4"] #ph-ring .p, html[data-lay="3"] body:not(.light) #ph-ring .p { stroke: #FFB92E; }
+html[data-lay="4"] #ph-ring .p { stroke: #FFB92E; } html[data-lay="3"] #ph-ring .p { stroke: var(--l3-bar); }
 #ph-ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 800; letter-spacing: -.02em; }
 #ph-main .t { min-width: 0; } #ph-main .t b { display: block; font-size: 16.5px; line-height: 1.25; font-weight: 700; } #ph-main .t small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #ph-streak { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; min-width: 62px; padding: 6px 10px; font-size: 20px; line-height: 1.15; } #ph-streak b { font-size: 16px; font-weight: 800; }
