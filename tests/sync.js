@@ -92,6 +92,16 @@ const TESTS = {
     assert.deepStrictEqual(await look(a), [false, false, false, false, 0, false]); await b.waitForFunction(() => window._appBooted); assert.deepStrictEqual(await look(b), [false, false, false, false, 0, false]);
     assert.deepStrictEqual(a.errs.concat(b.errs), []);
   },
+  async 'yutuqlar har kirishda qaytadan berilmaydi, holat ochilishda bosilmaydi'() {
+    const m = server(), t0 = Date.now() - 864e5; m.pomo_log.push({ id: 'p1', user_id: UID, act_name: 'Dars', start_at: new Date(t0).toISOString(), stop_at: new Date(t0 + 75e5).toISOString(), duration_ms: 75e5, catch_up_ms: 0, created_at: new Date(t0).toISOString() });
+    Object.assign(m.app.data, { spinTotal: 30, moods: { a: 1, b: 1, c: 1 } }); const p = await device(m); await login(p); await ready(p, 6000);
+    await p.waitForFunction(() => pomoGetLogs().length, null, { timeout: 9000 }); await p.evaluate(() => { showTab('profile'); renderBadges(); showTab('tasks'); history.replaceState(null, '', '/index.html'); });
+    await wait(() => (m.app.data.pomoAch || {}).deep && (m.app.data.badgesUnlocked || {}).pomo_1, 30000, 'yutuq umuman berilmadi'); await p.waitForTimeout(1500);
+    const at = m.app.data.pomoAch.deep, st = () => p.evaluate(() => [S.coins, S.pomoAch.deep, Object.keys(S.badgesUnlocked).length, S.tarix.filter((x) => /^🏅/.test(x.desc)).length]), one = await st(); assert.strictEqual(one[1], at);
+    await p.addInitScript(() => { window._sv = []; const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (!window._stateRead && /^todolist_/.test(k)) _sv.push(k); return o.call(this, k, v); }; new MutationObserver((l) => l.forEach((x) => x.addedNodes.forEach((n) => { if (/🏅|🎁|Signed in/.test(n.textContent || '') && /toast/i.test((n.className || '') + (n.id || '') + (n.parentNode && n.parentNode.className || ''))) _sv.push(n.textContent); }))).observe(document, { childList: true, subtree: true }); });
+    for (let i = 0; i < 2; i++) { await p.reload(); await ready(p, 6000); await p.waitForTimeout(5000); assert.deepStrictEqual(await p.evaluate(() => _sv), []); assert.deepStrictEqual(await st(), one); }
+    assert.deepStrictEqual(p.errs, []);
+  },
   async 'ikki qurilma bir-birining o\'zgarishini yo\'qotmaydi'() {
     const m = server(), a = await device(m), b = await device(m); await Promise.all([login(a), login(b)]); await Promise.all([ready(a, 8000), ready(b, 8000)]); await a.waitForTimeout(6000);
     // B bir soniya keyin o'zgartiradi (vazifa yozuvi shartsiz: aynan bir lahzada yozilsa, oxirgisi qoladi)

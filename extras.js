@@ -4965,6 +4965,7 @@
 
   // ---------- 1. Kunlik maqsad bonusi + 13. reja ----------
   function checkGoal() {
+    if (!window.ludRewardsReady()) return;
     var g = goalMin(); if (!g) return;
     var d = dkey(); S.pomoGoalHit = S.pomoGoalHit || {};
     if (S.pomoGoalHit[d] || minsOn(d) < g) return;
@@ -5212,7 +5213,10 @@
     return { h: tot / 3600000, best: best, early: early, deep: deep };
   }
   function achOk(id, st) { return { h10: st.h >= 10, h50: st.h >= 50, h100: st.h >= 100, s7: st.best >= 7, s30: st.best >= 30, early: st.early, deep: st.deep }[id]; }
+  var achN = -1; // oxirgi tekshiruvdagi sessiyalar soni
   function checkAch() {
+    if (!window.ludRewardsReady()) return; // holat hali o'qilmagan — tick() qayta uradi
+    achN = logs().length;
     var st = achStats(), got = S.pomoAch = S.pomoAch || {}, ch = false;
     ACH.forEach(function (a) {
       if (got[a[0]] || !achOk(a[0], st)) return;
@@ -5354,10 +5358,10 @@
   function tick() {
     var ov = document.getElementById('pomo-modal-overlay');
     if (ov && ov.classList.contains('open')) { renderBar(); syncBreak(); if (Date.now() - LIVE.at > 60000) loadLive(); }
-    checkGoal();
+    checkGoal(); if (logs().length !== achN) checkAch();
   }
   function init() {
-    renderBar(); checkAch();
+    renderBar(); setTimeout(tick, 4000);
     setInterval(tick, 15000);
     var mo = document.getElementById('pomo-modal-overlay');
     if (mo && window.MutationObserver) new MutationObserver(function () { if (mo.classList.contains('open')) { renderBar(); syncBreak(); loadLive(); } }).observe(mo, { attributes: true, attributeFilter: ['class'] });

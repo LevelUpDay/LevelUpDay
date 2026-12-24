@@ -124,6 +124,7 @@ window._ludMarkWipe = function () { var m = String(Date.now()) + Math.random().t
 window.addEventListener('storage', function (e) { if (e.key === 'ludWipeMark') window._ludStale(); });
 
 var syncTasksToLocalStorage = async function() {
+  if (!window._stateRead) return;
   if (window._ludStale()) return;
   try { _cloudQueueLoad(); } catch (e) {}
   const currentIds = {};
@@ -139,6 +140,7 @@ var syncTasksToLocalStorage = async function() {
 };
 
 var saveToLocalStorage = async function(state) {
+  if (!window._stateRead) return;
   if (window._ludStale()) return;
   if (window._ludImporting) return; // import yozgan holat eski xotiradagi S bilan bosilmasin
   try {
@@ -421,6 +423,7 @@ var loadUserDataAndInit = async function() {
 
   const remote = await loadFromLocalStorage();
   const todoRows = await loadAllTodos();
+  window._stateRead = true; // 🛡 shundan oldin hech kim saqlay olmaydi (bo'sh S haqiqiy ma'lumot ustiga yozilib ketardi)
 
   if (remote) {
     const remoteState = remote.data;
@@ -4793,7 +4796,7 @@ function save() {
   if (S && typeof S.xp === 'number' && S.xp < 0) S.xp = 0; // 🛡 XP 0 dan pastga tushmaydi (har qanday yo'l bilan)
   // Boshqa tabdan kelgan holatni qo'llayotganda (render ichidagi save'lar) diskka
   // qayta yozmaymiz — aks holda ikki tab bir-birini cheksiz qayta yozib turadi.
-  if (window._ludApplyingRemote) return;
+  if (window._ludApplyingRemote || !window._stateRead) return;
   S._savedAt = Date.now();
   S._localUpdatedAt = new Date().toISOString();
   saveToLocalStorage(S);
@@ -19706,7 +19709,8 @@ function badgeTap(id) {
   toast(b.icon + ' ' + b.desc + (ok ? ' ✅' : b.tier ? ' · ' + Math.min(v, b.target) + '/' + b.target : ''));
 }
 // 🏅 Yutuq/sovg'alar faqat foydalanuvchi kirgandan keyin (Google/akkaunt yoki "Mehmon" sifatida) beriladi
-function ludRewardsReady() { try { return !!(S && (S.welcomeSurveyDone || (S.cloudLinked && S.cloudUserId))); } catch (e) { return false; } }
+// Saqlangan holat (akkauntda — bulutdagisi ham) o'qilmaguncha berilmaydi: aks holda har kirishda qaytadan berilardi
+function ludRewardsReady() { try { if (!window._appBooted || (S.cloudLinked && !window._cloudPullDone)) return false; return !!(S && (S.welcomeSurveyDone || (S.cloudLinked && S.cloudUserId))); } catch (e) { return false; } }
 window.ludRewardsReady = ludRewardsReady;
 function renderBadges() {
   var grid = document.getElementById('badges-grid');
