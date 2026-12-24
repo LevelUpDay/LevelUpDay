@@ -120,3 +120,4 @@ span.friend-req-btn { display: inline-flex; align-items: center; background: var
 }
 @media (prefers-reduced-motion: reduce) { .spx-win.on, #spin-viewport.spin-flash { animation: none; } .spx-it { transition: none; } }
 #friends-party-active .modal-field input { width: 100%; box-sizing: border-box; height: 46px; padding: 0 14px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; } #friends-party-active .diff-opts:has([data-fpc-days]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#tab-pomo #pomo-header-label { margin-left: 4px; } html[data-lay="3"].layout-desktop #tab-pomo #pomo-header-label { margin-left: 0; } /* 🍅 va nom orasi */

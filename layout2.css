@@ -65,6 +65,7 @@ html[data-lay="2"].layout-desktop #l2-right :is(.coins-text, .lub-cp-btn-t) { di
 html[data-lay="2"].layout-desktop { scroll-padding-top: 92px; }
 /* Joy yetmasa (layout2.js fit): avval tugmalar ixchamlashadi, keyin bo'limlar alohida qatorga tushadi */
 html[data-lay="2"].layout-desktop.l2-tight #ds-sidebar { column-gap: 14px; }
+html[data-lay="2"].layout-desktop.l2-tight #ds-sidebar .tab { padding: 0 10px; }
 html[data-lay="2"].layout-desktop.l2-tight #l2-right :is(#header-friends-btn, #header-spin-btn) > span:not(.friend-badge-count) { display: none; }
 html[data-lay="2"].layout-desktop.l2-two body.layout-shell-ready { padding-top: 132px !important; }
 html[data-lay="2"].layout-desktop.l2-two #ds-sidebar { height: 132px; grid-template: 72px 50px / auto minmax(0, 1fr); row-gap: 0; align-content: start; }
@@ -75,7 +76,7 @@ html[data-lay="2"].layout-desktop.l2-two { scroll-padding-top: 144px; }
   html[data-lay="2"].layout-desktop #ds-sidebar .header-left { grid-template-columns: auto 110px; }
   html[data-lay="2"].layout-desktop #ds-sidebar .header-left :is(#user-title, #sync-pill) { max-width: 110px; }
   html[data-lay="2"].layout-desktop #ds-brand span { display: none; }
-  html[data-lay="2"].layout-desktop #ds-sidebar .tab { padding: 0 11px; }
+  html[data-lay="2"].layout-desktop:not(.l2-tight) #ds-sidebar .tab { padding: 0 11px; }
 }
 html[data-lay="2"].layout-desktop .wrapper { max-width: 1400px; margin: 0 auto; padding: 22px 32px 64px; }
 

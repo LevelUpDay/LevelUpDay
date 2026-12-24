@@ -244,6 +244,14 @@ const TESTS = {
     for (const t of ['today', 'limits', 'block', 'compete', 'settings']) { await p.evaluate((x) => xOpenBlocker(x), t); await p.waitForTimeout(150); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), t); }
     await done(p);
   },
+  async 'pomodoro doim ko\'rinadi: menyu, Vazifalar, oddiy rejim, o\'z menyusi'() {
+    for (const w of [390, 1366]) {
+      const p = await open({ w }), g = (f, a) => p.evaluate(f, a), see = () => g(() => [...document.querySelectorAll('#tab-pomo, [data-bn=pomo], [data-tc=pomo], [data-sec-go=pomo]')].filter((e) => e.getClientRects().length).length);
+      for (const nav of [null, { nav: ['tasks', 'goals', 'hub', 'rewards'], secs: [] }]) { await g((n) => { S.simple = { on: 0 }; S.xNav = n; save(); LUSimple.tick(); xApplyNav(); showTab('tasks'); }, nav); await p.waitForTimeout(150); assert(await see() >= 1, w + ' ' + JSON.stringify(nav)); }
+      await g(() => { S.xNav = null; S.simple = { on: 1, from: S.xp, step: 0, manual: 1 }; save(); LUSimple.tick(); showTab('hub'); }); await p.waitForTimeout(300); assert(await see() >= 1, 'oddiy rejim ' + w);
+      await done(p);
+    }
+  },
   async 'do\'stlar: ro\'yxat, so\'rov, sevimli, filtr, bo\'sh holat'() {
     for (const w of [390, 1366]) {
       const p = await open({ w }), g = (f, a) => p.evaluate(f, a), now = Date.now();

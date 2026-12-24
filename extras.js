@@ -471,6 +471,7 @@
   function renderToday() {
     var el = document.getElementById('x-today'); if (!el) return;
     var chips = ['<button class="x-tchip" data-tc="wheel"><span>🎡</span><b>' + L('Nimadan boshlay?', 'What first?', 'С чего начать?') + '</b></button>'];
+    if (navList().indexOf('pomo') === -1) chips.unshift('<button class="x-tchip" data-tc="pomo"><span>🍅</span><b>Pomodoro</b></button>'); // menyuda bo'lmasa — shu yerda
     if (!S.xBossHidden) {
       var f = bossState().fight, B = f ? bossById(f.id) : null;
       if (f && f.status === 'active') {
@@ -499,7 +500,7 @@
     // ↕️ Foydalanuvchi tartibi (bosib turib sudrab o'zgartiriladi) — S.xTodayOrder
     var ord = Array.isArray(S.xTodayOrder) ? S.xTodayOrder : [];
     var keyOf = function (h) { var m = /data-tc="([^"]+)"/.exec(h); return m ? m[1] : ''; };
-    chips.sort(function (a, b) { var ia = ord.indexOf(keyOf(a)), ib = ord.indexOf(keyOf(b)); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+    chips.sort(function (a, b) { var pos = function (h) { var k = keyOf(h), i = ord.indexOf(k); return i < 0 ? (k === 'pomo' ? -1 : 99) : i; }; return pos(a) - pos(b); });
     el.innerHTML = chips.join('');
     el.querySelectorAll('[data-tc]').forEach(function (b) { b.onclick = function () { if (Date.now() - (el._dragEnd || 0) < 300) return; todayOpen(b.dataset.tc); }; });
     if (typeof Sortable !== 'undefined' && !el._sort) {
@@ -512,6 +513,7 @@
   // Yashirin kartani oynaga ko'chirib ochamiz, yopilganda joyiga qaytaramiz (render funksiyalari id bo'yicha topadi)
   function todayOpen(k) {
     if (k === 'boss') { xOpenHub('boss'); return; }
+    if (k === 'pomo') { pomoOpenModal(); return; }
     if (k === 'matrix') { xOpenMatrix(); return; }
     if (k === 'wheel') { window.LUWheel.open(); return; }
     if (k === 'notes') { openNotes(); return; }
@@ -2325,7 +2327,7 @@
   // Asosiy menyu ro'yxati (tartib bilan)
   function navList() {
     var it = navItems(), st = navState();
-    var def = document.documentElement.classList.contains('layout-desktop') ? ['tasks', 'rewards', 'goals', 'hub'] : MAIN_TABS.slice();
+    var def = document.documentElement.classList.contains('layout-desktop') ? ['tasks', 'rewards', 'goals', 'pomo', 'hub'] : MAIN_TABS.slice();
     var l = (st.nav || def).filter(function (id, i, a) { return it.map[id] && a.indexOf(id) === i; });
     NAV_LOCK.forEach(function (k) { if (l.indexOf(k) === -1) l.push(k); });
     return l;
@@ -2367,7 +2369,7 @@
         bar.appendChild(el); // tartib bo'yicha
       });
     }
-    renderBottomNav();
+    renderBottomNav(); try { renderToday(); } catch (e) {}
   }
   function markMovedTabs() { applyNav(); }
   function sectionsGrid() {
