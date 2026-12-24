@@ -225,7 +225,7 @@ var sysExe = map[string]bool{
 // UsefulApp — foydalanuvchiga ko'rsatishga arziydimi?
 func UsefulApp(path, name string) bool {
 	exe := strings.ToLower(winBase(path))
-	if !strings.HasSuffix(exe, ".exe") || junk.MatchString(exe) || Protected[exe] || sysExe[exe] || strings.HasPrefix(exe, "focusgate") {
+	if !strings.HasSuffix(exe, ".exe") || junk.MatchString(exe) || Protected[exe] || sysExe[exe] || isOwnExe(exe) {
 		return false
 	}
 	if name != "" && junkName.MatchString(name) {

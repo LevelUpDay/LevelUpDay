@@ -21,7 +21,7 @@
 
 /* ---------- Umumiy ko'rinish ---------- */
 html:is([data-lay="2"], [data-lay="4"]) { --l2-gap: 14px; --l2-r: 20px; }
-html[data-lay="2"]:not([data-x-ui]) :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .lu-card, .chest-item, .rw-card, .progress-wrap) { border-radius: var(--l2-r) !important; }
+html[data-lay="2"]:not([data-x-ui]) :is(.task-card, .stat, .x-card, .x-sec, .x-feed-it, .th-it, .lu-card, .chest-item, .rw-card, .progress-wrap) { border-radius: var(--l2-r) !important; }
 html[data-lay="2"]:not([data-x-ui]) :is(.task-card, .stat, .x-card, .x-sec, .lu-card, .progress-wrap) { box-shadow: 0 10px 28px -22px rgba(0, 0, 0, .55); }
 /* Vazifa rangi: chapdagi chiziqcha yuqoridagi soya ostida yo'qolib qolmasin */
 html[data-lay="2"]:not([data-x-ui]) .task-card.has-label { box-shadow: inset 5px 0 0 var(--tk-label), 0 10px 28px -22px rgba(0, 0, 0, .55); }

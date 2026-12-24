@@ -1,18 +1,18 @@
 {
-  "version": "0.6.8",
-  "sha256": "0e4fedd3ca7eb31d5f384a021d1c571a42ba2bb8b0e2745306554795e72fe07e",
+  "version": "0.6.9",
+  "sha256": "a936ced21b525a853763e50840c0e02ec7bdde98ae7d512de92fe9bd03e624bc",
   "url": "https://levelupday.github.io/LevelUpDay/downloads/Focusgate.exe",
-  "notes": "Kompyuter yonganda brauzer o'zi ochilmaydi; bir marta ulangan qurilma uzilib qolmaydi",
-  "ext": "0.6.8",
+  "notes": "Yangi nom: App blocker",
+  "ext": "0.6.9",
   "linux": {
     "amd64": {
-      "version": "0.6.8",
-      "sha256": "eba1e9e415d3210822a4de5fa39a4dae7473f94f175936544cda575d458294b1",
+      "version": "0.6.9",
+      "sha256": "8045730f266677ae0d98da7657143c1dd537f1fd28147a4e346c8b91d5ca1780",
       "url": "https://levelupday.github.io/LevelUpDay/downloads/focusgate-linux-amd64"
     },
     "arm64": {
-      "version": "0.6.8",
-      "sha256": "8eeda814b5dcb2c66e64059bb3291cb342ad66cba9f4a1c5ffc5fadcddbab61d",
+      "version": "0.6.9",
+      "sha256": "0020732a98cb01ff452a49f9d56497b976b24b353814d039ea60e7ffc3cdf66f",
       "url": "https://levelupday.github.io/LevelUpDay/downloads/focusgate-linux-arm64"
     }
   }

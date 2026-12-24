@@ -1,4 +1,4 @@
-# 🛡 LevelUpDay Focusgate — kompyuter agenti (Windows va Linux)
+# 🛡 LevelUpDay App blocker — kompyuter agenti (Windows va Linux)
 
 Soat yonida (tray) ishlaydigan kichik dastur:
 
@@ -20,7 +20,9 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
   go build -trimpath -ldflags "-H=windowsgui -s -w" -o dist/Focusgate.exe .
 ```
 
-Ikonka/versiya resurslari (`rsrc_windows_*.syso`) `go-winres simply --icon assets/icon.png --manifest gui ...` bilan yaratilgan.
+Ikonka/versiya resurslari (`rsrc_windows_*.syso`): `go-winres extract downloads/Focusgate.exe` → `winres.json` ni tahrirlash → `go-winres make --arch amd64,386`.
+
+**Nom (v0.6.9):** ko'rinadigan nom — "App blocker". Fayl, papka, avtoishga tushirish kaliti va URL'larda eski `Focusgate` qoldi: o'zgartirilsa, o'rnatilgan nusxalar yangilanmay qoladi yoki ikki marta ishga tushadi.
 
 Chiqarish: `api.go` dagi `Version` ni oshiring, yig'ing, `dist/Focusgate.exe` ni `downloads/Focusgate.exe` ga ko'chiring va `downloads/version.json` dagi `version` + `sha256` ni yangilang — o'rnatilgan agentlar o'zi yangilanadi.
 

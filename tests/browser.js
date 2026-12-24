@@ -58,6 +58,33 @@ const TESTS = {
     await add(); const n = await p.evaluate(() => S.tasks.length); await p.click('.tp-add'); assert.strictEqual(await p.evaluate(() => S.tasks.length), n + 4);
     await add(); assert(await p.isDisabled('.tp-add')); await done(p);
   },
+  async 'do\'kon: bo\'limlar, sotib olish, qo\'llash, sinab ko\'rish; eskilari faqat egasida'() {
+    for (const w of [390, 1366]) {
+      const p = await open({ w }), g = (f, a) => p.evaluate(f, a);
+      await g(() => { S.simple = { on: 0 }; S.coins = 500; S.gems = 0; S.shop = { owned: ['f_neon'], lvGifts: [1, 2, 3, 4, 5, 6, 7], lvGiftsV: 2 }; save(); xOpenHub('shop'); });
+      for (const lang of ['uz', 'en', 'ru']) { await g((l) => { S.profile = S.profile || {}; S.profile.language = l; applyLanguage(); xShopRefresh(); }, lang); for (const t of ['bg', 'me', 'color', 'fx', 'mine', 'sets']) { await p.click('#x-hub-body [data-tab=' + t + ']'); assert(await g(() => document.documentElement.scrollWidth <= innerWidth + 1)); } }
+      await p.click('#x-hub-body [data-tab=me]'); assert.strictEqual(await p.locator('[data-shop-item=f_neon]').count(), 1); assert.strictEqual(await p.locator('[data-shop-item=f_lava]').count(), 0);
+      await g(() => LUShopCore.buy('f_lava', true)); assert.deepStrictEqual(await g(() => [S.coins, S.shop.owned.includes('f_lava')]), [500, false]);
+      await p.click('#x-hub-body [data-tab=bg]'); await p.click('[data-shop-item=w_grid]'); await p.click('.sh-one .sh-b2'); await p.waitForSelector('.sh-try');
+      assert.deepStrictEqual(await g(() => [document.documentElement.dataset.xWall, S.coins]), ['grid', 500]); await p.click('.sh-try [data-t="0"]'); assert.deepStrictEqual(await g(() => [document.documentElement.dataset.xWall, S.shop.wall]), [undefined, null]);
+      await p.click('.sh-one .sh-b1'); await p.waitForTimeout(300); assert.deepStrictEqual(await g(() => [document.documentElement.dataset.xWall, S.shop.wall, S.coins]), ['grid', 'w_grid', 460]);
+      await p.click('[data-shop-item=w_girih]'); assert(await p.isDisabled('.sh-one .sh-b1')); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+      await g(() => xOpenShopItem('b_coffee')); await p.waitForSelector('.sh-one'); await done(p);
+    }
+  },
+  async 'studiya: to\'plam, savat, o\'z rangi, tasodifiy; rang yorug\' rejimda ham ishlaydi'() {
+    for (const w of [390, 1366]) {
+      const p = await open({ w }), g = (f, a) => p.evaluate(f, a);
+      await g(() => { S.simple = { on: 0 }; S.coins = 500; S.gems = 9; S.shop = { owned: [], lvGifts: [1, 2, 3, 4, 5, 6, 7], lvGiftsV: 2 }; document.body.classList.add('light'); save(); xOpenHub('shop'); });
+      await p.click('[data-set=latte]'); await p.click('.st-sum'); assert.strictEqual(await p.locator('.st-cart div').count(), 7); await p.click('.st-cart [data-del="0"]'); assert.strictEqual(await p.locator('.st-cart div').count(), 6);
+      const sum = await g(() => +document.querySelector('.st-sum b').textContent.match(/\d+/)[0]);
+      await p.click('.sh-st [data-tab=color]'); await p.click('.st-own-b'); await p.click('.st-sw [data-c]:nth-child(5)'); assert.strictEqual(await g(() => +document.querySelector('.st-sum b').textContent.match(/\d+/)[0]), sum + 55);
+      await p.click('.sh-st .sh-b1'); await p.waitForTimeout(400);
+      const r = await g(() => [500 - S.coins, S.shop.wall, S.shop.theme, S.shop.custom.accent, getComputedStyle(document.body).getPropertyValue('--accent').trim()]);
+      assert.strictEqual(r[0], sum + 55); assert.strictEqual(r[1], 'w_latte'); assert.strictEqual(r[2], 'c_custom'); assert.strictEqual(r[3], r[4]);
+      await p.click('.sh-studio'); assert(await p.isDisabled('.sh-st .sh-b1')); await p.click('[data-r=rnd]'); await p.click('[data-r=back]'); assert(await p.isDisabled('.sh-st .sh-b1')); await p.keyboard.press('Escape'); await p.waitForTimeout(300); assert(!await p.isVisible('.sh-st')); await done(p);
+    }
+  },
   async 'hamma bo\'lim ochiladi, sahifa yoniga chiqib ketmaydi'() {
     for (const w of [390, 1366]) {
       const p = await open({ w }); await p.evaluate(() => { S.simple = { on: 0 }; save(); });

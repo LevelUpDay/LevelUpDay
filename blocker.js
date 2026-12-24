@@ -1,7 +1,7 @@
 // ============================================================
 // 🛡 FOCUSGATE — ilova va sayt blokeri (LevelUpDay ichida).
 // Ishlash tartibi:
-//   • Windows'da Focusgate.exe (focusgate-agent/) faol oynani kuzatadi, vaqtni hisoblaydi va bloklaydi.
+//   • Windows'da App-blocker.exe (focusgate-agent/) faol oynani kuzatadi, vaqtni hisoblaydi va bloklaydi.
 //   • Agent ↔ server: supabase/functions/focusgate (ulash + sinxronlash). Jadvallar: fg_devices, fg_usage, fg_config.
 //   • Bu sahifa: statistika (fg_usage), limitlar/fokus (fg_config.config) — agent 30 soniyada qabul qiladi.
 //   • Kompyuter ulanmagan bo'lsa — ulash yo'riqnomasi va namuna (DEMO) ko'rinish.
@@ -12,14 +12,14 @@
   function L(uz, en, ru) { try { if (typeof _cl === 'function') return _cl(uz, en, ru); } catch (e) {} return uz; }
   function E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function T(a) { return L(a[0], a[1], a[2]); }
-  var AGENT_VERSION = '0.6.8'; // downloads/version.json bilan bir xil bo'lsin
+  var AGENT_VERSION = '0.6.9'; // downloads/version.json bilan bir xil bo'lsin
   var FOCUS_XP_DAY_CAP = 30; // 🧢 Fokusdan kuniga olinadigan eng ko'p XP — ertasi kuni qayta ochiladi
   var DOWNLOAD_URL = 'downloads/Focusgate.exe?v=' + AGENT_VERSION;
   // 🐧 Linux: bir qatorli o'rnatish (arxitekturani o'zi tanlaydi, sha256 ni tekshiradi) yoki to'g'ridan-to'g'ri fayl
   var LINUX_CMD = 'curl -fsSL https://levelupday.github.io/LevelUpDay/downloads/install-linux.sh | sh';
   var LINUX_URL = 'downloads/focusgate-linux-amd64?v=' + AGENT_VERSION;
   var IS_LINUX = /Linux/.test(navigator.userAgent || '') && !/Android|CrOS/.test(navigator.userAgent || '');
-  // ✅ Focusgate kuzatuvchilari (Windows dasturi Focusgate.exe va brauzer kengaytmasi ZIP) — Focusgate bo'limida yuklab olinadi.
+  // ✅ Focusgate kuzatuvchilari (Windows dasturi App-blocker.exe va brauzer kengaytmasi ZIP) — Focusgate bo'limida yuklab olinadi.
   var DOWNLOADS_ON = true;
   function soonCard() {
     return '<div class="fg-card fg-connect fg-soon"><div class="fg-connect-h"><span>⏳</span><div><b>' + E(L('Kompyuter va telefon ilovasi — tez kunda', 'Computer & phone apps — coming soon', 'Приложения для компьютера и телефона — скоро')) + '</b>' +
@@ -512,10 +512,10 @@
       '<button type="button" class="fg-link" data-fg-connany>' + E(L('Baribir shu yerda yuklab olish', 'Download here anyway', 'Всё равно скачать здесь')) + '</button></div>';
     return '<div class="fg-card fg-connect"><div class="fg-connect-h"><span>💻</span><div><b>' + E(L('Kompyuteringizni ulang', 'Connect your computer', 'Подключите компьютер')) + '</b><small>' + E((linux ? 'Linux' : 'Windows 10/11') + ' · ' + L('bepul', 'free', 'бесплатно') + ' · ' + (linux ? '10' : '7') + ' ' + L('MB', 'MB', 'МБ') + ' · v' + AGENT_VERSION) + '</small></div>' + osTabs() + '</div>' +
       (linux ? linuxSteps(signed) : '<ol class="fg-steps">' +
-      '<li><b>' + E(L('Dasturni yuklab oling', 'Download the app', 'Скачайте программу')) + '</b><small>' + E(L('Fayl nomi: Focusgate.exe', 'File name: Focusgate.exe', 'Имя файла: Focusgate.exe')) + '</small></li>' +
+      '<li><b>' + E(L('Dasturni yuklab oling', 'Download the app', 'Скачайте программу')) + '</b><small>' + E(L('Fayl nomi: App-blocker.exe', 'File name: App-blocker.exe', 'Имя файла: App-blocker.exe')) + '</small></li>' +
       '<li><b>' + E(L('Ishga tushiring', 'Run it', 'Запустите')) + '</b><small>' + E(L('Windows ogohlantirsa: "Подробнее / More info" → "Run anyway".', 'If Windows warns you: More info → Run anyway.', 'Если Windows предупредит: «Подробнее» → «Выполнить в любом случае».')) + '</small></li>' +
       '<li><b>' + E(L('Brauzer ochiladi — "Ulash" ni bosing', 'Your browser opens — press "Connect"', 'Откроется браузер — нажмите «Подключить»')) + '</b>' + login + '</li></ol>' +
-      '<a class="fg-btn big fg-dl" href="' + DOWNLOAD_URL + '" download="Focusgate.exe" rel="noopener">⬇ ' + E(L('Windows uchun yuklab olish', 'Download for Windows', 'Скачать для Windows')) + '</a>') + code + '</div>';
+      '<a class="fg-btn big fg-dl" href="' + DOWNLOAD_URL + '" download="App-blocker.exe" rel="noopener">⬇ ' + E(L('Windows uchun yuklab olish', 'Download for Windows', 'Скачать для Windows')) + '</a>') + code + '</div>';
   }
   function nav() {
     var tabs = [['today', '📊', ['Bugun', 'Today', 'Сегодня']], ['limits', '🚫', ['Bloklash', 'Block', 'Блокировка']], ['block', '🎯', ['Fokus', 'Focus', 'Фокус']], ['compete', '🏆', ['Reyting', 'Ranking', 'Рейтинг']]];
@@ -537,7 +537,7 @@
   function metricVal(a) { return UI.metric === 'opens' ? (a.o || 0) : a.m; }
   function metricFmt(v) { return UI.metric === 'opens' ? fmtN(v) : fmt(v); }
 
-  // 🧭 Sozlash bosqichlari: akkaunt → kompyuter (Focusgate.exe) → brauzer kengaytmasi
+  // 🧭 Sozlash bosqichlari: akkaunt → kompyuter (App-blocker.exe) → brauzer kengaytmasi
   function setupSteps() {
     var pc = FG.devices.some(function (d) { return devKind(d) === 'pc'; }), ext = FG.devices.some(function (d) { return devKind(d) === 'ext'; });
     return [
@@ -1158,7 +1158,7 @@
     if (!real() || !DOWNLOADS_ON) return '';
     var pcs = FG.devices.filter(function (d) { return devKind(d) === 'pc' && !FG.devices.some(function (x) { return x.parent_id === d.id; }); });
     var inc = FG.devices.filter(function (d) { return devKind(d) === 'ext' && d.incognito === false; });
-    if (hasExt() && !pcs.length) return inc.length ? '<div class="fg-extnote"><span>🕶</span><div><b>' + E(L('Inkognitoda bloklar ishlamaydi', 'Blocks are off in incognito', 'В инкогнито блокировка не работает')) + '</b><small>' + E(L('chrome://extensions → Focusgate → "Details" → "Allow in Incognito" ni yoqing', 'chrome://extensions → Focusgate → Details → turn on "Allow in Incognito"', 'chrome://extensions → Focusgate → «Подробнее» → «Разрешить в режиме инкогнито»')) + '</small></div></div>' : '';
+    if (hasExt() && !pcs.length) return inc.length ? '<div class="fg-extnote"><span>🕶</span><div><b>' + E(L('Inkognitoda bloklar ishlamaydi', 'Blocks are off in incognito', 'В инкогнито блокировка не работает')) + '</b><small>' + E(L('chrome://extensions → App blocker → "Details" → "Allow in Incognito" ni yoqing', 'chrome://extensions → App blocker → Details → turn on "Allow in Incognito"', 'chrome://extensions → App blocker → «Подробнее» → «Разрешить в режиме инкогнито»')) + '</small></div></div>' : '';
     return '<div class="fg-extnote"><span>🧩</span><div><b>' + E(L('Saytlar uchun kengaytma kerak', 'Sites need the browser extension', 'Для сайтов нужно расширение')) + '</b><small>' + E(pcs.length && hasExt() ? pcs.map(devName).join(', ') + ' — ' + L('kengaytma ulanmagan', 'no extension connected', 'расширение не подключено') : L('Usiz ba\'zi saytlar ochilib ketishi mumkin.', 'Without it some sites may slip through.', 'Без него часть сайтов может открываться.')) + '</small></div><button type="button" class="fg-btn sm" data-fg-extinstall>' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div>';
   }
   // Kamroq ishlatiladigan imkoniyatlar — yopiq qatorlarda
@@ -1429,7 +1429,7 @@
   function getCards() {
     if (!DOWNLOADS_ON) return '';
     return '<div class="fg-get">' +
-      '<div class="fg-card fg-get-c"><span class="fg-get-ic">🪟</span><b>' + E(L('Windows uchun App blocker', 'App blocker for Windows', 'App blocker для Windows')) + '</b><span>' + E(L('Dasturlarni kuzatadi va bloklaydi. Soat yonida (tray) ishlaydi.', 'Tracks and blocks programs. Lives in the system tray.', 'Отслеживает и блокирует программы. Работает в трее.')) + '</span><a class="fg-btn" href="' + DOWNLOAD_URL + '" download="Focusgate.exe" rel="noopener">⬇ ' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a></div>' +
+      '<div class="fg-card fg-get-c"><span class="fg-get-ic">🪟</span><b>' + E(L('Windows uchun App blocker', 'App blocker for Windows', 'App blocker для Windows')) + '</b><span>' + E(L('Dasturlarni kuzatadi va bloklaydi. Soat yonida (tray) ishlaydi.', 'Tracks and blocks programs. Lives in the system tray.', 'Отслеживает и блокирует программы. Работает в трее.')) + '</span><a class="fg-btn" href="' + DOWNLOAD_URL + '" download="App-blocker.exe" rel="noopener">⬇ ' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a></div>' +
       '<div class="fg-card fg-get-c"><span class="fg-get-ic">🐧</span><b>' + E(L('Linux uchun App blocker', 'App blocker for Linux', 'App blocker для Linux')) + '</b><span>' + E(L('Ubuntu, Mint, Fedora va boshqalar. Terminalda bitta buyruq bilan o\'rnatiladi.', 'Ubuntu, Mint, Fedora and more. Installs with one terminal command.', 'Ubuntu, Mint, Fedora и др. Ставится одной командой в терминале.')) + '</span><button type="button" class="fg-btn" data-fg-linuxsheet>🐧 ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div>' +
       '<div class="fg-card fg-get-c"><span class="fg-get-ic">🧩</span><b>' + E(L('Brauzer kengaytmasi', 'Browser extension', 'Расширение браузера')) + '</b><span>' + E(L('Shorts, Reels va sayt ichidagi bo\'limlarni bloklash.', 'Blocks Shorts, Reels and in-site sections.', 'Блокирует Shorts, Reels и разделы сайтов.')) + '</span><button type="button" class="fg-btn" data-fg-extinstall>⬇ ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div></div>';
   }
@@ -1468,7 +1468,7 @@
       sec('focus', '🏆', L('Fokus va reyting', 'Focus & ranking', 'Фокус и рейтинг'), L('Mukofot va do\'stlarga ko\'rinish', 'Rewards and what friends see', 'Награды и видимость для друзей'), settingsRows(['linkFocus', 'reward', 'share', 'shareScreen', 'focusPing'])) +
       sec('other', '⚙️', L('Boshqa', 'Other', 'Другое'), L('Til, kategoriyalar, zaxira, diagnostika', 'Language, categories, backup, diagnostics', 'Язык, категории, резерв, диагностика'), settingsRows(['track']) + otherRows() + (real() ? hiddenCardHtml() + linkRow('data-fg-cats', '🗂', L('Kategoriyalar', 'Categories', 'Категории')) + linkRow('data-fg-backup', '💾', L('Zaxira', 'Backup', 'Резервная копия')) + linkRow('data-fg-diag', '🩺', L('Diagnostika', 'Diagnostics', 'Диагностика')) : '')) + '</div>';
   }
-  var EXT_VERSION = '0.6.8'; // downloads/version.json → ext
+  var EXT_VERSION = '0.6.9'; // downloads/version.json → ext
   function selHtml(attr, val, opts) { return '<select class="fg-sel" ' + attr + '>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + E(o[1]) + '</option>'; }).join('') + '</select>'; }
   // 🌙 Tungi jim rejim (cfg.quiet; cfg.tzOff — server Telegram uchun)
   function quietRow() {
@@ -1999,7 +1999,7 @@
     openSheet('<h3>🧩 ' + E(L('Kengaytmani o\'rnatish', 'Install the extension', 'Установка расширения')) + '</h3>' +
       '<p class="fg-p">' + E(L('5 daqiqalik ish. Chrome, Edge, Brave, Opera va Yandex brauzerlarida (Windows va Linux) ishlaydi. Faqat kompyuterda.', 'Takes 5 minutes. Works in Chrome, Edge, Brave, Opera and Yandex (Windows and Linux). Computer only.', 'Займёт 5 минут. Работает в Chrome, Edge, Brave, Opera и Яндекс. Только на компьютере.')) + '</p>' +
       '<div class="fg-guide">' +
-      step(1, E(L('ZIP faylni yuklab oling', 'Download the ZIP', 'Скачайте ZIP')), '<a class="fg-btn sm" href="' + EXT_URL + '" download="focusgate-extension.zip">⬇ focusgate-extension.zip</a>') +
+      step(1, E(L('ZIP faylni yuklab oling', 'Download the ZIP', 'Скачайте ZIP')), '<a class="fg-btn sm" href="' + EXT_URL + '" download="app-blocker-extension.zip">⬇ app-blocker-extension.zip</a>') +
       step(2, E(L('ZIP ni oching (papkaga chiqaring)', 'Extract the ZIP', 'Распакуйте ZIP')),
         E(L('Yuklanmalar papkasida ZIP ustiga sichqonchaning o\'ng tugmasi → ', 'In Downloads, right-click the ZIP → ', 'В «Загрузках» правой кнопкой по ZIP → ')) + q('Извлечь все…', 'Extract All…') + ' → ' + q('Извлечь', 'Extract') + '. ' +
         E(L('"focusgate-extension" papkasi paydo bo\'ladi — ichida manifest.json bor.', 'You get a "focusgate-extension" folder with manifest.json inside.', 'Появится папка «focusgate-extension» с manifest.json внутри.'))) +
@@ -2010,10 +2010,10 @@
       step(4, q('Загрузить распакованное', 'Load unpacked') + E(L(' tugmasini bosing va papkani tanlang', ' — then choose the folder', ' — и выберите папку')),
         E(L('2-qadamdagi "focusgate-extension" papkasini tanlang (ichiga kirib, manifest.json ko\'rinadigan papka) → ', 'Pick the "focusgate-extension" folder from step 2 (the one where manifest.json is visible) → ', 'Выберите папку «focusgate-extension» из шага 2 (ту, где виден manifest.json) → ')) + q('Выбор папки', 'Select Folder'), 'ext-2.png') +
       step('✓', E(L('Tayyor! LevelUpDay o\'zi ochiladi — "Ulash" ni bosing', 'Done! LevelUpDay opens — press "Connect"', 'Готово! Откроется LevelUpDay — нажмите «Подключить»')),
-        E(L('Qulaylik uchun: brauzerning o\'ng yuqorisidagi 🧩 belgisi → Focusgate yonidagi 📌 — belgi doim ko\'rinib turadi.', 'Tip: click 🧩 in the top-right of the browser → 📌 next to Focusgate to keep it visible.', 'Совет: 🧩 справа вверху браузера → 📌 рядом с Focusgate, чтобы значок был всегда виден.')), 'ext-3.png') +
+        E(L('Qulaylik uchun: brauzerning o\'ng yuqorisidagi 🧩 belgisi → App blocker yonidagi 📌 — belgi doim ko\'rinib turadi.', 'Tip: click 🧩 in the top-right of the browser → 📌 next to App blocker to keep it visible.', 'Совет: 🧩 справа вверху браузера → 📌 рядом с App blocker, чтобы значок был всегда виден.')), 'ext-3.png') +
       '</div>' +
       '<details class="fg-trouble"' + (/Firefox\//.test(navigator.userAgent) ? ' open' : '') + '><summary>🦊 Firefox</summary><ol class="fg-ff">' +
-        '<li>' + E(L('Firefox uchun faylni yuklab oling:', 'Download the Firefox build:', 'Скачайте версию для Firefox:')) + ' <a class="fg-btn sm" href="downloads/focusgate-firefox.zip" download="focusgate-firefox.zip">⬇ focusgate-firefox.zip</a></li>' +
+        '<li>' + E(L('Firefox uchun faylni yuklab oling:', 'Download the Firefox build:', 'Скачайте версию для Firefox:')) + ' <a class="fg-btn sm" href="downloads/focusgate-firefox.zip" download="app-blocker-firefox.zip">⬇ app-blocker-firefox.zip</a></li>' +
         '<li>' + E(L('Manzil qatoriga yozing:', 'Type in the address bar:', 'Введите в адресной строке:')) + ' <code class="fg-code-in">about:debugging#/runtime/this-firefox</code></li>' +
         '<li>' + E(L('"Load Temporary Add-on…" → yuklangan ZIP faylni tanlang (ochish shart emas).', '"Load Temporary Add-on…" → pick the downloaded ZIP (no need to extract).', '«Загрузить временное дополнение…» → выберите скачанный ZIP (распаковывать не нужно).')) + '</li></ol>' +
         '<small class="fg-p">' + E(L('Firefox imzolanmagan kengaytmani faqat brauzer yopilguncha ishlatadi — qayta ochganda 3-qadamni takrorlang. Mozilla imzolagan doimiy versiya chiqqach, bir bosishda o\'rnatiladi.', 'Firefox keeps an unsigned extension only until the browser closes — repeat step 3 after restarting. Once the Mozilla-signed version is out, it will install in one click.', 'Firefox держит неподписанное расширение только до закрытия браузера — после перезапуска повторите шаг 3. Когда выйдет подписанная Mozilla версия, установка будет в один клик.')) + '</small></details>' +
@@ -2031,7 +2031,7 @@
   function statsCardHtml() {
     if (!real()) return '<div class="fg-emb-h"><span class="fg-emb-ic">' + SHIELD.replace(/26/g, '18') + '</span><div><b>' + E(L('Ekran vaqti', 'Screen time', 'Экранное время')) + '</b><small>App blocker · ' + E(L('ulanmagan', 'not connected', 'не подключено')) + '</small></div>' +
       '<button type="button" class="fg-emb-more" data-fg-go="today">' + E(L('Ulash', 'Connect', 'Подключить')) + ' ›</button></div>' +
-      '<div class="fg-empty sm">💻 ' + E(L('Statistika uchun kompyuterga Focusgate.exe yoki brauzerga kengaytmani o\'rnating.', 'Install Focusgate.exe on your PC or the browser extension to see stats.', 'Установите Focusgate.exe на ПК или расширение браузера, чтобы видеть статистику.')) + '</div>';
+      '<div class="fg-empty sm">💻 ' + E(L('Statistika uchun kompyuterga App-blocker.exe yoki brauzerga kengaytmani o\'rnating.', 'Install App-blocker.exe on your PC or the browser extension to see stats.', 'Установите App-blocker.exe на ПК или расширение браузера, чтобы видеть статистику.')) + '</div>';
     var dm = dayModel(0), total = dm.apps.reduce(function (s, a) { return s + a.m; }, 0), max = Math.max.apply(null, dm.hours.concat([0.0001]));
     var week = weekOf(null), prev = week.slice(0, 6).filter(function (x) { return x > 0; });
     var avg = prev.length ? prev.reduce(function (s, x) { return s + x; }, 0) / prev.length : 0;
@@ -2061,13 +2061,13 @@
         (bd.length > 1 ? '<span>👥 #' + rank + ' / ' + bd.length + '</span>' : '') + '<i>›</i></button>';
     } else if (sbOk() && real()) loadSocial();
     if (over.length) h += '<button type="button" class="fg-emb-warn" data-fg-go="limits">⛔ ' + E(over.map(function (x) { return x.label || labelOf(x.app); }).join(', ')) + ' — ' + E(L('limit tugadi', 'limit reached', 'лимит исчерпан')) + ' ›</button>';
-    if (!real() && DOWNLOADS_ON) h += '<a class="fg-emb-cta" href="' + DOWNLOAD_URL + '" download="Focusgate.exe" rel="noopener">💻 ' + E(L('Haqiqiy statistika uchun kompyuterni ulang — Focusgate.exe', 'Connect your PC for real stats — Focusgate.exe', 'Подключите ПК для реальной статистики — Focusgate.exe')) + ' ⬇</a>';
+    if (!real() && DOWNLOADS_ON) h += '<a class="fg-emb-cta" href="' + DOWNLOAD_URL + '" download="App-blocker.exe" rel="noopener">💻 ' + E(L('Haqiqiy statistika uchun kompyuterni ulang — App-blocker.exe', 'Connect your PC for real stats — App-blocker.exe', 'Подключите ПК для реальной статистики — App-blocker.exe')) + ' ⬇</a>';
     return h;
   }
   function settingsCardHtml() {
     var c = cfg();
     var nL = (c.rules || []).filter(function (x) { return x.on; }).length, nF = (c.focusApps || []).filter(function (x) { return x.on; }).length;
-    return (real() || !DOWNLOADS_ON ? '' : '<div class="fg-emb-note">💻 ' + E(L('Kompyuter hali ulanmagan — quyidan Focusgate.exe ni yuklab oling.', 'No computer connected yet — download Focusgate.exe below.', 'Компьютер ещё не подключён — скачайте Focusgate.exe ниже.')) + '</div>') +
+    return (real() || !DOWNLOADS_ON ? '' : '<div class="fg-emb-note">💻 ' + E(L('Kompyuter hali ulanmagan — quyidan App-blocker.exe ni yuklab oling.', 'No computer connected yet — download App-blocker.exe below.', 'Компьютер ещё не подключён — скачайте App-blocker.exe ниже.')) + '</div>') +
       '<div class="fg-emb-set">' + settingsRows() + '</div>' + devicesHtml() +
       '<div class="fg-emb-links">' +
       '<button type="button" data-fg-go="limits"><span>🚫</span><b>' + E(L('Bloklash', 'Block', 'Блокировка')) + '</b><small>' + nL + ' ' + E(L('faol', 'active', 'активно')) + '</small><i>›</i></button>' +

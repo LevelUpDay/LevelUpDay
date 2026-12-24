@@ -118,10 +118,12 @@ html[data-lay="3"] #view-tasks:not([style*="none"]) { display: flex !important; 
 html[data-lay="3"] #view-tasks > * { flex: 0 0 100%; min-width: 0; margin: 0; box-sizing: border-box; }
 html[data-lay="3"] #view-tasks > .add-task-btn { display: none; } /* o'rniga doimiy katta "+" */
 html[data-lay="3"] #view-tasks > :is(#daily-section, #once-section, #future-section) { flex: 1 1 min(100%, 340px); padding: 6px 18px 8px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); }
+html[data-lay="3"][data-x-ui] #view-tasks > :is(#daily-section, #once-section, #future-section) { padding: 0; background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
 html[data-lay="3"] #view-tasks > :is(#daily-section, #once-section, #future-section) > .section-title { margin: 12px 0 8px; font-size: 18px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text) !important; }
 html[data-lay="3"] #view-tasks .task-list { display: block; }
-html[data-lay="3"] #view-tasks .task-list > .task-card { margin: 0; padding: 13px 0 !important; border: 0 !important; border-top: 1px solid var(--border) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; transform: none; }
-html[data-lay="3"] #view-tasks .task-list > .task-card.has-label { border-radius: 10px !important; padding-left: 16px !important; background: color-mix(in srgb, var(--tk-label) 14%, transparent) !important; box-shadow: inset 5px 0 0 var(--tk-label) !important; }
+html[data-lay="3"][data-x-ui] #view-tasks .task-list { display: flex; flex-direction: column; gap: 9px; } html[data-lay="3"][data-x-ui] #view-tasks .task-list > .task-card { margin: 0; padding: 13px 14px; } /* do'kondagi karta ko'rinishi: har vazifa alohida karta */
+html[data-lay="3"]:not([data-x-ui]) #view-tasks .task-list > .task-card { margin: 0; padding: 13px 0 !important; border: 0 !important; border-top: 1px solid var(--border) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; transform: none; }
+html[data-lay="3"]:not([data-x-ui]) #view-tasks .task-list > .task-card.has-label { border-radius: 10px !important; padding-left: 16px !important; background: color-mix(in srgb, var(--tk-label) 14%, transparent) !important; box-shadow: inset 5px 0 0 var(--tk-label) !important; }
 html[data-lay="3"] .task-card .check-btn { order: 5; width: 34px; height: 34px; border-width: 2.5px; border-radius: 12px; }
 html[data-lay="3"] .task-card .check-btn:not(.checked):hover { border-color: var(--accent); }
 html[data-lay="3"] .task-name { font-size: 15.5px; font-weight: 600; }
@@ -132,7 +134,7 @@ html[data-lay="3"] .all-toggle { border-radius: 999px; background: var(--surface
 
 /* ---------- Kartalar, tugmalar ---------- */
 html[data-lay="3"]:not(.design-fx) body.light :is(.lu-pri, .x-btn, .lub-spin-btn) { text-shadow: none; }
-html[data-lay="3"]:not([data-x-ui]) :is(.x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .lu-card, .chest-item, .stat) { border-radius: 20px !important; box-shadow: none; }
+html[data-lay="3"]:not([data-x-ui]) :is(.x-card, .x-sec, .x-feed-it, .th-it, .lu-card, .chest-item, .stat) { border-radius: 20px !important; box-shadow: none; }
 html[data-lay="3"] .modal { border-radius: 26px; }
 html[data-lay="3"]:not(.design-fx) body :is(.modal, .toast, #undo-toast, .luw-toast) { background: var(--surface); }
 

@@ -21,6 +21,9 @@
 //   u_done   — Bajarildi!: vazifa belgilanganda belgi atrofida halqa va uchqunlar (DOM)
 //   u_shimmer — Progress nuri: progress chiziqlari bo'ylab nur yuguradi (CSS)
 // 🗄 Olib tashlangan (do'konda yo'q, egalariga narxi qaytariladi): u_magnet, u_cross, u_star, u_target
+//   u_press  — Yumshoq bosish: tugma/karta bosilganda sal kichrayadi (CSS)
+//   u_casc   — Navbat bilan: bo'lim ochilganda kartalar birin-ketin chiqadi (CSS, .lu-casc)
+//   u_lift   — Ko'tariluvchi kartalar: sichqoncha ostida karta sal ko'tariladi (CSS)
 // Egalik: S.shop.owned (id), yoqilganlar: S.shop.ufx = [id...] — app_state orqali sinxronlanadi.
 // Hech bir effekt bosishlarni to'smaydi (pointer-events: none), "harakatni kamaytirish" va
 // dizayn animatsiyasi toggle'iga (LUDesign.anim) bo'ysunadi. script.js dan KEYIN, extras.js dan OLDIN yuklanadi.
@@ -71,6 +74,15 @@
     if (it.coins) it.coins = Math.max(5, Math.round(it.coins * 0.36 / 5) * 5);
     if (it.gems) it.gems = Math.max(1, Math.round(it.gems * 0.36 * 1.3)); // 💎 olmos narxlari tangadan farqli 30% qimmatroq
   });
+  // 🗄 Sotuvdan olingan (saytga mos emas): sotib olganlarda ishlayveradi, boshqalarga ko'rinmaydi
+  CAT.forEach(function (it) { it.old = ['u_wave', 'u_trail', 'u_spot', 'u_tilt', 'u_bubble', 'u_emoji', 'u_snow', 'u_neon', 'u_fly'].indexOf(it.id) !== -1; });
+  CAT.push(
+    { id: 'u_press', key: 'press', icon: '👆', coins: 35, n: ['Yumshoq bosish', 'Soft press', 'Мягкое нажатие'],
+      d: ['Tugma va kartalar bosilganda sezilib ichiga botadi', 'Buttons and cards gently sink when you press them', 'Кнопки и карточки мягко проседают при нажатии'] },
+    { id: 'u_casc', key: 'casc', icon: '🪜', coins: 45, n: ['Navbat bilan', 'One by one', 'По очереди'],
+      d: ['Bo\'lim ochilganda kartalar birin-ketin chiqadi', 'Cards appear one after another when a section opens', 'При открытии раздела карточки появляются одна за другой'] },
+    { id: 'u_lift', key: 'lift', icon: '🎈', coins: 40, desktop: true, n: ['Ko\'tariluvchi kartalar', 'Lifting cards', 'Приподнятые карточки'],
+      d: ['Sichqoncha ustiga kelganda karta sekin ko\'tariladi', 'Cards rise a little under the mouse', 'Карточка чуть поднимается под курсором'] });
   function byId(id) { for (var i = 0; i < CAT.length; i++) if (CAT[i].id === id) return CAT[i]; return null; }
   function byKey(k) { for (var i = 0; i < CAT.length; i++) if (CAT[i].key === k) return CAT[i]; return null; }
   function priceTxt(it) { return it.gems ? it.gems + ' 💎' : it.coins + ' 🪙'; }
@@ -460,7 +472,7 @@
   // =========================================================
   // 8) Spotlight — hover qilingan karta ustiga bitta fixed qatlam: radial yorug'lik + chegara nuri
   // =========================================================
-  var SPOT_SEL = '.task-card, .settings-sub-card, .settings-info-card, .pc-card, .xst-card, .x-card, .quests-card, #calendar-section, #goals-calendar-section, .lu-card, .x-sec, .x-shop-it, .stat, .th-it, .fd-card, [data-spot]';
+  var SPOT_SEL = '.task-card, .settings-sub-card, .settings-info-card, .pc-card, .xst-card, .x-card, .quests-card, #calendar-section, #goals-calendar-section, .lu-card, .x-sec, .sh-it, .stat, .th-it, .fd-card, [data-spot]';
   var SL = { on: false, el: null, card: null, x: 0, y: 0, raf: 0 };
   function slBuild() {
     if (SL.el) return SL.el;
@@ -607,7 +619,7 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) p2Kick(); });
 
   // --- Ripple: tugma ustida "siyoh" to'lqini (alohida fixed qatlam — tugma ichiga hech narsa qo'shilmaydi)
-  var RP_SEL = 'button, .tab, [role="button"], .x-sec, .task-card, .x-shop-it, .x-tchip, .lu-card';
+  var RP_SEL = 'button, .tab, [role="button"], .x-sec, .task-card, .sh-it, .x-tchip, .lu-card';
   var RP = { on: false };
   document.addEventListener('pointerdown', function (e) {
     if (!RP.on || e.button > 0 || !motionOK()) return;
@@ -624,7 +636,7 @@
   }, { capture: true, passive: true });
 
   // --- 3D Tilt: kartalar kursor tomonga egiladi (faqat sichqoncha)
-  var TILT_SEL = '.task-card, .x-card, .x-sec, .stat, .x-shop-it, .fd-card, .th-it, .dz-card, .badge-card, .lu-card';
+  var TILT_SEL = '.task-card, .x-card, .x-sec, .stat, .sh-it, .fd-card, .th-it, .dz-card, .badge-card, .lu-card';
   var TL = { on: false, el: null, raf: 0, x: 0, y: 0 };
   function tlReset(el) { if (!el) return; el.classList.remove('lu-tilt'); el.style.removeProperty('--tx'); el.style.removeProperty('--ty'); el.style.removeProperty('--tgx'); el.style.removeProperty('--tgy'); }
   function tlTick() {
@@ -667,12 +679,13 @@
   }, true);
 
   // --- 🌫️ Silliq o'tishlar: bo'lim almashganda ko'rinadigan bo'limga animatsiya klassi
-  var FD = { on: false, last: null };
+  var FD = { on: false, last: null }, CS_ON = false;
   try {
     new MutationObserver(function () {
       var tab = root.getAttribute('data-tab'); if (tab === FD.last) return; FD.last = tab;
-      if (!FD.on || !motionOK()) return;
+      if (!(FD.on || CS_ON) || !motionOK()) return;
       var v = document.getElementById('view-' + tab); if (!v) return;
+      if (CS_ON) { v.classList.remove('lu-casc'); void v.offsetWidth; v.classList.add('lu-casc'); setTimeout(function () { v.classList.remove('lu-casc'); }, 900); if (!FD.on) return; }
       v.classList.remove('lu-fade-in'); void v.offsetWidth; v.classList.add('lu-fade-in');
       setTimeout(function () { v.classList.remove('lu-fade-in'); }, 500);
     }).observe(root, { attributes: true, attributeFilter: ['data-tab'] });
@@ -691,6 +704,8 @@
   function sync() {
     DN.on = enabled('u_done');
     FD.on = enabled('u_fade');
+    CS_ON = enabled('u_casc');
+    root.classList.toggle('lu-fx-press', enabled('u_press') && motionOK()); root.classList.toggle('lu-fx-lift', enabled('u_lift') && finePointer() && motionOK());
     root.classList.toggle('lu-fx-shine', enabled('u_shine'));
     root.classList.toggle('lu-fx-shimmer', enabled('u_shimmer'));
     SP.on = enabled('u_spark');
@@ -734,6 +749,9 @@
   // ---------- Do'kon preview'lari (CSS animatsiyali; sichqoncha olib kelinganda demo) ----------
   function previewHtml(key) {
     if (key === 'spark') return '<div class="fxp fxp-spark" data-fxdemo="spark">' + new Array(9).join('<i></i>') + '</div>';
+    if (key === 'press') return '<div class="fxp fxp-press"><span class="fxp-btn">+ Add</span></div>';
+    if (key === 'casc') return '<div class="fxp fxp-casc"><i></i><i></i><i></i></div>';
+    if (key === 'lift') return '<div class="fxp fxp-lift"><span class="fxp-card"><b></b><b></b></span></div>';
     if (key === 'shine') return '<div class="fxp fxp-shine"><span class="fxp-btn">+ Add</span></div>';
     if (key === 'fade') return '<div class="fxp fxp-fade"><span class="fxp-card"><b></b><b></b></span></div>';
     if (key === 'done') return '<div class="fxp fxp-done"><span class="fxp-chk">✓</span><b></b>' + new Array(9).join('<i></i>') + '</div>';
@@ -771,7 +789,7 @@
     var h = '<div class="dz-title" style="margin-top:16px">✨ ' + esc3(L('UI effektlar', 'UI effects', 'UI-эффекты')) + '</div><div class="lu-fx-set">';
     var fine = finePointer(), mo = motionOK();
     CAT.forEach(function (it) {
-      var own = owned(it.id), on = enabled(it.id);
+      var own = owned(it.id), on = enabled(it.id); if (it.old && !own) return;
       var note = it.desktop && !fine ? L('Faqat kompyuterda (sichqoncha)', 'Desktop / mouse only', 'Только с мышью') :
         (!mo && it.key !== 'cross' ? L('Animatsiya o\'chiq — effekt to\'xtatilgan', 'Animation is off — paused', 'Анимация выключена — пауза') : L(it.d[0], it.d[1], it.d[2]));
       h += '<div class="lu-fx-row"><span class="lu-fx-ic">' + it.icon + '</span><div class="lu-fx-tx"><div class="lu-fx-n">' + esc3(L(it.n[0], it.n[1], it.n[2])) + '</div>' +
@@ -800,7 +818,7 @@
   [reduceMQ, fineMQ].forEach(function (mq) { if (!mq) return; if (mq.addEventListener) mq.addEventListener('change', onMQ); else if (mq.addListener) mq.addListener(onMQ); });
 
   window.LUFx = {
-    catalog: function () { return CAT.map(function (it) { return { id: it.id, key: it.key, icon: it.icon, n: it.n.slice(), d: it.d.slice(), coins: it.coins, gems: it.gems, desktop: !!it.desktop }; }); },
+    catalog: function () { return CAT.map(function (it) { return { id: it.id, key: it.key, icon: it.icon, n: it.n.slice(), d: it.d.slice(), coins: it.coins, gems: it.gems, desktop: !!it.desktop, old: !!it.old }; }); },
     enabled: enabled, owned: owned, toggle: toggle, sync: sync, previewHtml: previewHtml, settingsHtml: settingsHtml, demo: demo,
     byKey: byKey, finePointer: finePointer
   };

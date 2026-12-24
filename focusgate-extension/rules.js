@@ -1,4 +1,4 @@
-// Focusgate kengaytmasi — qoidalar (Windows agentidagi core.go bilan bir xil mantiq).
+// App blocker kengaytmasi — qoidalar (Windows agentidagi core.go bilan bir xil mantiq).
 // Kalitlar: mashhur saytlar "site:youtube", boshqalari "site:<domen>" (masalan "site:kun.uz").
 
 export const KNOWN = [

@@ -5,7 +5,7 @@
 //   .lu-pri   — fon rangi accent bo'lgan asosiy tugma (oynalar ichida ham)
 (function () {
   'use strict';
-  var KNOWN = '.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .fd-card, .dz-card, .badge-card, .add-task-btn, #level-panel';
+  var KNOWN = '.task-card, .stat, .x-card, .x-sec, .sh-it, .x-feed-it, .th-it, .fd-card, .dz-card, .badge-card, .add-task-btn, #level-panel';
   var SKIP = 'button, input, select, textarea, a, label, canvas, svg, img, table, .tab, [role="button"], [role="tablist"], .uk-seg, .modal-overlay, .lu-nocard, [data-lu-nocard]';
   var CTRL = '.tab, [role="tab"], [aria-pressed], [aria-checked], [aria-selected], .on, .sel, .active, .check-btn, .subtask-check, .uk-seg *, .x-tchip, .day-btn';
   var root = document.documentElement, timer = 0, probe = null;

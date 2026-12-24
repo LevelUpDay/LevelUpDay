@@ -10,7 +10,7 @@
 // MUHIM: har safar index.html/styles.css/script.js (yoki boshqa kod)ni
 // yangilab qayta joylashtirganingizda, bu raqamni oshiring (v19 -> v20 -> ...).
 // Shunda eski kesh butunlay o'chiriladi va yangi fayllar qayta yuklanadi.
-const CACHE_VERSION = 'v185';
+const CACHE_VERSION = 'v186';
 const CACHE_NAME = `todolist-cache-${CACHE_VERSION}`;
 // Fon tovushlari (sounds/*.mp3, ~0.8 MB) — alohida, versiyalar o'rtasida o'chirilmaydigan kesh
 const SOUND_CACHE = 'lud-sounds-v2';
@@ -28,6 +28,8 @@ const PRECACHE_URLS = [
   './min/i18n-en.js',
   './min/i18n-ru.js',
   './min/extras.js',
+  './min/shop.js',
+  './min/shop.css',
   './min/extras.css',
   './min/designs.js',
   './min/designs.css',

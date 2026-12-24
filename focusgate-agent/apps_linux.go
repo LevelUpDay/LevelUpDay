@@ -135,7 +135,7 @@ func desktopEntries() []desktopApp {
 				continue
 			}
 			id := execID(ex, file)
-			if id == "" || seen[id] || Protected[id] || sysExe[id] || junk.MatchString(id) || strings.HasPrefix(id, "focusgate") {
+			if id == "" || seen[id] || Protected[id] || sysExe[id] || junk.MatchString(id) || isOwnExe(id) {
 				continue
 			}
 			if locName != "" {
@@ -258,7 +258,7 @@ func ScanApps() []InstalledApp {
 		have[d.id] = true
 	}
 	// Menyuda yo'q, lekin hozir faol oynasi bo'lgan dastur (AppImage, portativ)
-	if fg, ok := GetForeground(); ok && !have[fg.Exe] && !Protected[fg.Exe] && !noTrack[fg.Exe] && !strings.HasPrefix(fg.Exe, "focusgate") {
+	if fg, ok := GetForeground(); ok && !have[fg.Exe] && !Protected[fg.Exe] && !noTrack[fg.Exe] && !isOwnExe(fg.Exe) {
 		list = append(list, InstalledApp{Exe: fg.Exe, Name: prettyExe(fg.Exe), Cat: AutoCat(fg.Exe, fg.Path)})
 	}
 	sort.Slice(list, func(i, j int) bool { return strings.ToLower(list[i].Name) < strings.ToLower(list[j].Name) })

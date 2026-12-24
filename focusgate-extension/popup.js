@@ -30,7 +30,7 @@ async function render() {
     if (!list.length) h += '<div class="empty">' + esc(L('Hali ma\'lumot yo\'q', 'No data yet', 'Пока нет данных')) + '</div>';
     const max = list.length ? list[0].s : 1;
     list.slice(0, 6).forEach((x) => { h += '<div class="row"><b>' + esc(x.l) + '</b><em>' + fmt(x.s) + '</em><i><s style="width:' + (x.s / max * 100).toFixed(1) + '%"></s></i></div>'; });
-    h += '<div class="btns"><a class="p" href="https://levelupday.github.io/LevelUpDay/#focusgate" target="_blank">📊 ' + esc(L('Limitlar', 'Limits', 'Лимиты')) + '</a><button class="g" id="sync">↻ ' + esc(L('Yangilash', 'Refresh', 'Обновить')) + '</button></div>';
+    h += '<div class="btns"><a class="p" href="https://levelupday.github.io/LevelUpDay/#app-blocker" target="_blank">📊 ' + esc(L('Limitlar', 'Limits', 'Лимиты')) + '</a><button class="g" id="sync">↻ ' + esc(L('Yangilash', 'Refresh', 'Обновить')) + '</button></div>';
   }
   // Yangi versiya bormi? (qo'lda o'rnatilgan kengaytma o'zi yangilanmaydi)
   try {

@@ -532,8 +532,8 @@
   // 🔎 Umumiy qidiruv (blocks.js) uchun: do'kondagi hamma mahsulot va Hub bo'limlari. Yangi mahsulot/bo'lim qo'shilsa — qidiruvda o'zi chiqadi
   window.xSearchData = function () {
     var K = { frame: ['Avatar ramkasi', 'Avatar frame', 'Рамка аватара'], nick: ['Nik rangi', 'Nickname color', 'Цвет ника'], badge: ['Nishon', 'Badge', 'Значок'], title: ['Unvon', 'Title', 'Титул'], theme: ['Ilova rangi', 'App color', 'Цвет приложения'],
-      effect: ['Bajarilganda effekt', 'Task-done effect', 'Эффект выполнения'], uistyle: ['Interfeys uslubi', 'UI style', 'Стиль интерфейса'], design: ['Dizayn', 'Design', 'Дизайн'], ufx: ['UI effekt', 'UI effect', 'UI-эффект'] };
-    var own = (shopState().owned || []), items = SHOP.filter(function (x) { return !x.hidden && K[x.kind]; }).map(function (x) {
+      effect: ['Bajarilganda effekt', 'Task-done effect', 'Эффект выполнения'], uistyle: ['Interfeys uslubi', 'UI style', 'Стиль интерфейса'], design: ['Jonli fon', 'Live background', 'Живой фон'], wall: ['Fon', 'Background', 'Фон'], ufx: ['UI effekt', 'UI effect', 'UI-эффект'] };
+    var own = (shopState().owned || []), items = SHOP.filter(function (x) { return !x.hidden && K[x.kind] && (!x.old || own.indexOf(x.id) !== -1); }).map(function (x) {
       return { id: x.id, icon: x.icon || '🎨', n: x.n, kind: K[x.kind], price: own.indexOf(x.id) !== -1 ? '✅' : x.gems ? x.gems + ' 💎' : x.coins ? x.coins + ' 🪙' : '' };
     });
     var it = navItems();
@@ -690,16 +690,20 @@
     if (it.coins) it.coins = Math.max(5, Math.round(it.coins * 0.36 / 5) * 5);
     if (it.gems) it.gems = Math.max(1, Math.round(it.gems * 0.36 * 1.3)); // 💎 olmos narxlari tangadan farqli 30% qimmatroq
   });
+  // 🛍 v186 mahsulotlari va sotuvdan olinganlar ro'yxati — shop.js da (narxlari tayyor). `old` — faqat egasida qoladi, sotilmaydi
+  var SHOP_NEW = window.LUShopData || { items: [], old: [] };
+  SHOP = SHOP.concat(SHOP_NEW.items);
+  SHOP.forEach(function (it) { if (SHOP_NEW.old.indexOf(it.id) !== -1) it.old = true; });
   // 🎨 Pullik fon dizaynlari (narxlar designs.js da — yagona manba). Egalik id: 'd_<dizayn>'
   try {
     if (window.LUDesign && window.LUDesign.catalog) window.LUDesign.catalog().forEach(function (d) {
-      if (d.price) SHOP.push({ id: 'd_' + d.id, kind: 'design', v: d.id, icon: '🎨', n: d.n, coins: d.price.coins, gems: d.price.gems });
+      if (d.price) SHOP.push({ id: 'd_' + d.id, kind: 'design', v: d.id, icon: '🎨', n: d.n, d: d.d, coins: d.price.coins, gems: d.price.gems, old: d.old });
     });
   } catch (e) {}
   // ✨ UI effektlar (effects.js). Bir nechtasi bir vaqtda yoqilishi mumkin: S.shop.ufx = [id...]
   try {
     if (window.LUFx && window.LUFx.catalog) window.LUFx.catalog().forEach(function (f) {
-      SHOP.push({ id: f.id, kind: 'ufx', v: f.key, icon: f.icon, n: f.n, d: f.d, coins: f.coins, gems: f.gems, desktop: f.desktop });
+      SHOP.push({ id: f.id, kind: 'ufx', v: f.key, icon: f.icon, n: f.n, d: f.d, coins: f.coins, gems: f.gems, desktop: f.desktop, old: f.old });
     });
   } catch (e) {}
   // 🎨 Dizayn studiyasi — o'zi yaratgan ranglar (S.shop.custom). Gridlarda ko'rinmaydi (hidden)
@@ -714,18 +718,18 @@
   function shopState() {
     S.shop = S.shop || { owned: [], frame: null, nick: null, title: null, theme: null, effect: null, badge: null }; if (!Array.isArray(S.shop.owned)) S.shop.owned = [];
     // 🆓 Bepul buyumlar (Classic UI) — hammada bor
-    SHOP.forEach(function (x) { if (x.free && S.shop.owned.indexOf(x.id) === -1) S.shop.owned.push(x.id); });
+    SHOP.forEach(function (x) { if (x.free && !x.old && S.shop.owned.indexOf(x.id) === -1) S.shop.owned.push(x.id); });
     return S.shop;
   }
   // 🎁 Har bir darajada bepul sovg'alar (fonlar, effektlar, uslublar...). Daraja olinganda S.shop.owned ga qo'shiladi.
   var LEVEL_GIFTS = {
-    1: ['n_mint'],
-    2: ['d_rings', 'e_stars'],
+    1: ['n_caramel'],
+    2: ['w_dots', 'e_stars'],
     3: ['d_aurora', 'u_spark'],
-    4: ['d_ocean', 'ui_glass', 'f_neon'],
-    5: ['d_lava', 'u_confetti', 't_star'],
-    6: ['d_synth', 'u_fly', 'b_dragon'],
-    7: ['d_silk', 'ui_neon', 't_legend', 'f_rainbow']
+    4: ['d_ocean', 'ui_glass', 'f_latte'],
+    5: ['w_leaf', 'u_confetti', 't_star'],
+    6: ['w_dunes', 'u_press', 'b_coffee'],
+    7: ['d_silk', 'ui_paper', 't_legend', 'f_bronze']
   };
   function giftLevelOf(id) { for (var k in LEVEL_GIFTS) if (LEVEL_GIFTS[k].indexOf(id) !== -1) return +k; return 0; }
   function giftName(id) {
@@ -743,6 +747,7 @@
     if (S.cloudLinked && !window._cloudPullDone) return; // bulutdagi holat kelguncha kutamiz (ikki marta berilmasin)
     if (window.ludRewardsReady && !window.ludRewardsReady()) return; // hali kirmagan (Google yoki Mehmon) — sovg'a berilmaydi
     var st = shopState(); if (!Array.isArray(st.lvGifts)) st.lvGifts = [];
+    if (st.lvGiftsV !== 2) { st.lvGiftsV = 2; st.lvGifts = []; } // sovg'alar yangilandi: olingan darajalarning yangi sovg'asi ham beriladi (borlari takrorlanmaydi)
     var fresh = [], nLv = 0, first = !st.lvGifts.length && level > 1;
     for (var lv = 1; lv <= level; lv++) {
       if (st.lvGifts.indexOf(lv) !== -1) continue;
@@ -757,10 +762,11 @@
       fresh.slice(0, 4).map(giftName).join(', ') + (fresh.length > 4 ? ' +' + (fresh.length - 4) : '') + ' — ' + L('Do\'konda qo\'llang', 'apply them in the Shop', 'примените в магазине');
     setTimeout(function () { try { toast(msg); } catch (e) {} }, first ? 1500 : 600);
   });
-  function shopBuy(id) {
+  function shopBuy(id, direct) { // direct — oynada tasdiqlangan, qayta so'ralmaydi
     var it = SHOP.find(function (x) { return x.id === id; }); if (!it) return;
     if (it.hidden) { window.xOpenStudio(); return; } // studiya qismlari faqat studiya orqali
     var st = shopState(); if (st.owned.indexOf(id) !== -1) return shopEquip(id);
+    if (it.old) return;
     var nm = L(it.n[0], it.n[1], it.n[2]);
     var gemsHave = function () { return typeof gemsAvailable === 'function' ? gemsAvailable() : S.gems || 0; };
     if (it.gems ? gemsHave() < it.gems : (S.coins || 0) < it.coins) {
@@ -775,6 +781,7 @@
       shopBought(it, id, nm);
       return true;
     };
+    if (direct) return pay();
     // 🧩 SlideCommit (widgets.js): "Surib to'lash" — klassik interfeysda oddiy confirm()
     if (window.LUWidgets && window.LUWidgets.active()) {
       window.LUWidgets.slideConfirm({
@@ -793,13 +800,6 @@
     var st = shopState();
     st.owned.push(id);
     try { SFX.coin(); confetti(); } catch (e) {}
-    if (it.kind === 'design') {
-      // Dizayn: sotib olindi → "Qo'llash" tugmasi (avtomatik qo'llanmaydi)
-      toast('🛍 ' + nm + ' ' + L('sotib olindi! Endi "Qo\'llash"ni bosing', 'purchased! Tap "Apply" to use it', 'куплено! Нажмите «Применить»'));
-      save(); renderHubSection('shop');
-      try { window.LUDesign.renderPicker(); } catch (e) {}
-      return;
-    }
     toast('🛍 ' + nm + ' ' + L('sotib olindi!', 'purchased!', 'куплено!'));
     shopEquip(id, true);
   }
@@ -815,23 +815,25 @@
       return;
     }
     st[it.kind] = (st[it.kind] === id) ? null : id;
+    if (it.kind === 'wall' && st.wall && window.LUDesign && window.LUDesign.current() !== 'default') window.LUDesign.apply('default', { silent: true }); // bir vaqtda bitta fon
     save(); shopApply(); try { render(); } catch (e) {} renderHubSection('shop');
     if (!silent) toast(st[it.kind] ? '✅ ' + L('Kiyildi', 'Equipped', 'Надето') : L('Olib tashlandi', 'Removed', 'Снято'));
   }
   function shopApplyDesign(did) {
     if (!window.LUDesign) return;
-    if (window.LUDesign.current() === did) { toast('✅ ' + L('Bu dizayn allaqachon qo\'llangan', 'This design is already applied', 'Этот дизайн уже применён')); return; }
+    if (window.LUDesign.current() === did && !shopState().wall) { toast('✅ ' + L('Bu dizayn allaqachon qo\'llangan', 'This design is already applied', 'Этот дизайн уже применён')); return; }
     if (window.LUDesign.apply(did) !== false) {
+      if (shopState().wall) { shopState().wall = null; save(); shopApply(); }
       toast('🎨 ' + L('Dizayn qo\'llandi', 'Design applied', 'Дизайн применён'));
       renderHubSection('shop');
     }
   }
-  function fxBurst(chars, x, y) {
+  function fxBurst(chars, x, y, cols) {
     var arr = Array.from(chars || '🎉'); var n = 16;
     var cx = x != null ? x : window.innerWidth / 2, cy = y != null ? y : window.innerHeight * 0.45;
     for (var i = 0; i < n; i++) {
       var e = document.createElement('span'); e.className = 'x-fx';
-      e.textContent = arr[i % arr.length];
+      e.textContent = arr[i % arr.length]; if (cols) e.style.color = cols[i % cols.length];
       var ang = Math.random() * Math.PI * 2, dist = 70 + Math.random() * 130;
       e.style.left = cx + 'px'; e.style.top = cy + 'px';
       e.style.setProperty('--dx', Math.cos(ang) * dist + 'px'); e.style.setProperty('--dy', (Math.sin(ang) * dist - 60) + 'px');
@@ -839,7 +841,7 @@
       document.body.appendChild(e); setTimeout(function (el) { return function () { el.remove(); }; }(e), 1200);
     }
   }
-  function shopEffectBurst(x, y) { var st = shopState(), it = SHOP.find(function (z) { return z.id === st.effect; }); if (it) fxBurst(it.v, x, y); }
+  function shopEffectBurst(x, y) { var st = shopState(), it = SHOP.find(function (z) { return z.id === st.effect; }); if (it) fxBurst(it.v, x, y, it.c); }
   function shopTitleText() {
     var st = shopState(); var it = SHOP.find(function (x) { return x.id === st.title; });
     return it ? L(it.tv[0], it.tv[1], it.tv[2]) : '';
@@ -892,358 +894,6 @@
     return k ? ' xf-custom ' + k : '';
   };
   window.xCosTitle = function (c) { var it = cosItem(c, 'title'); return it ? L(it.tv[0], it.tv[1], it.tv[2]) : ''; };
-
-  // =========================================================
-  // 🎨 DIZAYN STUDIYASI — bitta oynada: ilova rangi, nik rangi (gradient), ramka.
-  // Narx har bir o'zgartirilgan qism bo'yicha jonli hisoblanadi; oxirida to'lanadi.
-  // Avval sotib olingan rang qayta tanlansa — bepul.
-  // =========================================================
-  // (ikki marta 40% chegirmadan keyingi narxlar)
-  var STUDIO_PRICE = {
-    accent: { coins: 55 },
-    nick: { coins: 35 }, nick2: { gems: 5 },
-    frame: { coins: 40 }, frame2: { gems: 5 }
-  };
-  function hsl2hex(h, s, l) {
-    s /= 100; l /= 100;
-    var k = function (n) { return (n + h / 30) % 12; }, a = s * Math.min(l, 1 - l);
-    var f = function (n) { return Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))))).toString(16).padStart(2, '0'); };
-    return '#' + f(0) + f(8) + f(4);
-  }
-  var STUDIO_SWATCHES = (function () {
-    var out = [];
-    [[90, 78], [85, 64], [80, 52], [70, 40]].forEach(function (sl) {
-      for (var h = 0; h < 360; h += 20) out.push(hsl2hex(h, sl[0], sl[1]));
-    });
-    return out.concat(['#ffffff', '#e4e4e7', '#a1a1aa', '#71717a', '#3f3f46', '#18181b', '#f5c542', '#c0c0c0', '#cd7f32']);
-  })();
-  // 👀 Sinab ko'rish yordamchilari (sahifa sinov paytida yopilsa — keyingi ochilishda avvalgi holat tiklanadi)
-  var TRY_SEC = 60;
-  function tryBackup(st, hasD) {
-    return { theme: st.theme || null, nick: st.nick || null, frame: st.frame || null, badge: st.badge || null, title: st.title || null, effect: st.effect || null, uistyle: st.uistyle || null, skin: st.skin || null,
-      ufx: (Array.isArray(st.ufx) ? st.ufx : []).slice(), custom: JSON.parse(JSON.stringify(st.custom || {})), design: hasD && window.LUDesign ? window.LUDesign.current() : null };
-  }
-  function tryRefresh() {
-    try { shopApply(); render(); } catch (e) {}
-    try { if (window.LUFx) window.LUFx.sync(); } catch (e) {}
-    try { if (window.LUWidgets) window.LUWidgets.sync(); } catch (e) {}
-  }
-  function tryRestore(st) {
-    var b = null; try { b = JSON.parse(localStorage.getItem('ludTryBackup') || 'null'); } catch (e) {}
-    window._ludTrying = false;
-    if (!b) return;
-    st = st || shopState();
-    ['theme', 'nick', 'frame', 'badge', 'title', 'effect', 'uistyle'].forEach(function (k) { st[k] = b[k] || null; });
-    st.ufx = b.ufx || []; st.custom = b.custom || {};
-    if (b.design && window.LUDesign && window.LUDesign.current() !== b.design) { try { window.LUDesign.apply(b.design, { force: true, silent: true }); } catch (e) {} }
-    try { localStorage.removeItem('ludTryBackup'); } catch (e) {}
-    try { save(); } catch (e) {}
-    tryRefresh();
-  }
-  setTimeout(function () { try { if (localStorage.getItem('ludTryBackup')) tryRestore(); } catch (e) {} }, 1500);
-  window.xOpenStudio = function (startTab) {
-    var st = shopState();
-    var cu = st.custom || {};
-    var hasD = !!window.LUDesign, hasFx = !!window.LUFx;
-    // Ranglar qoralamasi (sotib olingan qiymatlardan boshlanadi)
-    var D = {
-      accent: cu.accent || null,
-      nick: cu.nick ? { a: cu.nick.a, b: cu.nick.b || null } : null,
-      frame: cu.frame ? { a: cu.frame.a, b: cu.frame.b || null } : null
-    };
-    // Tanlovlar: hozir kiyilganlardan boshlanadi
-    var sel = { theme: st.theme || null, nick: st.nick || null, frame: st.frame || null, badge: st.badge || null, title: st.title || null, effect: st.effect || null,
-      uistyle: st.uistyle || null, skin: st.skin || null, design: hasD ? window.LUDesign.current() : null, ufx: (Array.isArray(st.ufx) ? st.ufx : []).slice() };
-    var tab = startTab || 'colors', ctab = 'accent', slot = 'a';
-    var ov = document.createElement('div'); ov.className = 'xs-ov';
-    ov.innerHTML = '<div class="xs-box" role="dialog" aria-modal="true">' +
-      '<div class="xs-head"><b>🛍 ' + H(L('Do\'kon studiyasi', 'Shop studio', 'Студия магазина')) + ' <span class="xs-sale">−40%</span></b><button type="button" class="xs-x" aria-label="close">✕</button></div>' +
-      '<div class="xs-prev"></div><div class="xs-tabs" role="tablist"></div><div class="xs-body"></div><div class="xs-foot"></div></div>';
-    document.body.appendChild(ov);
-    requestAnimationFrame(function () { ov.classList.add('open'); });
-    var $ = function (q) { return ov.querySelector(q); };
-    var close = function () { ov.classList.remove('open'); document.removeEventListener('keydown', onKey, true); setTimeout(function () { ov.remove(); }, 200); };
-    var onKey = function (e) { if (e.key === 'Escape' && !document.querySelector('.luw-sc-ov')) { e.stopPropagation(); close(); } };
-    document.addEventListener('keydown', onKey, true);
-    $('.xs-x').onclick = close;
-    ov.addEventListener('pointerdown', function (e) { if (e.target === ov) close(); });
-
-    function same(a, b) { return String(a || '').toLowerCase() === String(b || '').toLowerCase(); }
-    function own(id) { return st.owned.indexOf(id) !== -1; }
-    function item(id) { return SHOP.find(function (x) { return x.id === id; }) || null; }
-    function nm(it) { return L(it.n[0], it.n[1], it.n[2]).replace(/^[^:]+:\s*/, ''); }
-    function pr(it) { return it.gems ? { gems: it.gems } : { coins: it.coins || 0 }; }
-    function prTxt(p) { return p.gems ? p.gems + ' 💎' : (p.coins || 0) + ' 🪙'; }
-    function gemsHave() { return typeof gemsAvailable === 'function' ? gemsAvailable() : S.gems || 0; }
-    function dCat() { return hasD ? window.LUDesign.catalog() : []; }
-
-    // Savat: [nom, narx, id?]
-    function lines() {
-      var out = [], owned = st.custom || {};
-      if (sel.theme === 'c_custom' && D.accent && !same(D.accent, owned.accent)) out.push(['🎨 ' + L('Ilova rangi', 'App color', 'Цвет приложения'), STUDIO_PRICE.accent]);
-      if (sel.nick === 'n_custom' && D.nick && D.nick.a) {
-        var on = owned.nick || {};
-        if (!same(D.nick.a, on.a)) out.push(['✏️ ' + L('Nik rangi', 'Nickname color', 'Цвет ника'), STUDIO_PRICE.nick]);
-        if (D.nick.b && !same(D.nick.b, on.b)) out.push(['✏️ ' + L('Nik gradienti', 'Nickname gradient', 'Градиент ника'), STUDIO_PRICE.nick2]);
-      }
-      if (sel.frame === 'f_custom' && D.frame && D.frame.a) {
-        var of = owned.frame || {};
-        if (!same(D.frame.a, of.a)) out.push(['🖼 ' + L('Ramka rangi', 'Frame color', 'Цвет рамки'), STUDIO_PRICE.frame]);
-        if (D.frame.b && !same(D.frame.b, of.b)) out.push(['🖼 ' + L('Ikkinchi halqa', 'Second ring', 'Второе кольцо'), STUDIO_PRICE.frame2]);
-      }
-      ['theme', 'nick', 'frame', 'badge', 'title', 'effect', 'uistyle'].forEach(function (k) {
-        var id = sel[k], it = id && item(id);
-        if (it && !it.hidden && !own(id)) out.push([(it.icon || '') + ' ' + nm(it), pr(it), id]);
-      });
-      if (hasD && sel.design) {
-        var d = dCat().find(function (x) { return x.id === sel.design; });
-        if (d && d.price && !window.LUDesign.isOwned(d.id)) out.push(['🌌 ' + L(d.n[0], d.n[1], d.n[2]), d.price, 'd_' + d.id]);
-      }
-      sel.ufx.forEach(function (id) { var it = item(id); if (it && !own(id)) out.push([(it.icon || '✨') + ' ' + nm(it), pr(it), id]); });
-      return out;
-    }
-    function total() { var c = 0, g = 0; lines().forEach(function (x) { c += x[1].coins || 0; g += x[1].gems || 0; }); return { coins: c, gems: g }; }
-    // Hech narsa sotib olinmasa ham — kiyilgan narsalar o'zgardimi?
-    function changed() {
-      var cur = { theme: st.theme || null, nick: st.nick || null, frame: st.frame || null, badge: st.badge || null, title: st.title || null, effect: st.effect || null, uistyle: st.uistyle || null, skin: st.skin || null };
-      for (var k in cur) if ((sel[k] || null) !== cur[k]) return true;
-      if (hasD && sel.design !== window.LUDesign.current()) return true;
-      var a = (st.ufx || []).slice().sort().join(), b = sel.ufx.slice().sort().join();
-      return a !== b;
-    }
-
-    // ---------- Jonli ko'rinish ----------
-    function accentNow() {
-      if (sel.theme === 'c_custom' && D.accent) return D.accent;
-      var it = sel.theme && item(sel.theme);
-      if (it && it.id !== 'c_custom') return it.v;
-      return '#7C5CFC';
-    }
-    function drawPrev() {
-      var acc = accentNow(), name = H(getDisplayUsername() || 'Nick');
-      var fr = sel.frame && item(sel.frame), nk = sel.nick && item(sel.nick), bd = sel.badge && item(sel.badge), tt = sel.title && item(sel.title);
-      var fCls = '', fSty = '', nCls = '', nSty = '';
-      if (fr) { if (fr.v === 'custom') { if (D.frame && D.frame.a) { fCls = ' xf-custom'; fSty = '--xcf1:' + D.frame.a + ';--xcf2:' + (D.frame.b || D.frame.a) + ';'; } } else fCls = ' xf-' + fr.v; }
-      if (nk) { if (nk.v === 'custom') { if (D.nick && D.nick.a) { nCls = ' xn-custom'; nSty = '--xcn1:' + D.nick.a + ';--xcn2:' + (D.nick.b || D.nick.a); } } else nCls = ' xn-' + nk.v; }
-      $('.xs-prev').innerHTML =
-        (hasD && sel.design ? '<span class="xs-pv-bg dz-prev dz-prev-' + H(sel.design) + '" aria-hidden="true"><span class="dz-prev-in"></span></span>' : '') +
-        '<div class="xs-pv-av' + fCls + '" style="' + fSty + 'background:' + acc + '">' + H((getDisplayUsername() || '?').charAt(0).toUpperCase()) + '</div>' +
-        '<div class="xs-pv-r"><div class="xs-pv-n"><span class="' + nCls.trim() + '" style="' + nSty + '">' + name + '</span>' + (bd ? ' <span class="x-nbadge">' + bd.v + '</span>' : '') + '</div>' +
-        (tt ? '<div class="xs-pv-t">' + H(L(tt.tv[0], tt.tv[1], tt.tv[2])) + '</div>' : '') +
-        '<div class="xs-pv-bar"><i style="background:' + acc + '"></i></div>' +
-        '<span class="xs-pv-btn" style="background:' + acc + '">+ ' + H(L('Vazifa', 'Task', 'Задача')) + '</span></div>';
-    }
-
-    // ---------- Bo'limlar ----------
-    var TABS = [['colors', '🎨', L('Ranglar', 'Colors', 'Цвета')], ['designs', '🌌', L('Fonlar', 'Backgrounds', 'Фоны')], ['ufx', '✨', L('Effektlar', 'Effects', 'Эффекты')],
-      ['theme', '🎯', L('Mavzu', 'Theme', 'Тема')], ['frame', '🖼', L('Ramka', 'Frame', 'Рамка')], ['nick', '✏️', L('Nik', 'Nickname', 'Ник')], ['badge', '🏅', L('Nishon', 'Badge', 'Значок')],
-      ['title', '🏷', L('Unvon', 'Title', 'Титул')], ['effect', '🎉', L('Bajarilganda', 'On done', 'При выполнении')], ['uistyle', '🧩', L('Interfeys', 'UI', 'Интерфейс')]];
-    function drawTabs() {
-      $('.xs-tabs').innerHTML = TABS.filter(function (x) { return x[0] !== 'designs' || hasD; }).filter(function (x) { return x[0] !== 'ufx' || hasFx; }).map(function (x) {
-        return '<button type="button" role="tab" aria-selected="' + (tab === x[0]) + '" class="' + (tab === x[0] ? 'on' : '') + '" data-xs-tab="' + x[0] + '"><span>' + x[1] + '</span>' + H(x[2]) + '</button>';
-      }).join('');
-      ov.querySelectorAll('[data-xs-tab]').forEach(function (b) { b.onclick = function () { tab = b.dataset.xsTab; slot = 'a'; drawTabs(); drawBody(); }; });
-      var on = $('.xs-tabs .on'); if (on) try { on.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {}
-    }
-    function cardHtml(id, inner, nameTxt, price, selected, note) {
-      var owned = price == null || own(id) || (id.indexOf('d_') === 0 && hasD && window.LUDesign.isOwned(id.slice(2)));
-      return '<button type="button" class="xs-it' + (selected ? ' on' : '') + '" data-xs-pick="' + H(id) + '" aria-pressed="' + selected + '">' + inner +
-        '<span class="xs-it-n">' + H(nameTxt) + '</span>' + (note ? '<span class="xs-it-note">' + H(note) + '</span>' : '') +
-        '<span class="xs-it-p">' + (selected ? '✓ ' : '') + (owned ? H(price == null ? L('Bepul', 'Free', 'Бесплатно') : L('Sizda bor', 'Owned', 'Есть')) : prTxt(price)) + '</span></button>';
-    }
-    function noneCard(kind) {
-      return '<button type="button" class="xs-it xs-none' + (!sel[kind] ? ' on' : '') + '" data-xs-pick="none:' + kind + '" aria-pressed="' + !sel[kind] + '"><span class="xs-it-pv">∅</span><span class="xs-it-n">' + H(L('Yo\'q', 'None', 'Нет')) + '</span><span class="xs-it-p">' + (!sel[kind] ? '✓' : '') + '</span></button>';
-    }
-    function prevOf(it) {
-      var u = H((getDisplayUsername() || '?').charAt(0).toUpperCase()), n = H(getDisplayUsername() || 'Nick');
-      if (it.kind === 'frame') return '<span class="xs-it-pv"><span class="x-shop-av xf-' + it.v + '">' + u + '</span></span>';
-      if (it.kind === 'nick') return '<span class="xs-it-pv"><span class="x-shop-nk xn-' + it.v + '">' + n + '</span></span>';
-      if (it.kind === 'theme') return '<span class="xs-it-pv"><span class="x-shop-th" style="--tc:' + it.v + '"><i></i><i></i><i></i></span></span>';
-      if (it.kind === 'effect') return '<span class="xs-it-pv xs-it-fx">' + it.v + '</span>';
-      if (it.kind === 'badge') return '<span class="xs-it-pv"><span class="x-shop-nk">' + n + ' ' + it.v + '</span></span>';
-      if (it.kind === 'title') return '<span class="xs-it-pv"><span class="x-shop-tt">' + H(L(it.tv[0], it.tv[1], it.tv[2])) + '</span></span>';
-      if (it.kind === 'uistyle') return '<span class="xs-it-pv"><span class="x-shop-ui uip-' + it.v + '"><i></i><i></i><i></i></span></span>';
-      if (it.kind === 'ufx') return '<span class="xs-it-pv">' + (hasFx ? window.LUFx.previewHtml(it.v) : it.icon) + '</span>';
-      return '<span class="xs-it-pv">' + (it.icon || '') + '</span>';
-    }
-    function drawBody() {
-      var h = '';
-      if (tab === 'colors') h = colorsHtml();
-      else if (tab === 'designs') {
-        h = '<div class="xs-grid">' + dCat().map(function (d) {
-          var inner = '<span class="xs-it-pv dz-prev dz-prev-' + d.id + '"><span class="dz-prev-in"></span></span>';
-          return cardHtml('d_' + d.id, inner, L(d.n[0], d.n[1], d.n[2]), d.price || null, sel.design === d.id);
-        }).join('') + '</div>';
-      } else if (tab === 'ufx') {
-        h = '<div class="xs-hint">' + H(L('Bir nechtasini tanlash mumkin', 'You can pick several', 'Можно выбрать несколько')) + '</div><div class="xs-grid">' +
-          SHOP.filter(function (x) { return x.kind === 'ufx'; }).map(function (it) {
-            return cardHtml(it.id, prevOf(it), nm(it), pr(it), sel.ufx.indexOf(it.id) !== -1, it.desktop ? '🖱 ' + L('Faqat kompyuterda', 'Desktop only', 'Только ПК') : '');
-          }).join('') + '</div>';
-      } else {
-        var list = SHOP.filter(function (x) { return x.kind === tab && !x.hidden; });
-        h = '<div class="xs-grid">' + noneCard(tab) + list.map(function (it) {
-          return cardHtml(it.id, prevOf(it), nm(it), pr(it), sel[tab] === it.id, tab === 'uistyle' ? L(it.d[0], it.d[1], it.d[2]) : '');
-        }).join('') + '</div>';
-        if (tab === 'uistyle') h = '<div class="xs-hint">' + H(L('"Yo\'q" — standart interfeys (bepul). Boshqalari kartalar va tugmalar ko\'rinishini o\'zgartiradi.', '"None" — the default UI (free). Others restyle cards and buttons.', '«Нет» — стандартный интерфейс. Остальные меняют вид карточек и кнопок.')) + '</div>' + h;
-      }
-      $('.xs-body').innerHTML = h;
-      if (tab === 'colors') bindColors();
-      ov.querySelectorAll('[data-xs-pick]').forEach(function (b) { b.onclick = function () { pick(b.dataset.xsPick, b); }; });
-    }
-    function pick(id, el) {
-      try { SFX.click(); } catch (e) {}
-      if (id.indexOf('none:') === 0) { sel[id.slice(5)] = null; }
-      else if (id.indexOf('d_') === 0) { sel.design = id.slice(2); }
-      else {
-        var it = item(id); if (!it) return;
-        if (it.kind === 'ufx') { var i = sel.ufx.indexOf(id); if (i === -1) sel.ufx.push(id); else sel.ufx.splice(i, 1); }
-        else if (it.kind === 'uistyle') sel[it.kind] = sel[it.kind] === id ? null : id;
-        else {
-          sel[it.kind] = sel[it.kind] === id ? null : id;
-          if (it.kind === 'effect' && sel.effect && el) { var r = el.getBoundingClientRect(); try { fxBurst(it.v, r.left + r.width / 2, r.top + r.height / 2); } catch (e) {} }
-        }
-      }
-      drawPrev(); drawBody(); drawFoot();
-    }
-
-    // ---------- Ranglar (o'zingiz yaratasiz) ----------
-    function colorsHtml() {
-      var CT = [['accent', '🎨 ' + L('Ilova', 'App', 'Приложение')], ['nick', '✏️ ' + L('Nik', 'Nickname', 'Ник')], ['frame', '🖼 ' + L('Ramka', 'Frame', 'Рамка')]];
-      var h = '<div class="xs-seg">' + CT.map(function (x) { return '<button type="button" class="' + (ctab === x[0] ? 'on' : '') + '" data-xs-ctab="' + x[0] + '">' + H(x[1]) + '</button>'; }).join('') + '</div>';
-      if (ctab !== 'accent') {
-        var two = !!(D[ctab] && D[ctab].b);
-        h += '<div class="xs-slots"><button type="button" class="' + (slot === 'a' ? 'on' : '') + '" data-xs-slot="a"><i style="background:' + ((D[ctab] && D[ctab].a) || 'transparent') + '"></i>' + H(L('1-rang', 'Color 1', 'Цвет 1')) + '</button>' +
-          '<button type="button" class="' + (slot === 'b' ? 'on' : '') + '" data-xs-slot="b"><i style="background:' + ((D[ctab] && D[ctab].b) || 'transparent') + '"></i>' + H(ctab === 'nick' ? L('Gradient', 'Gradient', 'Градиент') : L('2-halqa', 'Ring 2', 'Кольцо 2')) + ' <small>💎</small></button>' +
-          (two ? '<button type="button" class="xs-mini" data-xs-clear2="1">✕ ' + H(L('2-rangni olib tashlash', 'Remove color 2', 'Убрать цвет 2')) + '</button>' : '') + '</div>';
-      }
-      var c = curColor();
-      h += '<div class="xs-sw" role="listbox" aria-label="' + H(L('Ranglar', 'Colors', 'Цвета')) + '">' + STUDIO_SWATCHES.map(function (x) {
-        return '<button type="button" role="option" aria-selected="' + same(c, x) + '" class="' + (same(c, x) ? 'on' : '') + '" style="background:' + x + '" data-xs-c="' + x + '" title="' + x + '"></button>';
-      }).join('') + '</div>' +
-        '<label class="xs-custom"><input type="color" value="' + (isHex(c) ? c : '#7c5cfc') + '" /><span>🌈 ' + H(L('Boshqa istalgan rang', 'Any other color', 'Любой другой цвет')) + '</span><code>' + H(c || '—') + '</code></label>' +
-        '<button type="button" class="xs-reset">↺ ' + H(L('Bu rangni olib tashlash', 'Remove this color', 'Убрать этот цвет')) + '</button>';
-      return h;
-    }
-    function ckey() { return ctab === 'accent' ? 'theme' : ctab; }
-    function cid() { return ctab === 'accent' ? 'c_custom' : ctab === 'nick' ? 'n_custom' : 'f_custom'; }
-    function curColor() { return ctab === 'accent' ? D.accent : (D[ctab] ? D[ctab][slot] : null); }
-    function putColor(hex) {
-      if (ctab === 'accent') D.accent = hex;
-      else { D[ctab] = D[ctab] || { a: null, b: null }; if (slot === 'b' && !D[ctab].a) D[ctab].a = hex; D[ctab][slot] = hex; }
-      sel[ckey()] = cid(); // o'z rangi tanlansa — shu qism kiyiladi
-    }
-    function bindColors() {
-      ov.querySelectorAll('[data-xs-ctab]').forEach(function (b) { b.onclick = function () { ctab = b.dataset.xsCtab; slot = 'a'; drawBody(); }; });
-      ov.querySelectorAll('[data-xs-c]').forEach(function (b) { b.onclick = function () { if (!isHex(b.dataset.xsC)) return; putColor(b.dataset.xsC); try { SFX.click(); } catch (e) {} drawPrev(); drawBody(); drawFoot(); }; });
-      ov.querySelectorAll('[data-xs-slot]').forEach(function (b) { b.onclick = function () { slot = b.dataset.xsSlot; drawBody(); }; });
-      var c2 = ov.querySelector('[data-xs-clear2]'); if (c2) c2.onclick = function () { if (D[ctab]) D[ctab].b = null; slot = 'a'; drawPrev(); drawBody(); drawFoot(); };
-      var inp = ov.querySelector('.xs-custom input');
-      inp.oninput = function () { if (!isHex(inp.value)) return; putColor(inp.value); drawPrev(); drawFoot(); var code = ov.querySelector('.xs-custom code'); if (code) code.textContent = inp.value; };
-      inp.onchange = function () { drawBody(); };
-      ov.querySelector('.xs-reset').onclick = function () {
-        if (ctab === 'accent') D.accent = null; else D[ctab] = null;
-        if (sel[ckey()] === cid()) sel[ckey()] = null;
-        drawPrev(); drawBody(); drawFoot();
-      };
-    }
-
-    // ---------- Pastki qism: jamlanma narx ----------
-    var shown = { coins: 0, gems: 0 };
-    function animNum(node, from, to) {
-      if (from === to || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { node.textContent = to; return; }
-      var t0 = performance.now();
-      (function f(now) { var p = Math.min(1, (now - t0) / 380); node.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(f); })(t0);
-    }
-    function drawFoot() {
-      var ls = lines(), t = total();
-      var okC = (S.coins || 0) >= t.coins, okG = gemsHave() >= t.gems, ch = changed() || ls.length;
-      $('.xs-foot').innerHTML =
-        (ls.length ? '<div class="xs-lines">' + ls.map(function (x) { return '<div><span>' + H(x[0]) + '</span><b>' + prTxt(x[1]) + '</b></div>'; }).join('') + '</div>' : '') +
-        '<div class="xs-total"><span>' + H(L('Jami', 'Total', 'Итого')) + ' <small class="xs-n">' + (ls.length ? ls.length + ' ' + H(L('ta narsa', 'item(s)', 'шт.')) : '') + '</small></span><span class="xs-sum"><b class="xs-tc' + (okC ? '' : ' bad') + '">0</b> 🪙' +
-          (t.gems ? ' + <b class="xs-tg' + (okG ? '' : ' bad') + '">0</b> 💎' : '') + '</span></div>' +
-        '<div class="xs-bal">' + H(L('Balans', 'Balance', 'Баланс')) + ': ' + (S.coins || 0) + ' 🪙 · ' + gemsHave() + ' 💎</div>' +
-        '<button type="button" class="xs-pay"' + ((!ch || !okC || !okG) ? ' disabled' : '') + '>' +
-          (!ch ? H(L('Biror narsa tanlang', 'Pick something', 'Выберите что-нибудь'))
-            : (!okC || !okG) ? H(L('Mablag\'', 'Funds', 'Средств')) + ' ' + H(L('yetarli emas', 'not enough', 'недостаточно'))
-            : ls.length ? '💳 ' + H(L('To\'lash va qo\'llash', 'Pay & apply', 'Оплатить и применить')) : '✅ ' + H(L('Qo\'llash (bepul)', 'Apply (free)', 'Применить (бесплатно)'))) + '</button>' +
-        (ls.length ? '<button type="button" class="xs-try">👀 ' + H(L('Sotib olmasdan sinab ko\'rish (' + TRY_SEC + ' s)', 'Try it on without buying (' + TRY_SEC + ' s)', 'Примерить без покупки (' + TRY_SEC + ' с)')) + '</button>' : '');
-      var tc = $('.xs-tc'), tg = $('.xs-tg');
-      if (tc) animNum(tc, shown.coins, t.coins);
-      if (tg) animNum(tg, shown.gems, t.gems);
-      shown = t;
-      $('.xs-pay').onclick = pay;
-      var tb = $('.xs-try'); if (tb) tb.onclick = tryOn;
-    }
-    // 👀 Sinab ko'rish: tanlovlar butun ilovada vaqtincha qo'llanadi (sotib olinmaydi), keyin avvalgi holat qaytadi
-    function tryOn() {
-      var bak = tryBackup(st, hasD);
-      try { localStorage.setItem('ludTryBackup', JSON.stringify(bak)); } catch (e) {}
-      window._ludTrying = true;
-      ['theme', 'nick', 'frame', 'badge', 'title', 'effect', 'uistyle'].forEach(function (k) { st[k] = sel[k] || null; });
-      st.ufx = sel.ufx.slice();
-      st.custom = Object.assign({}, st.custom || {});
-      if (sel.theme === 'c_custom' && D.accent) st.custom.accent = D.accent;
-      if (sel.nick === 'n_custom' && D.nick && D.nick.a) st.custom.nick = { a: D.nick.a, b: D.nick.b || null };
-      if (sel.frame === 'f_custom' && D.frame && D.frame.a) st.custom.frame = { a: D.frame.a, b: D.frame.b || null };
-      if (hasD && sel.design && sel.design !== window.LUDesign.current()) { try { window.LUDesign.apply(sel.design, { force: true, silent: true }); } catch (e) {} }
-      tryRefresh();
-      ov.style.display = 'none';
-      var left = TRY_SEC, bar = document.createElement('div'); bar.className = 'xs-trybar';
-      bar.innerHTML = '<span>👀 ' + H(L('Sinov rejimi', 'Try-on mode', 'Примерка')) + ' · <b class="xs-try-t">' + left + '</b> s</span>' +
-        '<button type="button" data-tr="buy">🛒 ' + H(L('Sotib olish', 'Buy', 'Купить')) + '</button><button type="button" data-tr="back">↩ ' + H(L('Qaytarish', 'Revert', 'Вернуть')) + '</button>';
-      document.body.appendChild(bar);
-      var timer = setInterval(function () { left--; var t = bar.querySelector('.xs-try-t'); if (t) t.textContent = left; if (left <= 0) end(false); }, 1000);
-      function end(buy) {
-        clearInterval(timer); bar.remove();
-        tryRestore(st);
-        if (!document.body.contains(ov)) return;
-        ov.style.display = '';
-        drawPrev(); drawFoot();
-        if (buy) pay(); else toast('↩ ' + L('Avvalgi ko\'rinish qaytarildi', 'Reverted to your look', 'Возвращён прежний вид'));
-      }
-      bar.querySelector('[data-tr="buy"]').onclick = function () { end(true); };
-      bar.querySelector('[data-tr="back"]').onclick = function () { end(false); };
-      toast('👀 ' + L('Butun ilovada ko\'ring — ' + TRY_SEC + ' soniyadan keyin qaytadi', 'Look around the app — reverts in ' + TRY_SEC + ' s', 'Осмотритесь — вернётся через ' + TRY_SEC + ' с'));
-    }
-    function commit() {
-      var ls = lines(), t = total();
-      if ((S.coins || 0) < t.coins || gemsHave() < t.gems) return false;
-      var title = '🛍 ' + L('Do\'kon studiyasi', 'Shop studio', 'Студия магазина');
-      if (t.coins) addCoins(-t.coins, title);
-      if (t.gems) gemsAdd(-t.gems, 'shop', title, true);
-      ls.forEach(function (x) { if (x[2] && st.owned.indexOf(x[2]) === -1) st.owned.push(x[2]); });
-      // O'z ranglari
-      st.custom = st.custom || {};
-      if (sel.theme === 'c_custom' && D.accent) { st.custom.accent = D.accent; if (!own('c_custom')) st.owned.push('c_custom'); }
-      if (sel.nick === 'n_custom' && D.nick && D.nick.a) { st.custom.nick = { a: D.nick.a, b: D.nick.b || null }; if (!own('n_custom')) st.owned.push('n_custom'); }
-      if (sel.frame === 'f_custom' && D.frame && D.frame.a) { st.custom.frame = { a: D.frame.a, b: D.frame.b || null }; if (!own('f_custom')) st.owned.push('f_custom'); }
-      // Kiyish
-      ['theme', 'nick', 'frame', 'badge', 'title', 'effect', 'uistyle'].forEach(function (k) { var id = sel[k]; st[k] = id && own(id) ? id : null; });
-      st.ufx = sel.ufx.filter(own);
-      save();
-      if (hasD && sel.design && sel.design !== window.LUDesign.current()) { try { window.LUDesign.apply(sel.design); } catch (e) {} }
-      try { shopApply(); render(); } catch (e) {}
-      try { if (hasFx) window.LUFx.sync(); } catch (e) {}
-      try { if (window.LUWidgets) window.LUWidgets.sync(); } catch (e) {}
-      if (t.coins || t.gems) { try { SFX.coin(); confetti(); } catch (e) {} }
-      renderHubSection('shop');
-      toast(t.coins || t.gems ? '🛍 ' + L('Sotib olindi va qo\'llandi!', 'Purchased & applied!', 'Куплено и применено!') : '✅ ' + L('Qo\'llandi', 'Applied', 'Применено'));
-      return true;
-    }
-    function pay() {
-      var t = total();
-      if (!t.coins && !t.gems) { if (commit()) close(); return; }
-      var price = (t.coins ? t.coins + ' 🪙' : '') + (t.coins && t.gems ? ' + ' : '') + (t.gems ? t.gems + ' 💎' : '');
-      var title = '🛍 ' + L('Do\'kon studiyasi', 'Shop studio', 'Студия магазина');
-      if (window.LUWidgets && window.LUWidgets.active()) {
-        window.LUWidgets.slideConfirm({ icon: '🛍', title: title, message: lines().length + ' ' + L('ta narsa', 'item(s)', 'шт.') + ' · ' + price,
-          label: L('Surib to\'lang', 'Slide to pay', 'Сдвиньте для оплаты'), doneLabel: L('To\'landi', 'Paid', 'Оплачено'),
-          errorLabel: L('Mablag\' yetarli emas', 'Not enough funds', 'Недостаточно средств'),
-          onConfirm: function () { var ok = commit(); if (ok) setTimeout(close, 1150); return ok; } });
-      } else if (confirm(title + ' — ' + price + '?')) { if (commit()) close(); }
-    }
-    drawPrev(); drawTabs(); drawBody(); drawFoot();
-  };
 
   // ---------- 🏅 Yutuqlar devori (Achievements wall) ----------
   // Ta'riflar script.js dagi buildAllBadges() dan olinadi (id, icon, label, desc, group).
@@ -1403,10 +1053,12 @@
     if (cu.nick && isHex(cu.nick.a)) { root.style.setProperty('--xcn1', cu.nick.a); root.style.setProperty('--xcn2', isHex(cu.nick.b) ? cu.nick.b : cu.nick.a); }
     if (n) root.setAttribute('data-x-nick', n.v); else root.removeAttribute('data-x-nick');
     var th = SHOP.find(function (x) { return x.id === st.theme; });
-    if (th) { root.style.setProperty('--accent', th.v); root.style.setProperty('--accent-glow', th.v + '33'); root.setAttribute('data-x-theme', th.id); }
+    if (th) { root.style.setProperty('--accent', th.v); root.style.setProperty('--accent-glow', th.v + '33'); root.style.setProperty('--x-th', th.v); root.setAttribute('data-x-theme', th.id); }
     else if (root.getAttribute('data-x-theme')) { root.style.removeProperty('--accent'); root.style.removeProperty('--accent-glow'); root.removeAttribute('data-x-theme'); }
     var ui = SHOP.find(function (x) { return x.id === st.uistyle && x.kind === 'uistyle'; });
     if (ui && ui.v !== 'classic' && (st.owned.indexOf(ui.id) !== -1 || window._ludTrying)) root.setAttribute('data-x-ui', ui.v); else root.removeAttribute('data-x-ui');
+    var wl = SHOP.find(function (x) { return x.id === st.wall && x.kind === 'wall'; });
+    if (wl && (st.owned.indexOf(wl.id) !== -1 || window._ludTrying)) root.setAttribute('data-x-wall', wl.v); else root.removeAttribute('data-x-wall');
     var bd = SHOP.find(function (x) { return x.id === st.badge; });
     if (bd) root.setAttribute('data-x-badge', bd.v); else root.removeAttribute('data-x-badge');
     ['user-title', 'profile-name-big'].forEach(function (id) {
@@ -1425,64 +1077,9 @@
       el.textContent = tt;
     } else if (el) el.remove();
   });
-  function shopHtml() {
-    var st = shopState();
-    var groups = [['frame', '🖼 ' + L('Avatar ramkalari', 'Avatar frames', 'Рамки аватара')], ['nick', '✏️ ' + L('Nik rangi', 'Nickname color', 'Цвет ника')],
-      ['badge', '🏅 ' + L('Nik yonidagi nishon', 'Nickname badge', 'Значок у ника')], ['title', '🏷 ' + L('Unvonlar', 'Titles', 'Титулы')],
-      ['theme', '🎨 ' + L('Ilova rangi', 'App color', 'Цвет приложения')], ['effect', '🎉 ' + L('Bajarilganda effekt', 'Task-done effect', 'Эффект выполнения')],
-      ['uistyle', '🧩 ' + L('Interfeys uslubi', 'UI style', 'Стиль интерфейса')]];
-    var h = '<div class="x-shop-bal"><span>🪙 <b>' + (S.coins || 0) + '</b></span><span>💎 <b>' + (S.gems || 0) + '</b></span></div>';
-    h += '<button type="button" class="xs-open" data-studio-open="1"><span class="xs-open-sw" aria-hidden="true"></span><span class="xs-open-t"><b>🛍 ' + H(L('Do\'kon studiyasi', 'Shop studio', 'Студия магазина')) + ' <span class="xs-sale">−40%</span></b>' +
-      '<span>' + H(L('Hammasi bitta oynada: ranglar, fonlar, effektlar, ramka, nik, nishon, unvon. Narx pastda jamlanadi, oxirida to\'laysiz', 'Everything in one window: colors, backgrounds, effects, frames, nicknames, badges, titles. Total adds up below, pay at the end', 'Всё в одном окне: цвета, фоны, эффекты, рамки, ники, значки, титулы. Итог внизу, оплата в конце')) + '</span></span><span class="xs-open-go">›</span></button>';
-    // Bo'limlarga tez o'tish
-    h += '<div class="x-shop-cats">' + [['design', '🎨 ' + L('Dizaynlar', 'Designs', 'Дизайны')], ['ufx', '✨ ' + L('Effektlar', 'Effects', 'Эффекты')]].concat(groups.map(function (g) { return [g[0], g[1]]; }))
-      .map(function (g) { return '<button type="button" data-shop-cat="' + g[0] + '">' + H(g[1]) + '</button>'; }).join('') + '</div>';
-    // 🎨 Dizaynlar (bepullari ham ko'rsatiladi)
-    var curD = window.LUDesign ? window.LUDesign.current() : 'default';
-    h += '<div class="x-sec-t" id="x-shop-sec-design">🎨 ' + L('Dizaynlar', 'Designs', 'Дизайны') + '</div><div class="x-shop-grid">';
-    (window.LUDesign ? window.LUDesign.catalog() : []).forEach(function (d) {
-      var own = window.LUDesign.isOwned(d.id), on = curD === d.id, sid = 'd_' + d.id;
-      var lbl = on ? '✅ ' + L('Qo\'llangan', 'Applied', 'Применён') : own ? (d.price ? '' : L('Bepul', 'Free', 'Бесплатно') + ' · ') + L('Qo\'llash', 'Apply', 'Применить')
-        : (giftLevelOf(sid) ? '🎁 Lv ' + giftLevelOf(sid) + ' · ' : '') + (d.price.gems ? d.price.gems + ' 💎' : d.price.coins + ' 🪙');
-      h += '<button class="x-shop-it x-shop-dz ' + (on ? 'on' : own ? 'own' : '') + '" ' + (own ? 'data-dz-apply="' + d.id + '"' : 'data-shop="' + sid + '"') + ' data-shop-item="' + sid + '">' +
-        '<span class="dz-prev dz-prev-' + d.id + '"><span class="dz-prev-in"></span>' + (own ? '' : '<span class="dz-lock">🔒</span>') + '</span>' +
-        '<div class="x-shop-n">' + H(L(d.n[0], d.n[1], d.n[2])) + '</div><div class="x-shop-p">' + lbl + '</div></button>';
-    });
-    h += '</div>';
-    // ✨ UI effektlar
-    h += '<div class="x-sec-t" id="x-shop-sec-ufx">✨ ' + L('UI effektlar', 'UI effects', 'UI-эффекты') + '</div><div class="x-shop-grid">';
-    var ufxOn = Array.isArray(st.ufx) ? st.ufx : [];
-    SHOP.filter(function (x) { return x.kind === 'ufx'; }).forEach(function (it) {
-      var own = st.owned.indexOf(it.id) !== -1, on = own && ufxOn.indexOf(it.id) !== -1;
-      h += '<button class="x-shop-it ' + (on ? 'on' : own ? 'own' : '') + '" data-shop="' + it.id + '" data-shop-item="' + it.id + '">' +
-        (window.LUFx ? window.LUFx.previewHtml(it.v) : '') +
-        '<div class="x-shop-n">' + H(L(it.n[0], it.n[1], it.n[2])) + '</div>' +
-        (it.desktop ? '<div class="x-shop-note">🖱 ' + L('Faqat kompyuterda', 'Desktop only', 'Только ПК') + '</div>' : '') +
-        '<div class="x-shop-p">' + (on ? '✅ ' + L('Yoqilgan', 'On', 'Вкл') : own ? L('Yoqish', 'Turn on', 'Включить') : (giftLevelOf(it.id) ? '🎁 Lv ' + giftLevelOf(it.id) + ' · ' : '') + (it.gems ? it.gems + ' 💎' : it.coins + ' 🪙')) + '</div></button>';
-    });
-    h += '</div>';
-    groups.forEach(function (g) {
-      h += '<div class="x-sec-t" id="x-shop-sec-' + g[0] + '">' + g[1] + '</div><div class="x-shop-grid">';
-      SHOP.filter(function (x) { return x.kind === g[0] && !x.hidden; }).forEach(function (it) {
-        var own = st.owned.indexOf(it.id) !== -1, on = st[it.kind] === it.id;
-        var prev = it.kind === 'frame' ? '<div class="x-shop-av xf-' + it.v + '">' + H((getDisplayUsername() || '?').charAt(0).toUpperCase()) + '</div>'
-          : it.kind === 'nick' ? '<div class="x-shop-nk xn-' + it.v + '">' + H(getDisplayUsername() || 'Nick') + '</div>'
-          : it.kind === 'theme' ? '<div class="x-shop-th" style="--tc:' + it.v + '"><i></i><i></i><i></i></div>'
-          : it.kind === 'effect' ? '<div class="x-shop-fx" data-fx="' + it.id + '">' + it.v + '</div>'
-          : it.kind === 'badge' ? '<div class="x-shop-nk">' + H(getDisplayUsername() || 'Nick') + ' ' + it.v + '</div>'
-          : it.kind === 'uistyle' ? '<div class="x-shop-ui uip-' + it.v + '"><i></i><i></i><i></i></div>'
-          : '<div class="x-shop-tt">' + L(it.tv[0], it.tv[1], it.tv[2]) + '</div>';
-        h += '<button class="x-shop-it ' + (on ? 'on' : own ? 'own' : '') + '" data-shop="' + it.id + '" data-shop-item="' + it.id + '">' + prev +
-          '<div class="x-shop-n">' + L(it.n[0], it.n[1], it.n[2]).replace(/^[^:]+:\s*/, '') + '</div>' +
-          (it.d ? '<div class="x-shop-note">' + H(L(it.d[0], it.d[1], it.d[2])) + '</div>' : '') +
-          '<div class="x-shop-p">' + (it.kind === 'uistyle'
-            ? (on ? '✅ ' + L('Yoqilgan', 'On', 'Вкл') : own ? L('Yoqish', 'Turn on', 'Включить') : (it.gems ? it.gems + ' 💎' : it.coins + ' 🪙'))
-            : (on ? '✅ ' + L('Kiyilgan', 'Equipped', 'Надето') : own ? L('Kiyish', 'Equip', 'Надеть') : (giftLevelOf(it.id) ? '🎁 Lv ' + giftLevelOf(it.id) + ' · ' : '') + (it.gems ? it.gems + ' 💎' : it.coins + ' 🪙'))) + '</div></button>';
-      });
-      h += '</div>';
-    });
-    return h;
-  }
+  // 🛍 Do'kon va Studiya ekrani — shop.js; bu yerda faqat hisob-kitob va qo'llash
+  window.LUShopCore = { items: SHOP, state: shopState, buy: shopBuy, coins: addCoins, equip: shopEquip, applyDesign: shopApplyDesign, apply: shopApply, giftLevelOf: giftLevelOf, burst: fxBurst, isHex: isHex,
+    refresh: function () { try { renderHubSection('shop'); } catch (e) {} } };
 
   // =========================================================
   // 🔥 5. YILLIK FAOLLIK XARITASI · ⏰ 11. ENG SAMARALI VAQT · 🔗 10. BOG'LIQLIK
@@ -2446,7 +2043,7 @@
         (md ? L('Bugun belgilangan', 'Logged today', 'Отмечено сегодня') : L('Bugun qanday? Belgilang', 'How are you today? Log it', 'Как вы сегодня?')) + '</span></span><span class="x-mood-go">›</span></button>';
       h = wellbeingHtml(h);
     } else if (sec === 'shop') {
-      h = '<div class="x-card">' + shopHtml() + '</div>';
+      h = window.LUShop ? window.LUShop.html() : '';
     } else if (sec === 'together' || sec === 'feed') {
       h = '<div id="fg-together"></div>' + (cloudOk() ? '<div id="x-hub-shared"></div><div id="x-hub-feed"></div>' :
         '<div class="x-empty">🔐 ' + L('Do\'stlar bilan umumiy vazifa va lenta uchun hisobingizga kiring.', 'Sign in for shared tasks and the friends feed.', 'Войдите, чтобы видеть общие задачи и ленту друзей.') + '</div>');
@@ -2454,13 +2051,7 @@
     body.innerHTML = h;
     if (sec === 'health') bindWellbeing(body);
     if (sec === 'shop') {
-      body.querySelectorAll('[data-shop]').forEach(function (b) { b.onclick = function () { shopBuy(b.dataset.shop); }; });
-      body.querySelectorAll('[data-dz-apply]').forEach(function (b) { b.onclick = function () { shopApplyDesign(b.dataset.dzApply); }; });
-      body.querySelectorAll('[data-studio-open]').forEach(function (b) { b.onclick = function () { window.xOpenStudio(); }; });
-      body.querySelectorAll('[data-shop-cat]').forEach(function (b) {
-        b.onclick = function () { var t = document.getElementById('x-shop-sec-' + b.dataset.shopCat); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-      });
-      body.querySelectorAll('.x-shop-fx').forEach(function (f) { f.onmouseenter = function () { var r = f.getBoundingClientRect(); var it = SHOP.find(function (z) { return z.id === f.dataset.fx; }); if (it) fxBurst(it.v, r.left + r.width / 2, r.top + r.height / 2); }; });
+      if (window.LUShop) window.LUShop.bind(body);
     }
     if (sec === 'boss') bindBossHub(body);
     if (sec === 'together' || sec === 'feed') {
@@ -3398,13 +2989,7 @@
   // 🛍 Do'konni ochib, kerakli mahsulotga aylantirish (Sozlamalardagi qulflangan dizayn/effektdan)
   window.xOpenShopItem = safe(function (itemId) {
     S.xHubSec = 'shop'; showTab('hub');
-    setTimeout(function () {
-      var el = document.querySelector('[data-shop-item="' + itemId + '"]');
-      if (!el) return;
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      el.classList.remove('x-shop-flash'); void el.offsetWidth; el.classList.add('x-shop-flash');
-      setTimeout(function () { el.classList.remove('x-shop-flash'); }, 1800);
-    }, 260);
+    setTimeout(function () { if (window.LUShop) window.LUShop.open(itemId); }, 160);
   });
   window.xShopRefresh = function () { try { renderHubSection('shop'); } catch (e) {} };
 
@@ -6228,7 +5813,7 @@
   }
   function maybeAsk() {
     var c = cfg(); if (!c.on || S.xCheckinSkip === td()) return;
-    if (document.querySelector('.x-ci-ov, .xs-ov') || document.hidden) return;
+    if (document.querySelector('.x-ci-ov, .sh-ov, .sh-try') || document.hidden) return;
     if (window.ludPopupBusy && window.ludPopupBusy()) { clearTimeout(maybeAsk._t); maybeAsk._t = setTimeout(maybeAsk, 1500); return; } // boshqa savol oynasi yopilishini kutamiz
     // ☁️ Bulutga ulangan bo'lsa: birinchi sinxronlash tugamasdan so'ramaymiz — aks holda boshqa
     // qurilmada allaqachon javob berilgan/"Keyinroq" bosilgan bo'lsa ham, bu qurilma eski (hali

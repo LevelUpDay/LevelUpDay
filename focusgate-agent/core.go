@@ -601,7 +601,7 @@ func FocusOn(cfg *Config, t time.Time) bool { return cfg.FocusUntil > t.UnixMill
 
 // Allowed — "faqat ruxsat etilganlar" fokus rejimida ilova ruxsat etilganmi.
 func Allowed(cfg *Config, st *State, app string) bool {
-	if Protected[app] || strings.HasPrefix(app, "focusgate") {
+	if Protected[app] || isOwnExe(app) {
 		return true
 	}
 	for _, f := range cfg.AllowApps {
@@ -617,7 +617,7 @@ func AllowBlocks(cfg *Config, st *State, app string, t time.Time) bool {
 	if !cfg.Strict && cfg.PauseUntil > t.UnixMilli() {
 		return false
 	}
-	if Protected[app] || strings.HasPrefix(app, "focusgate") {
+	if Protected[app] || isOwnExe(app) {
 		return false
 	}
 	// Oq ro'yxat rejimi (jadval bo'yicha ham): faqat shu rejimdagi ilovalar ishlaydi
@@ -921,4 +921,10 @@ func BreakTick(cfg *Config, st *State, app string, t time.Time) (started *Rule) 
 		}
 	}
 	return started
+}
+
+// isOwnExe — shu dasturning o'zi: hech qachon hisoblanmaydi va bloklanmaydi. Ichki nom (fayl, papka, avtoishga tushirish kaliti)
+// "focusgate" bo'lib qoldi — o'rnatilgan nusxalar yangilanaversin; yuklab olingan fayl nomi — "App-blocker.exe".
+func isOwnExe(exe string) bool {
+	return strings.HasPrefix(exe, "focusgate") || strings.HasPrefix(exe, "app-blocker")
 }

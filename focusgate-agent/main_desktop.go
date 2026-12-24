@@ -66,7 +66,7 @@ func main() {
 	}
 	if !ok {
 		// Ishlab turgan nusxa bor: "Ha" — uni to'xtatib qayta ishga tushirish, "Yo'q" — saytni ochish
-		r := MessageBox("LevelUpDay Focusgate v"+Version, Tr("running"), 0x03|0x40)
+		r := MessageBox("LevelUpDay App blocker v"+Version, Tr("running"), 0x03|0x40)
 		switch r {
 		case 6: // Ha
 			restartFresh()
@@ -202,9 +202,9 @@ var (
 
 func onReady() {
 	systray.SetIcon(trayIcon)
-	systray.SetTitle("Focusgate")
-	systray.SetTooltip("LevelUpDay Focusgate v" + Version)
-	vItem := systray.AddMenuItem("LevelUpDay Focusgate v"+Version, "")
+	systray.SetTitle("App blocker")
+	systray.SetTooltip("LevelUpDay App blocker v" + Version)
+	vItem := systray.AddMenuItem("LevelUpDay App blocker v"+Version, "")
 	vItem.Disable()
 	if status == "" {
 		status = Tr("starting")
@@ -239,7 +239,7 @@ func onReady() {
 		}
 	}
 	if n := platformNote(); n != "" {
-		go func() { time.Sleep(8 * time.Second); notify("!platform", "Focusgate", n) }()
+		go func() { time.Sleep(8 * time.Second); notify("!platform", "App blocker", n) }()
 	}
 	for _, a := range os.Args[1:] {
 		if a == "--first-run" {
@@ -277,7 +277,7 @@ func menuLoop() {
 			}
 		case <-mPause.ClickedCh:
 			if st.Config.Strict {
-				go MessageBox("Focusgate", Tr("strict_pause"), 0x30)
+				go MessageBox("App blocker", Tr("strict_pause"), 0x30)
 				continue
 			}
 			st.mu.Lock()
@@ -286,10 +286,10 @@ func menuLoop() {
 			notify("!pause", Tr("pause_title"), Tr("pause_body"))
 		case <-mQuit.ClickedCh:
 			if st.Config.Strict && st.Config.FocusUntil > time.Now().UnixMilli() {
-				go MessageBox("Focusgate", Tr("strict_quit"), 0x30)
+				go MessageBox("App blocker", Tr("strict_quit"), 0x30)
 				continue
 			}
-			if MessageBox("Focusgate", Tr("quit_confirm"), 0x04|0x20) == 6 {
+			if MessageBox("App blocker", Tr("quit_confirm"), 0x04|0x20) == 6 {
 				_ = st.Save()
 				systray.Quit()
 				return
@@ -371,7 +371,7 @@ func trackLoop() {
 		if !cfg.TrackOn() {
 			lastApp = ""
 		} else if fg, ok := GetForeground(); ok && ActiveUse(IdleSeconds(), fg.Exe, fg.Title, cfg.Rules, cats) {
-			if !noTrack[fg.Exe] && !strings.HasPrefix(fg.Exe, "focusgate") {
+			if !noTrack[fg.Exe] && !isOwnExe(fg.Exe) {
 				app, label := fg.Exe, FileDescription(fg.Path)
 				if Browsers[fg.Exe] {
 					if s, ok := SiteOf(fg.Title, cfg.Rules); ok {
@@ -576,7 +576,7 @@ func mindfulAsk(cfg *Config, fg Foreground, procs map[string][]uint32) {
 	notify("!mind:"+exe, Tr("mind_title"), Tr("mind_wait", itoa(wait)))
 	go func() {
 		time.Sleep(time.Duration(wait) * time.Second)
-		yes := MessageBox("Focusgate", Tr("mind_q", name, FmtDur(mins*60)), 0x04|0x20) == 6
+		yes := MessageBox("App blocker", Tr("mind_q", name, FmtDur(mins*60)), 0x04|0x20) == 6
 		mindMu.Lock()
 		if yes {
 			mindGrant[exe] = time.Now().Add(time.Duration(mins) * time.Minute)
@@ -754,7 +754,7 @@ func killOthers() {
 	mine := selfExe()
 	killed := false
 	for exe, pids := range Processes() {
-		if exe != "focusgate.exe" && exe != mine && !strings.HasPrefix(exe, "focusgate") {
+		if exe != "focusgate.exe" && exe != mine && !isOwnExe(exe) {
 			continue
 		}
 		for _, pid := range pids {

@@ -56,7 +56,8 @@ html.layout-mobile .search-wrap .search-bar { flex: 1 1 100%; } html.layout-mobi
 /* ---------- Vazifa kartasi ---------- */
 html.layout-mobile #view-tasks .section-title { margin: 0 0 8px; font-size: 15px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text); }
 html.layout-mobile #view-tasks .task-list { display: flex; flex-direction: column; gap: 8px; }
-html.layout-mobile #view-tasks .task-list > .task-card { position: relative; flex: none; margin: 0; padding: 12px 6px 12px 12px !important; border: 1px solid var(--border) !important; border-radius: 16px !important; background: var(--surface) !important; touch-action: pan-y; transform: translateX(var(--dx, 0)); transition: transform .2s ease; -webkit-touch-callout: none; }
+html.layout-mobile #view-tasks .task-list > .task-card { position: relative; flex: none; margin: 0; padding: 12px 6px 12px 12px !important; touch-action: pan-y; transform: translateX(var(--dx, 0)); transition: transform .2s ease; -webkit-touch-callout: none; }
+html.layout-mobile:not([data-x-ui]) #view-tasks .task-list > .task-card { border: 1px solid var(--border) !important; border-radius: 16px !important; background: var(--surface) !important; }
 html.layout-mobile #view-tasks .task-list > .task-card.has-label { padding-left: 16px !important; box-shadow: inset 5px 0 0 var(--tk-label) !important; }
 html.layout-mobile #view-tasks .task-list > .task-card.task-pinned { border-color: color-mix(in srgb, var(--gold) 45%, transparent) !important; }
 html.layout-mobile #view-tasks .task-list > .task-card.ph-sw { transition: none; user-select: none; -webkit-user-select: none; }

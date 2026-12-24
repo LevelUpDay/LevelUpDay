@@ -1,4 +1,4 @@
-// LevelUpDay Focusgate — brauzer kengaytmasi (Chrome / Edge / Brave / Opera; Firefox uchun: build-firefox.py, Manifest V3).
+// LevelUpDay App blocker — brauzer kengaytmasi (Chrome / Edge / Brave / Opera; Firefox uchun: build-firefox.py, Manifest V3).
 //  • Faol tabdagi saytda o'tgan vaqtni hisoblaydi (bo'sh turilganda/oyna fokusda bo'lmaganda to'xtaydi)
 //  • Bloklangan saytni (doimiy / jadval / kunlik limit / fokus) "bloklandi" sahifasiga yo'naltiradi
 //  • Har daqiqada LevelUpDay bilan sinxronlanadi: foydalanish → server, sozlamalar ← server (Windows agenti bilan bir xil)
@@ -222,7 +222,7 @@ async function event(kind, app, label, reason) {
   clearTimeout(evTimer); evTimer = setTimeout(sync, 4000);
 }
 
-// ---------- 💻 Shu kompyuterdagi Focusgate (Windows agenti) ----------
+// ---------- 💻 Shu kompyuterdagi App blocker (Windows agenti) ----------
 // Agent 127.0.0.1 da o'z qurilma ID'sini aytadi (faqat hozir ekrandagi Windows foydalanuvchisiniki) —
 // server kengaytmani shu kompyuterga bog'laydi (saytda "Kompyuter → Brauzer kengaytmasi: ulangan").
 const LOCAL_PORTS = [47613, 47614, 47615, 47616, 47617]; // focusgate-agent/local_windows.go bilan bir xil

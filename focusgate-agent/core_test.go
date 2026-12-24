@@ -436,3 +436,11 @@ func TestNewRuleKinds(t *testing.T) {
 		t.Fatal("keyword")
 	}
 }
+
+func TestOwnExe(t *testing.T) {
+	for exe, want := range map[string]bool{"focusgate.exe": true, "focusgate-linux-amd64": true, "app-blocker.exe": true, "app-blocker (1).exe": true, "chrome.exe": false, "appblock.exe": false} {
+		if isOwnExe(exe) != want {
+			t.Errorf("isOwnExe(%q) != %v", exe, want)
+		}
+	}
+}

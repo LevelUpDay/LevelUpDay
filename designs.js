@@ -76,6 +76,8 @@
 
   // ---------- 🛍 Egalik: S.shop.owned ichida 'd_<id>' (app_state orqali sinxronlanadi) ----------
   function appS() { try { return (typeof S !== 'undefined' && S) ? S : null; } catch (e) { return null; } }
+  // 🗄 Sotuvdan olingan fonlar: sotib olganlarda qoladi, boshqalarga ko'rsatilmaydi
+  var OLD = ['rings', 'blinds', 'grid', 'prism', 'hex', 'slats', 'chroma', 'astral', 'lava', 'synth'];
   function isFree(id) { return !D[id] || !D[id].price; }
   function isOwned(id) {
     if (isFree(id)) return true;
@@ -1255,7 +1257,7 @@
     var html = '<div class="dz-title">🎨 ' + esc2(L('Dizayn mavzusi', 'Design theme', 'Тема оформления')) + '</div>' +
       '<div class="dz-grid" role="radiogroup" aria-label="' + esc2(L('Dizayn', 'Design', 'Дизайн')) + '">';
     IDS.forEach(function (id) {
-      var sel = id === current, own = isOwned(id);
+      var sel = id === current, own = isOwned(id); if (!own && OLD.indexOf(id) !== -1) return;
       var attr = own ? 'role="radio" aria-checked="' + sel + '" data-design-pick="' + id + '"'
         : 'data-design-buy="' + id + '" aria-label="' + esc2(D[id].name() + ' — ' + L('qulflangan', 'locked', 'заблокировано') + ', ' + priceTxt(id)) + '"';
       html += '<button type="button" class="dz-card' + (sel ? ' sel' : '') + (own ? '' : ' locked') + '" ' + attr + '>' +
@@ -1311,7 +1313,7 @@
     // 🛍 do'kon uchun
     isOwned: isOwned, isFree: isFree, enforce: enforce, priceText: priceTxt,
     catalog: function () {
-      return IDS.map(function (id) { var o = D[id]; return { id: id, n: o.n.slice(), d: o.d.slice(), price: o.price ? { coins: o.price.coins, gems: o.price.gems } : null }; });
+      return IDS.map(function (id) { var o = D[id]; return { id: id, n: o.n.slice(), d: o.d.slice(), price: o.price ? { coins: o.price.coins, gems: o.price.gems } : null, old: OLD.indexOf(id) !== -1 }; });
     }
   };
 

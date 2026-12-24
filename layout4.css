@@ -83,7 +83,7 @@ html[data-lay="4"].layout-desktop:not(.design-fx) #l2-dash .progress-wrap .progr
 html[data-lay="4"].layout-desktop:not(.design-fx) #l2-dash .progress-track { background: rgba(0, 0, 0, .28); } html[data-lay="4"].layout-desktop:not(.design-fx) #l2-dash .progress-fill { background: var(--l4-gold); box-shadow: none; }
 
 /* ---------- Kartalar ---------- */
-html[data-lay="4"]:not([data-x-ui]) :is(.task-card, .stat, .x-card, .x-sec, .x-shop-it, .x-feed-it, .th-it, .lu-card, .chest-item, .rw-card, .progress-wrap) { border-radius: var(--l4-r) !important; }
+html[data-lay="4"]:not([data-x-ui]) :is(.task-card, .stat, .x-card, .x-sec, .x-feed-it, .th-it, .lu-card, .chest-item, .rw-card, .progress-wrap) { border-radius: var(--l4-r) !important; }
 html[data-lay="4"]:not([data-x-ui]) :is(.stat, .x-card, .x-sec, .lu-card, .progress-wrap, .task-card:not(.has-label)) { box-shadow: none; }
 html[data-lay="4"]:not([data-x-ui]) .task-card.has-label { box-shadow: inset 5px 0 0 var(--tk-label) !important; }
 html[data-lay="4"].layout-desktop #view-tasks > .add-task-btn { display: none; } /* o'rnida chap menyudagi tilla tugma */

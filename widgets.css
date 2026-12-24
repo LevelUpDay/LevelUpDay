@@ -216,9 +216,6 @@ body.light .luw-bm-ul li::before, body.light .luw-bm-ul li::after { border-color
 .luw-stepper .luw-st-line.done i { transform: scaleX(1); }
 
 /* ---------- Do'kon: Klassik interfeys preview ---------- */
-.x-shop-ui { display: flex; gap: 6px; justify-content: center; align-items: center; height: 46px; }
-.x-shop-ui i { display: block; width: 26px; height: 8px; border-radius: 99px; background: var(--surface2); border: 1px solid var(--border-hover); }
-.x-shop-ui i:nth-child(2) { width: 40px; background: var(--accent); border-color: transparent; }
 
 @media (prefers-reduced-motion: reduce) {
   .luw-toast, .luw-bm-row, .luw-bm-list, .luw-st-dot, .luw-st-line i, .luw-sc-box { transition: none !important; }

@@ -202,12 +202,12 @@ textarea.lub-typing { caret-color: var(--accent); box-shadow: 0 0 0 2px color-mi
 .lub-mas-col > * { margin-top: 0 !important; margin-bottom: 0 !important; }
 
 /* ---------- 9) Dizayn fonida oynalar shaffof bo'lmasin (matn o'qilsin) ---------- */
-html.design-fx :is(.modal-overlay, .x-ov, .xs-ov, .tbn-ov, .kb-help-overlay, .wr-overlay, .luw-sc-ov, .lub-cp-ov, .ad-ov, .ws-overlay,
+html.design-fx :is(.modal-overlay, .x-ov, .sh-ov, .tbn-ov, .kb-help-overlay, .wr-overlay, .luw-sc-ov, .lub-cp-ov, .ad-ov, .ws-overlay,
   .ct-modal-overlay, #feedback-modal, #welcome-survey-modal, #task-action-sheet, [id$="-modal-overlay"], [id$="-overlay"]:not(#onboarding-overlay)) {
   --surface: #17151f; --surface2: #24212f; --glass: #17151f; --glass-strong: #17151f;
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
-html.design-fx :is(.tbl-menu, .tbl-pop, .lub-cp, .xs-box, .luw-sc-box, .kb-help-box, .tbn-box, .ws-box) { background-color: #17151f !important; }
+html.design-fx :is(.tbl-menu, .tbl-pop, .lub-cp, .sh-box, .luw-sc-box, .kb-help-box, .tbn-box, .ws-box) { background-color: #17151f !important; }
 html.design-fx .modal, html.design-fx .x-box { background: #17151f !important; }
 
 /* ⌨️ O'chirilgan yorliq */
