@@ -87,7 +87,7 @@ html.lud-land #ph-add, body:has(#pomo-modal-overlay.open) #ph-add { display: non
 /* App blocker: o'ngdagi yoqish tugmalarini yopib qo'ymasin (pastki qator o'rtasidagi "+" qoladi) */
 body:has(#view-blocker:not([style*="none"])):not(:has(#x-bnav > button:nth-child(4):last-child)) #ph-add { display: none; }
 html.layout-mobile :is(#x-bnav button, #ph-add, #ph-today button, #ph-find):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-html.layout-mobile :is(.toast, #undo-toast, .luw-toasts, #focus-mini-player, #reyting-myrank-panel) { bottom: calc(var(--ph-nav) + 20px) !important; }
+html.layout-mobile :is(.toast, #undo-toast, .luw-toasts, #focus-mini-player) { bottom: calc(var(--ph-nav) + 20px) !important; }
 
 /* ---------- Oynalar: pastdan chiqadigan varaq, tugmalar doim ko'rinadi ---------- */
 @media (max-width: 640px) {

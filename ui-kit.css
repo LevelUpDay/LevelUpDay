@@ -90,8 +90,6 @@
   max-width: 100%; box-sizing: border-box;
 }
 .uk-seg--full, .uk-seg--adopt { display: flex !important; width: 100%; }
-.uk-seg.rk-chips { overflow-x: auto; scrollbar-width: none; }
-.uk-seg.rk-chips::-webkit-scrollbar { display: none; }
 .uk-seg-thumb {
   position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none;
   border-radius: var(--uk-seg-radius);
@@ -120,7 +118,6 @@
 .uk-seg--sm .uk-seg-item { padding: 5px 10px !important; font-size: var(--fs-2xs, 11px) !important; }
 .uk-seg--md .uk-seg-item { padding: 8px 12px !important; font-size: var(--fs-sm, 13px) !important; }
 .uk-seg--lg .uk-seg-item { padding: 11px 16px !important; font-size: var(--fs-base, 14px) !important; }
-.uk-seg.rk-chips .uk-seg-item { flex: 0 0 auto; }
 .uk-seg.diff-opts { grid-template-columns: none !important; }
 
 /* ---------------- HOLD BUTTON ---------------- */
@@ -212,9 +209,3 @@ body.light .uk-modal { box-shadow: 0 24px 60px rgba(20,18,40,.18); }
   .uk-cs-slot.is-active:not(.is-filled) .uk-cs-caret { animation: none; opacity: 1; }
 }
 
-/* Mavjud yuqori-spesifik (id + !important) qoidalarni segment ichida neytrallash */
-#reyting-metric-toggle.uk-seg #reyting-metric-gems.active,
-.rk-seg.uk-seg .reyting-toggle-btn.active { background: transparent !important; border-color: transparent !important; box-shadow: none !important; color: var(--uk-seg-text) !important; }
-#reyting-metric-toggle.uk-seg #reyting-metric-gems.uk-seg-on,
-.rk-seg.uk-seg .reyting-toggle-btn.uk-seg-on { color: var(--uk-seg-active-text) !important; }
-.uk-seg.rk-seg, .uk-seg.rk-chips { margin-bottom: 10px; }

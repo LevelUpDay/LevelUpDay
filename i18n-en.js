@@ -1066,7 +1066,7 @@
   profile_subtab_stats: "📊 Stats",
   profile_subtab_badges: "🏅 Achievements",
   profile_subtab_settings: "⚙️ Settings",
-  reyting_title: "🏆 Top Chart",
+  reyting_title: "🏆 Leaderboard",
   reyting_scope_global: "🌍 Worldwide",
   reyting_scope_local: "My Country",
   reyting_metric_coins: "🪙 Coins",

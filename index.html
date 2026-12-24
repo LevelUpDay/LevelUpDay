@@ -12,8 +12,8 @@
   <script>try{var _bg=/^rgb\((\d+), (\d+), (\d+)\)$/.exec(localStorage.getItem('ludBg')||'');if(_bg){document.documentElement.style.setProperty('--boot-bg',_bg[0]);document.documentElement.style.setProperty('--boot-ink',(+_bg[1]*.3+ +_bg[2]*.59+ +_bg[3]*.11)>140?'#15151c':'#fff');}}catch(e){}</script>
   <style>html.lud-pending{background:var(--boot-bg,#0E0E12)}html.lud-pending body{visibility:hidden}html.lud-pending .acc-loading{visibility:visible}</style>
 <meta charset="UTF-8">
-<script>window.LU_V='v186';</script>
-<script src="min/tz.js?v=v186"></script>
+<script>window.LU_V='v187';</script>
+<script src="min/tz.js?v=v187"></script>
 <script>
 /* ⏳ Akkauntga ulangan qurilmada: bulutdan yangi ma'lumot kelguncha eski (qurilmadagi) nusxani ko'rsatmaymiz —
    aks holda 1 soniya eski tanga/XP/vazifalar ko'rinib, keyin almashardi. Oflayn bo'lsa yoki 3.5 s o'tsa — baribir ochiladi. */
@@ -78,35 +78,35 @@
 
 
 <script src="vendor/Sortable-1.15.0.min.js"></script>
-  <link rel="stylesheet" href="min/styles.css?v=v186">
-  <link rel="stylesheet" href="min/extras.css?v=v186">
-  <link rel="stylesheet" href="min/shop.css?v=v186">
-  <link rel="stylesheet" href="min/social.css?v=v186">
-  <link rel="stylesheet" href="min/designs.css?v=v186">
-  <link rel="stylesheet" href="min/effects.css?v=v186">
-  <script src="min/designs.js?v=v186"></script>
-  <link rel="stylesheet" href="min/ui-kit.css?v=v186">
-  <link rel="stylesheet" href="min/widgets.css?v=v186">
-  <link rel="stylesheet" href="min/blocks.css?v=v186">
-  <link rel="stylesheet" href="min/exam-prep.css?v=v186">
-  <link rel="stylesheet" href="min/blocker.css?v=v186">
-  <link rel="stylesheet" href="min/account.css?v=v186">
-  <link rel="stylesheet" href="min/ops.css?v=v186">
-  <link rel="stylesheet" href="min/mobile.css?v=v186">
-  <link rel="stylesheet" href="min/pomo-scene.css?v=v186">
-  <link rel="stylesheet" href="min/task-wheel.css?v=v186">
-  <link rel="stylesheet" href="min/task-plus.css?v=v186">
-  <link rel="stylesheet" href="min/first-run.css?v=v186">
-  <link rel="stylesheet" href="min/layout2.css?v=v186">
-  <link rel="stylesheet" href="min/layout3.css?v=v186">
-  <link rel="stylesheet" href="min/layout4.css?v=v186">
-  <link rel="stylesheet" href="min/phone.css?v=v186">
-  <link rel="stylesheet" href="min/landing.css?v=v186">
-  <script src="min/layout2.js?v=v186"></script>
-  <script src="min/phone.js?v=v186"></script>
+  <link rel="stylesheet" href="min/styles.css?v=v187">
+  <link rel="stylesheet" href="min/extras.css?v=v187">
+  <link rel="stylesheet" href="min/shop.css?v=v187">
+  <link rel="stylesheet" href="min/social.css?v=v187">
+  <link rel="stylesheet" href="min/designs.css?v=v187">
+  <link rel="stylesheet" href="min/effects.css?v=v187">
+  <script src="min/designs.js?v=v187"></script>
+  <link rel="stylesheet" href="min/ui-kit.css?v=v187">
+  <link rel="stylesheet" href="min/widgets.css?v=v187">
+  <link rel="stylesheet" href="min/blocks.css?v=v187">
+  <link rel="stylesheet" href="min/exam-prep.css?v=v187">
+  <link rel="stylesheet" href="min/blocker.css?v=v187">
+  <link rel="stylesheet" href="min/account.css?v=v187">
+  <link rel="stylesheet" href="min/ops.css?v=v187">
+  <link rel="stylesheet" href="min/mobile.css?v=v187">
+  <link rel="stylesheet" href="min/pomo-scene.css?v=v187">
+  <link rel="stylesheet" href="min/task-wheel.css?v=v187">
+  <link rel="stylesheet" href="min/task-plus.css?v=v187">
+  <link rel="stylesheet" href="min/first-run.css?v=v187">
+  <link rel="stylesheet" href="min/layout2.css?v=v187">
+  <link rel="stylesheet" href="min/layout3.css?v=v187">
+  <link rel="stylesheet" href="min/layout4.css?v=v187">
+  <link rel="stylesheet" href="min/phone.css?v=v187">
+  <link rel="stylesheet" href="min/landing.css?v=v187">
+  <script src="min/layout2.js?v=v187"></script>
+  <script src="min/phone.js?v=v187"></script>
 </head>
 <body>
-<script src="min/landing.js?v=v186"></script>
+<script src="min/landing.js?v=v187"></script>
 
 
 <div id="guest-save-banner" class="guest-save-banner" style="display:none">
@@ -1366,62 +1366,26 @@
   </div>
 
   <!-- TOP CHART / REYTING VIEW -->
-  <div id="view-reyting" class="rk-view" style="display:none">
-    <div class="rk-head">
-      <button type="button" class="rk-icon-btn" onclick="showTab('profile')" title="Profilga qaytish" data-i18n-title="profile_title">⬅</button>
-      <div class="rk-title" data-i18n="reyting_title">🏆 Top Chart</div>
-      <button type="button" class="rk-icon-btn" id="reyting-info-btn" onclick="showReytingInfoModal()" title="Ma'lumot" data-i18n-title="reyting_info_btn_title">i</button>
-    </div>
-
-    <!-- Mavsum: qolgan vaqt + joriy mukofotlar (bosilsa — batafsil) -->
-    <button type="button" class="rk-season" id="reyting-season-countdown" onclick="showReytingInfoModal()">
-      <div class="rk-season-top">
-        <span class="rk-season-label" data-i18n="reyting_season_countdown_label">⏳ Yangi mavsumgacha:</span>
-        <span class="rk-season-val" id="reyting-season-countdown-val">—</span>
+  <div id="view-reyting" style="display:none">
+    <div class="rk">
+      <header class="rk-top"><h2 data-i18n="reyting_title">🏆 Reyting</h2>
+        <button type="button" class="rk-timer" onclick="showReytingInfoModal()" data-i18n-title="reyting_info_btn_title"><span aria-hidden="true">⏳</span> <b id="reyting-season-countdown-val">—</b><i aria-hidden="true">?</i></button></header>
+      <aside class="rk-me" id="rk-me"></aside>
+      <div class="rk-main">
+        <nav class="rk-scope" id="reyting-scope-toggle">
+      <button type="button" id="reyting-scope-global" onclick="setReytingScope('global')"><i aria-hidden="true">🌍</i><span></span></button>
+      <button type="button" id="reyting-scope-friends" onclick="setReytingScope('friends')"><i aria-hidden="true">👥</i><span></span></button>
+      <button type="button" id="reyting-scope-local" onclick="setReytingScope('local')"><i aria-hidden="true">🏳️</i><span></span></button>
+      <button type="button" id="reyting-scope-league" onclick="setReytingScope('league')"><i aria-hidden="true">🥉</i><span></span></button>
+        </nav>
+        <div class="rk-bar"><div class="rk-metric" id="reyting-metric-toggle">
+      <button type="button" id="reyting-metric-coins" onclick="setReytingMetric('coins')"><i aria-hidden="true">🪙</i><span></span></button>
+      <button type="button" id="reyting-metric-hp" onclick="setReytingMetric('hp')"><i aria-hidden="true">❤️</i><span></span></button>
+      <button type="button" id="reyting-metric-streak" onclick="setReytingMetric('streak')"><i aria-hidden="true">🔥</i><span></span></button>
+      <button type="button" id="reyting-metric-gems" onclick="setReytingMetric('gems')"><i aria-hidden="true">💎</i><span></span></button>
+        </div><select id="reyting-subject" onchange="setReytingSubjectFilter(this.value)"></select></div>
+        <div id="reyting-list" aria-live="polite"></div>
       </div>
-      <div class="rk-prize-bar" id="reyting-prize-bar"></div>
-    </button>
-
-    <!-- Global / Mening davlatim -->
-    <div class="rk-seg" id="reyting-scope-toggle">
-      <button type="button" id="reyting-scope-global" class="reyting-toggle-btn" onclick="setReytingScope('global')" data-i18n="reyting_scope_global">🌍 Dunyo bo'yicha</button>
-      <button type="button" id="reyting-scope-local" class="reyting-toggle-btn" onclick="setReytingScope('local')">🇺🇿 <span data-i18n="reyting_scope_local">Mening Davlatim</span></button>
-      <button type="button" id="reyting-scope-league" class="reyting-toggle-btn" onclick="setReytingScope('league')">🥉 Liga</button>
-    </div>
-    <div class="rk-league-info" id="reyting-league-info"></div>
-
-    <!-- Mezon: Tanga / HP / Streak / Olmos -->
-    <div class="rk-chips" id="reyting-metric-toggle">
-      <button type="button" id="reyting-metric-coins" class="reyting-toggle-btn" onclick="setReytingMetric('coins')" data-i18n="reyting_metric_coins">🪙 Tanga</button>
-      <button type="button" id="reyting-metric-gems" class="reyting-toggle-btn" onclick="setReytingMetric('gems')" data-i18n="reyting_metric_gems">💎 Olmos</button>
-      <button type="button" id="reyting-metric-hp" class="reyting-toggle-btn" onclick="setReytingMetric('hp')" data-i18n="reyting_metric_hp">❤️ HP</button>
-      <button type="button" id="reyting-metric-streak" class="reyting-toggle-btn" onclick="setReytingMetric('streak')" data-i18n="reyting_metric_streak">⚡ Streak</button>
-    </div>
-
-    <!-- Yo'nalish filtri -->
-    <div class="rk-chips rk-chips-sm" id="reyting-subject-filter">
-      <button type="button" id="reyting-subject-all" class="reyting-subject-pill" onclick="setReytingSubjectFilter('all')" data-i18n="reyting_filter_all">Hammasi</button>
-      <button type="button" id="reyting-subject-ielts" class="reyting-subject-pill" onclick="setReytingSubjectFilter('ielts')" data-i18n="reyting_filter_ielts">📊 IELTS</button>
-      <button type="button" id="reyting-subject-sat" class="reyting-subject-pill" onclick="setReytingSubjectFilter('sat')" data-i18n="reyting_filter_sat">📐 SAT</button>
-      <button type="button" id="reyting-subject-cefr" class="reyting-subject-pill" onclick="setReytingSubjectFilter('cefr')" data-i18n="reyting_filter_cefr">📘 CEFR</button>
-    </div>
-
-    <div id="reyting-list"></div>
-  </div>
-
-  <!-- REYTING — "Sening o'rning" — Fixed Bottom Sticky Panel (faqat Reyting tabida ko'rinadi) -->
-  <div id="reyting-myrank-panel" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:640px;box-sizing:border-box;padding:10px 14px;z-index:150">
-    <div onclick="jumpToMyReytingRank()" style="display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid color-mix(in srgb, var(--accent) 50%, transparent);border-radius:var(--radius-lg);padding:10px 12px;box-shadow:0 -6px 24px rgba(0,0,0,0.45);cursor:pointer">
-      <div id="reyting-myrank-avatar" style="width:38px;height:38px;border-radius:50%;background:var(--accent);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:var(--fs-md);font-weight:700;color:#fff;font-family:'Syne',sans-serif;overflow:hidden">?</div>
-      <div style="flex:1;min-width:0">
-        <div style="display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:700;color:var(--text)">
-          <span id="reyting-myrank-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px">—</span>
-          <span id="reyting-myrank-flag"></span>
-          <span id="reyting-myrank-rank" style="color:var(--gold);font-family:'Syne',sans-serif">#—</span>
-        </div>
-        <div id="reyting-myrank-motiv" style="font-size:var(--fs-2xs);color:var(--text-muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</div>
-      </div>
-      <button type="button" onclick="event.stopPropagation();jumpToMyReytingRank()" style="flex-shrink:0;padding:8px 10px;border-radius:var(--radius-sm);border:none;background:var(--accent);color:#fff;font-size:var(--fs-2xs);font-weight:700;cursor:pointer;white-space:nowrap" data-i18n="reyting_jump_btn">🎯 O'zimga</button>
     </div>
   </div>
 
@@ -3512,29 +3476,29 @@
 
 
 
-  <script src="min/ui-kit.js?v=v186"></script>
+  <script src="min/ui-kit.js?v=v187"></script>
   <!-- Lug'at: faqat tanlangan til (qolganini script.js → luLoadDict kerak bo'lganda oladi) -->
   <script>(function(){var l='';try{var m=(localStorage.getItem('todolist_app_state')||'').match(/"language":"(uz|en|ru)"/);l=m?m[1]:window._ludFirstLang||localStorage.getItem('ludLang')||'';}catch(e){}
-    window.LU_LANG=/^(uz|en|ru)$/.test(l)?l:'en';document.write('<script src="min/i18n-'+window.LU_LANG+'.js?v=v186"><\/script>');})();</script>
-  <script src="min/script.js?v=v186"></script>
-  <script src="min/widgets.js?v=v186"></script>
-  <script src="min/effects.js?v=v186"></script>
-<script src="min/card-tags.js?v=v186"></script>
-  <script src="min/shop.js?v=v186"></script>
-  <script src="min/list.js?v=v186"></script>
-  <script src="min/extras.js?v=v186"></script>
-  <script src="min/task-wheel.js?v=v186"></script>
-  <script src="min/blocks.js?v=v186"></script>
-  <script src="min/account.js?v=v186"></script>
-  <script src="min/sync2.js?v=v186"></script>
-  <script src="min/feedback-images.js?v=v186"></script>
-  <script src="min/ics.js?v=v186"></script>
-  <script src="min/task-plus.js?v=v186"></script>
-  <script src="min/simple.js?v=v186"></script>
-  <script src="min/first-run.js?v=v186"></script>
-  <script src="min/week-share.js?v=v186"></script>
-  <script src="min/ops.js?v=v186"></script>
-  <script src="min/pomo-scene.js?v=v186"></script>
-  <script src="min/router.js?v=v186"></script>
+    window.LU_LANG=/^(uz|en|ru)$/.test(l)?l:'en';document.write('<script src="min/i18n-'+window.LU_LANG+'.js?v=v187"><\/script>');})();</script>
+  <script src="min/script.js?v=v187"></script>
+  <script src="min/widgets.js?v=v187"></script>
+  <script src="min/effects.js?v=v187"></script>
+<script src="min/card-tags.js?v=v187"></script>
+  <script src="min/shop.js?v=v187"></script>
+  <script src="min/list.js?v=v187"></script>
+  <script src="min/extras.js?v=v187"></script>
+  <script src="min/task-wheel.js?v=v187"></script>
+  <script src="min/blocks.js?v=v187"></script>
+  <script src="min/account.js?v=v187"></script>
+  <script src="min/sync2.js?v=v187"></script>
+  <script src="min/feedback-images.js?v=v187"></script>
+  <script src="min/ics.js?v=v187"></script>
+  <script src="min/task-plus.js?v=v187"></script>
+  <script src="min/simple.js?v=v187"></script>
+  <script src="min/first-run.js?v=v187"></script>
+  <script src="min/week-share.js?v=v187"></script>
+  <script src="min/ops.js?v=v187"></script>
+  <script src="min/pomo-scene.js?v=v187"></script>
+  <script src="min/router.js?v=v187"></script>
 </body>
 </html>

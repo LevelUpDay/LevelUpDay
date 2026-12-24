@@ -542,6 +542,7 @@ var fetchReytingList = async function(scope, metric, subjectFilter) {
   if (scope === 'local' && !me.country) {
     return { list: [], noCountry: true };
   }
+  if (scope === 'friends' && !((S.friends && S.friends.list) || []).length) return { list: [], noFriends: true };
   var canQuery = typeof window.fbFetchLeaderboard === 'function' && navigator.onLine;
   if (!canQuery) {
     var onlyMe = [me];
@@ -575,6 +576,8 @@ var fetchReytingList = async function(scope, metric, subjectFilter) {
   all.push(_mine.length ? Object.assign({}, _mine[0], me) : me);
   all.sort(function(a, b){ return reytingMetricValue(b, metric) - reytingMetricValue(a, metric); });
   all.forEach(function(p, i){ p.rank = i + 1; });
+  // Server faqat birinchi 100 tani beradi: undan keyinda bo'lsam, aniq o'rin noma'lum
+  if (res.list.length >= 100 && all[all.length - 1].isMe) all[all.length - 1].over = true;
   _reytingLastList = all;
   var participants = typeof res.participants === 'number' ? Math.max(res.participants, all.filter(function (p) { return (p.seasonCoins || 0) > 0; }).length) : null;
   return { list: all, noCountry: false, participants: participants };
@@ -6835,8 +6838,6 @@ function showTab(tab) {
     var tb=document.getElementById('tab-'+t);
     if(tb) tb.classList.toggle('active', tab===t);
   });
-  var _reytingPanel = document.getElementById('reyting-myrank-panel');
-  if (_reytingPanel) _reytingPanel.style.display = (tab==='reyting') ? '' : 'none';
   if (tab !== 'reyting') { stopReytingCountdown(); stopReytingAutoRefresh(); }
   if(tab==='rewards') renderRewards();
   if(tab==='spin') renderSpin();
@@ -12727,28 +12728,6 @@ function setReytingMetric(metric) {
   renderReyting();
 }
 
-function reytingMetricUnit(metric) {
-  if (metric === 'coins') return ' 🪙';
-  if (metric === 'gems') return ' 💎';
-  if (metric === 'streak') return ' ⚡';
-  return ' HP';
-}
-function reytingMetricBlock(p, metric) {
-  if (metric === 'gems') {
-    return '<div class="rk-val rk-val-gems">'+(p.gems||0)+' 💎</div><div class="rk-val-sub">'+_cl("olmos", "gems", "алмазов")+'</div>';
-  }
-  if (metric === 'coins') {
-    return '<div style="font-family:Syne,sans-serif;font-size:var(--fs-base);font-weight:700;color:var(--gold)">'+(p.seasonCoins||0)+' 🪙</div>'+
-           '<div style="font-size:var(--fs-3xs);color:var(--text-muted);margin-top:1px">'+t('reyting_season_coins_label')+'</div>';
-  }
-  if (metric === 'streak') {
-    return '<div style="font-family:Syne,sans-serif;font-size:var(--fs-base);font-weight:700;color:var(--gold)">'+(p.streak||0)+' ⚡</div>'+
-           '<div style="font-size:var(--fs-3xs);color:var(--text-muted);margin-top:1px">'+t('reyting_days_unit')+'</div>';
-  }
-  var lv = getLevel(p.xp||0);
-  return '<div style="font-family:Syne,sans-serif;font-size:var(--fs-base);font-weight:700;color:var(--gold);line-height:1.15">'+(p.xp||0)+' ❤️</div>'+
-         '<div style="font-size:var(--fs-3xs);color:var(--text-muted);margin-top:1px">'+lv.icon+' Lv'+lv.level+'</div>';
-}
 
 // 🛍 Do'kon bezaklari (extras.js) — o'zim uchun har doim hozirgi kiyilganlarini ko'rsatamiz
 function _cosOf(p) { try { return (p && p.isMe && typeof window.xCosMine === 'function') ? window.xCosMine() : (p && p.cosmetics) || null; } catch (e) { return null; } }
@@ -12799,47 +12778,71 @@ setTimeout(function () { loadStaffRoles(true); }, 1500);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) loadStaffRoles(false); });
 function _cosFrame(p) { try { return typeof window.xCosFrameCls === 'function' ? window.xCosFrameCls(_cosOf(p)).trim() : ''; } catch (e) { return ''; } }
 
-function renderReytingCard(p, metric) {
-  var rankBadge = p.rank === 1 ? '🥇' : p.rank === 2 ? '🥈' : p.rank === 3 ? '🥉' : ('#' + p.rank);
-  var cls = 'reyting-card' + (p.isMe ? ' reyting-me' : '') + (p.rank===1?' reyting-gold':p.rank===2?' reyting-silver':p.rank===3?' reyting-bronze':'');
-  var avatarHtml = p.photo
-    ? '<img src="'+p.photo+'" style="width:40px;height:40px;border-radius:50%;object-fit:cover" />'
-    : '<span style="font-family:Syne,sans-serif;font-weight:700;color:#fff;font-size:var(--fs-md)">'+esc((p.name||'?').charAt(0).toUpperCase())+'</span>';
-  var flag = countryFlagImg(p.country, 13);
-  return (
-    '<div class="'+cls+'" id="'+(p.isMe?'reyting-me-card':'')+'" onclick="showPlayerProfileModal(\''+esc(p.id)+'\')" style="cursor:pointer">'+
-      '<div style="width:30px;text-align:center;flex-shrink:0;font-size:'+(p.rank<=3?'20px':'14px')+';font-weight:700;color:'+(p.rank<=3?'inherit':'var(--text-muted)')+';font-family:Syne,sans-serif">'+rankBadge+'</div>'+
-      '<div class="'+_cosFrame(p)+'" style="width:40px;height:40px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden">'+avatarHtml+'</div>'+
-      '<div style="flex:1;min-width:0">'+
-        '<div style="display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+
-          '<span>'+_cosName(esc(p.name||'?'), p)+'</span>'+(p.isMe?'<span style="font-size:var(--fs-3xs);font-weight:700;color:var(--accent);background:color-mix(in srgb, var(--accent) 15%, transparent);border-radius:var(--radius-full);padding:1px 7px">'+t('reyting_you_badge')+'</span>':'')+
-        '</div>'+
-        '<div style="font-size:var(--fs-2xs);color:var(--text-muted);margin-top:2px">'+flag+' '+(p.country?esc(countryName(p.country)):t('pe_country_none'))+'</div>'+
-      '</div>'+
-      '<div style="text-align:right;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end">'+reytingMetricBlock(p, metric)+'</div>'+
-    '</div>'
-  );
-}
 
-// 🏆 Top 3 — podium (2 · 1 · 3)
-function renderReytingPodium(top, metric) {
-  var order = [top[1], top[0], top[2]];
-  var medals = { 1: '🥇', 2: '🥈', 3: '🥉' };
-  return '<div class="rk-podium">' + order.map(function (p) {
-    if (!p) return '';
-    var av = p.photo ? '<img src="' + esc(p.photo) + '" alt="" />' : '<span>' + esc((p.name || '?').charAt(0).toUpperCase()) + '</span>';
-    var val = reytingMetricValue(p, metric);
-    var unit = metric === 'hp' ? ' ❤️' : reytingMetricUnit(metric);
-    return '<div class="rk-pod rk-pod-' + p.rank + (p.isMe ? ' is-me' : '') + '" ' + (p.isMe ? 'id="reyting-me-card" ' : '') + 'onclick="showPlayerProfileModal(\'' + esc(p.id) + '\')">' +
-      '<div class="rk-pod-medal">' + medals[p.rank] + '</div>' +
-      '<div class="rk-pod-av ' + _cosFrame(p) + '">' + av + '</div>' +
-      '<div class="rk-pod-name">' + _cosName(esc(p.name || '?'), p) + (p.isMe ? ' <span class="rk-you">' + t('reyting_you_badge') + '</span>' : '') + '</div>' +
-      '<div class="rk-pod-flag">' + countryFlagImg(p.country, 12) + '</div>' +
-      '<div class="rk-pod-val">' + val + unit + '</div>' +
-      (metric === 'coins' ? '<div class="rk-pod-prize">+' + reytingPrizeFor(p.rank, S.reytingParticipants || 0) + ' 🪙</div>' : '') +
-      '<div class="rk-pod-base"></div>' +
-    '</div>';
+// 🏆 REYTING sahifasi: o'z o'rnim, doira/mezon, top-3 va ro'yxat (CSS: social.css .rk-)
+function rkAvatar(p) {
+  var a = friendsAvatarParts({ id: p.isMe ? 'me' : p.id, name: p.name, avatarUrl: p.photo }), fc = _cosFrame(p);
+  return '<span class="rk-av' + a.cls + (fc ? ' ' + fc : '') + '"' + (a.style ? ' style="' + a.style + '"' : '') + '>' + a.inner + '</span>';
+}
+function rkVal(p) { return Number(reytingMetricValue(p, reytingMetric)).toLocaleString('en-US').replace(/,/g, ' ') + { coins: ' 🪙', gems: ' 💎', streak: ' 🔥', hp: ' ❤️' }[reytingMetric]; }
+function rkName(p) { return '<b class="rk-n">' + _cosName(esc(p.name || '?'), p) + '</b>' + (p.isMe ? '<em class="rk-you">' + esc(t('reyting_you_badge')) + '</em>' : ''); }
+function rkOpen(p) { return ' type="button" onclick="showPlayerProfileModal(\'' + esc(p.id) + '\')"' + (p.isMe ? ' id="reyting-me-card"' : ''); }
+function rkRow(p) {
+  return '<button' + rkOpen(p) + ' class="rk-row' + (p.isMe ? ' me' : '') + '"><span class="rk-r">' + (p.over ? '100+' : p.rank) + '</span>' + rkAvatar(p) +
+    '<span class="rk-t"><span>' + rkName(p) + '</span>' + (p.country ? '<small>' + countryFlagImg(p.country, 11) + ' ' + esc(countryName(p.country)) + '</small>' : '') + '</span><span class="rk-v">' + rkVal(p) + '</span></button>';
+}
+function rkPodium(top) {
+  var prize = reytingScope === 'global' && reytingMetric === 'coins' && reytingSubjectFilter === 'all';
+  return '<div class="rk-pod">' + [top[1], top[0], top[2]].map(function (p) {
+    return '<button' + rkOpen(p) + ' class="rk-p p' + p.rank + (p.isMe ? ' me' : '') + '"><span class="rk-pa">' + rkAvatar(p) + '<i>' + p.rank + '</i></span><span class="rk-pn">' + rkName(p) + '</span><span class="rk-v">' + rkVal(p) + '</span>' +
+      (prize ? '<small title="' + esc(_cl('Oy oxiridagi mukofot', 'Prize at the end of the month', 'Приз в конце месяца')) + '">🎁 ' + reytingPrizeFor(p.rank, S.reytingParticipants || 0) + ' 🪙</small>' : '') + '</button>';
   }).join('') + '</div>';
+}
+// Tepadagi "mening o'rnim": keyingi o'ringacha qancha qolgani va liga
+function rkMe(list, offline) {
+  var el = document.getElementById('rk-me'); if (!el) return;
+  var i = -1; list.forEach(function (p, k) { if (p.isMe) i = k; });
+  var me = i >= 0 ? list[i] : getRealUserEntry(), up = i > 0 ? list[i - 1] : null, lg = myLeague(), v = reytingMetricValue(me, reytingMetric), gap = up ? reytingMetricValue(up, reytingMetric) - v + 1 : 0;
+  var unit = { coins: ' 🪙', gems: ' 💎', streak: ' 🔥', hp: ' ❤️' }[reytingMetric], pct = up ? Math.max(4, Math.min(100, Math.round(v / Math.max(1, v + gap) * 100))) : 100;
+  var guest = !(S.cloudLinked && S.cloudUserId), season = me.seasonCoins || 0;
+  el.innerHTML = '<button type="button" class="rk-mc" onclick="jumpToMyReytingRank()">' + rkAvatar(me) + '<span class="rk-t"><span>' + rkName(me) + '</span><small>' + rkVal(me) + '</small></span><span class="rk-big">' + (offline || i < 0 ? '—' : me.over ? '100+' : '#' + me.rank) + '</span></button>' +
+    (offline || i < 0 ? '' : '<div class="rk-g"><p>' + (up ? '⬆️ ' + _cl('{n}dan o\'tish uchun yana <b>{g}</b>', '<b>{g}</b> more to pass {n}', 'Ещё <b>{g}</b>, чтобы обогнать {n}').replace(/\{g\}|\{n\}/g, function (m) { return m === '{g}' ? gap + unit : me.over ? _cl('100-o\'rin', '100th place', '100-е место') : esc(up.name || '?'); }) : '👑 ' + esc(_cl('Siz birinchisiz!', 'You are first!', 'Вы первый!'))) + '</p><i class="rk-bar2"><i style="width:' + pct + '%"></i></i></div>') +
+    '<div class="rk-g"><p>' + lg.icon + ' <b>' + esc(lg.name) + '</b> ' + esc(_cl('ligasi', 'league', 'лига')) + (lg.next ? ' · ' + esc(_cl('keyingisiga', 'next in', 'до следующей')) + ' <b>' + lg.toNext + ' 🪙</b>' : ' · ' + esc(_cl('eng yuqori', 'the top one', 'высшая'))) + '</p><i class="rk-bar2 gold"><i style="width:' + (lg.next ? Math.max(4, Math.round((season - lg.min) / (lg.next.min - lg.min) * 100)) : 100) + '%"></i></i></div>' +
+    (guest ? '<button type="button" class="rk-in" onclick="openAccountLinkModal()">🔐 ' + esc(_cl('Reytingda qatnashish uchun kiring', 'Sign in to join the leaderboard', 'Войдите, чтобы участвовать')) + '</button>' : '');
+}
+function rkControls() {
+  var lg = myLeague(), c = (S.profile && S.profile.country) || null;
+  var set = function (id, on, label, icon) { var b = document.getElementById(id); if (!b) return; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); b.lastElementChild.textContent = label; if (icon) b.firstElementChild.innerHTML = icon; };
+  set('reyting-scope-global', reytingScope === 'global', _cl('Dunyo', 'World', 'Мир')); set('reyting-scope-friends', reytingScope === 'friends', _cl('Do\'stlar', 'Friends', 'Друзья'));
+  set('reyting-scope-local', reytingScope === 'local', _cl('Davlatim', 'Country', 'Страна'), countryFlagImg(c, 15)); set('reyting-scope-league', reytingScope === 'league', _cl('Ligam', 'League', 'Лига'), lg.icon);
+  set('reyting-metric-coins', reytingMetric === 'coins', _cl('Tanga', 'Coins', 'Монеты')); set('reyting-metric-hp', reytingMetric === 'hp', 'HP'); set('reyting-metric-streak', reytingMetric === 'streak', _cl('Streak', 'Streak', 'Серия')); set('reyting-metric-gems', reytingMetric === 'gems', _cl('Olmos', 'Gems', 'Алмазы'));
+  var se = document.getElementById('reyting-subject'), h = [['all', _cl('Hamma yo\'nalish', 'All subjects', 'Все предметы')], ['ielts', 'IELTS'], ['sat', 'SAT'], ['cefr', 'CEFR']].map(function (x) { return '<option value="' + x[0] + '">' + esc(x[1]) + '</option>'; }).join('');
+  if (se) { if (se._h !== h) { se._h = h; se.innerHTML = h; se.setAttribute('aria-label', _cl('Yo\'nalish', 'Subject', 'Предмет')); } se.value = reytingSubjectFilter; se.classList.toggle('on', reytingSubjectFilter !== 'all'); }
+}
+function rkEmpty(icon, text, btn, act) { return '<div class="rk-empty"><i aria-hidden="true">' + icon + '</i><p>' + esc(text) + '</p>' + (btn ? '<button type="button" onclick="' + act + '">' + esc(btn) + '</button>' : '') + '</div>'; }
+function renderReyting() {
+  var tok = ++_reytingRenderToken, box = document.getElementById('reyting-list'); if (!box) return;
+  rkControls(); startReytingCountdown(); startReytingAutoRefresh();
+  var key = [reytingScope, reytingMetric, reytingSubjectFilter].join();
+  if (box._k !== key) { box.innerHTML = '<div class="rk-sk" aria-label="' + esc(t('reyting_loading_msg')) + '">' + new Array(7).join('<i></i>') + '</div>'; if (!box._k) rkMe([], true); }
+  fetchReytingList(reytingScope, reytingMetric, reytingSubjectFilter).then(function (res) {
+    if (tok !== _reytingRenderToken) return; // eskirgan so'rov
+    box._k = key;
+    if (res.noCountry) { rkMe([], true); box.innerHTML = rkEmpty('🌍', t('reyting_no_country_msg'), _cl('Davlatni tanlash', 'Choose a country', 'Выбрать страну'), 'showProfileEdit()'); return; }
+    if (res.noFriends) { rkMe([], true); box.innerHTML = rkEmpty('👥', _cl('Do\'st qo\'shsangiz, shu yerda bir-biringiz bilan bellashasiz.', 'Add friends to compete with each other here.', 'Добавьте друзей, чтобы соревноваться здесь.'), _cl('Do\'st qo\'shish', 'Add a friend', 'Добавить друга'), 'openFriendsModal();friendsShowTab(\'add\')'); return; }
+    if (reytingScope === 'global' && reytingMetric === 'coins' && reytingSubjectFilter === 'all') { try { reytingRememberSnapshot(res); } catch (e) {} }
+    var li = res.list, pod = li.length >= 3 && !li[2].over, rest = pod ? li.slice(3) : li;
+    rkMe(li, res.offline);
+    if (res.offline) { box._k = ''; box.innerHTML = rkEmpty(res.error ? '⚠️' : '📡', t(res.error ? 'reyting_load_error_msg' : 'reyting_offline_msg'), _cl('Qayta urinish', 'Try again', 'Повторить'), 'renderReyting()'); return; }
+    box.innerHTML = (pod ? rkPodium(li.slice(0, 3)) : '') + (rest.length ? '<div class="rk-list">' + rest.map(rkRow).join('') + '</div>' : '') +
+      '<p class="rk-foot">' + esc(reytingMetric === 'coins' ? _cl('Shu oyda topilgan tangalar hisoblanadi', 'Counts coins earned this month', 'Считаются монеты за этот месяц') : '') + (reytingMetric === 'coins' && typeof res.participants === 'number' ? ' · 👥 ' + res.participants : '') + '</p>';
+  }).catch(function (e) { console.warn('[Reyting]', e); if (tok === _reytingRenderToken) { box._k = ''; box.innerHTML = rkEmpty('⚠️', t('reyting_load_error_msg'), _cl('Qayta urinish', 'Try again', 'Повторить'), 'renderReyting()'); } });
+}
+function jumpToMyReytingRank() {
+  var el = document.getElementById('reyting-me-card');
+  if (!el) { toast(t('reyting_not_in_list_toast')); return; }
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.remove('rk-pulse'); void el.offsetWidth; el.classList.add('rk-pulse');
 }
 
 function findReytingPlayerById(id) {
@@ -12930,115 +12933,13 @@ function showPlayerProfileModal(id) {
 }
 
 
-function renderReyting() {
-  var myToken = ++_reytingRenderToken;
 
-  // Toggle tugmalarni aktiv holatga keltirish (natija kelishini kutmasdan,
-  // shu zahoti — UI darhol tanlovga javob bersin).
-  var gBtn = document.getElementById('reyting-scope-global'), lBtn = document.getElementById('reyting-scope-local');
-  if (gBtn) gBtn.classList.toggle('active', reytingScope === 'global');
-  if (lBtn) lBtn.classList.toggle('active', reytingScope === 'local');
-  var lgBtn = document.getElementById('reyting-scope-league');
-  if (lgBtn) { lgBtn.classList.toggle('active', reytingScope === 'league'); var _ml2 = myLeague(); lgBtn.innerHTML = _ml2.icon + ' ' + _ml2.name; }
-  var lgInfo = document.getElementById('reyting-league-info');
-  if (lgInfo) { var L = myLeague(); lgInfo.innerHTML = '<span class="rk-league-badge">' + L.icon + ' ' + L.name + ' ' + _cl('ligasi', 'league', 'лига') + '</span>' + (L.next ? '<span class="rk-league-next">' + _cl('Keyingi liga', 'Next league', 'Следующая лига') + ': ' + leagueFor(L.next.min).icon + ' ' + leagueFor(L.next.min).name + ' — ' + _cl('yana', 'need', 'ещё') + ' ' + L.toNext + ' 🪙</span>' : '<span class="rk-league-next">🏆 ' + _cl('Eng yuqori liga!', 'Top league!', 'Высшая лига!') + '</span>'); }
-  var cBtn = document.getElementById('reyting-metric-coins'), hBtn = document.getElementById('reyting-metric-hp'), sBtn = document.getElementById('reyting-metric-streak');
-  if (cBtn) cBtn.classList.toggle('active', reytingMetric === 'coins');
-  if (hBtn) hBtn.classList.toggle('active', reytingMetric === 'hp');
-  if (sBtn) sBtn.classList.toggle('active', reytingMetric === 'streak');
-  var gmBtn = document.getElementById('reyting-metric-gems');
-  if (gmBtn) gmBtn.classList.toggle('active', reytingMetric === 'gems');
-  var aBtn = document.getElementById('reyting-subject-all'), iBtn = document.getElementById('reyting-subject-ielts'), satBtn = document.getElementById('reyting-subject-sat'), cefrBtn = document.getElementById('reyting-subject-cefr');
-  if (aBtn) aBtn.classList.toggle('active', reytingSubjectFilter === 'all');
-  if (iBtn) iBtn.classList.toggle('active', reytingSubjectFilter === 'ielts');
-  if (satBtn) satBtn.classList.toggle('active', reytingSubjectFilter === 'sat');
-  if (cefrBtn) cefrBtn.classList.toggle('active', reytingSubjectFilter === 'cefr');
-  var myCountry = (S.profile && S.profile.country) || null;
-  if (lBtn) lBtn.innerHTML = countryFlagImg(myCountry,14) + ' <span data-i18n="reyting_scope_local">' + t('reyting_scope_local') + '</span>';
-
-  var listEl = document.getElementById('reyting-list');
-  if (listEl && !listEl.dataset.loadedOnce) {
-    listEl.innerHTML = '<div style="text-align:center;padding:40px 16px;color:var(--text-dim)">⏳ '+t('reyting_loading_msg')+'</div>';
-  }
-
-  fetchReytingList(reytingScope, reytingMetric, reytingSubjectFilter).then(function(res){
-    if (myToken !== _reytingRenderToken) return null; // eskirgan so'rov — e'tiborsiz qoldiramiz
-    if (res.noCountry) {
-      listEl.innerHTML =
-        '<div style="text-align:center;padding:40px 16px;color:var(--text-dim)">'+
-          '<div style="font-size:var(--fs-4xl);margin-bottom:10px">🌍</div>'+
-          '<div style="font-size:var(--fs-sm);line-height:1.5;margin-bottom:14px">'+t('reyting_no_country_msg')+'</div>'+
-          '<button onclick="showProfileEdit()" style="padding:10px 20px;border-radius:var(--radius-md);border:none;background:var(--accent);color:#fff;font-size:var(--fs-sm);font-weight:600;cursor:pointer">'+t('pe_country_label')+'</button>'+
-        '</div>';
-    } else {
-      var banner = '';
-      if (res.offline) {
-        banner = '<div style="text-align:center;padding:8px 12px;margin-bottom:10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-md);color:var(--text-dim);font-size:var(--fs-2xs)">'+(res.error ? '⚠️ '+t('reyting_load_error_msg') : 'ℹ️ '+t('reyting_offline_msg'))+'</div>';
-      }
-      var _lst = res.list;
-      if (_lst.length >= 3) {
-        listEl.innerHTML = banner + renderReytingPodium(_lst.slice(0, 3), reytingMetric) +
-          (_lst.length > 3 ? '<div class="rk-list">' + _lst.slice(3).map(function(p){ return renderReytingCard(p, reytingMetric); }).join('') + '</div>' : '') +
-          (_lst.some(function (p, i) { return p.isMe && i < 3; }) ? '' : '');
-      } else {
-        listEl.innerHTML = banner + '<div class="rk-list">' + _lst.map(function(p){ return renderReytingCard(p, reytingMetric); }).join('') + '</div>';
-      }
-    }
-    listEl.dataset.loadedOnce = '1';
-    return reytingScope === 'global' ? res : fetchReytingList('global', reytingMetric, reytingSubjectFilter);
-  }).then(function(globalRes){
-    if (!globalRes || myToken !== _reytingRenderToken) return;
-    if (globalRes.noCountry) return;
-    if (reytingMetric === 'coins' && reytingSubjectFilter === 'all') { try { reytingRememberSnapshot(globalRes); } catch (e) {} renderReytingPrizeBar(); }
-    var meGlobal = globalRes.list.find(function(p){ return p.isMe; });
-    var nameEl = document.getElementById('reyting-myrank-name');
-    var flagEl = document.getElementById('reyting-myrank-flag');
-    var rankEl = document.getElementById('reyting-myrank-rank');
-    var motivEl = document.getElementById('reyting-myrank-motiv');
-    var avEl = document.getElementById('reyting-myrank-avatar');
-    if (meGlobal && nameEl) {
-      nameEl.textContent = meGlobal.name;
-      flagEl.innerHTML = countryFlagImg(meGlobal.country,15);
-      rankEl.textContent = '#' + meGlobal.rank;
-      if (meGlobal.photo) { avEl.style.background='none'; avEl.innerHTML='<img src="'+meGlobal.photo+'" style="width:38px;height:38px;border-radius:50%;object-fit:cover" />'; }
-      else { avEl.style.background='var(--accent)'; avEl.innerHTML='<span>'+esc((meGlobal.name||'?').charAt(0).toUpperCase())+'</span>'; }
-      if (meGlobal.rank <= 3) {
-        motivEl.textContent = t('reyting_top3_reached_msg');
-      } else {
-        var rank3 = globalRes.list[2];
-        var gap = rank3 ? Math.max(0, reytingMetricValue(rank3, reytingMetric) - reytingMetricValue(meGlobal, reytingMetric) + 1) : 0;
-        motivEl.textContent = t('reyting_gap_to_top3_msg').replace('{gap}', gap).replace('{unit}', reytingMetricUnit(reytingMetric));
-      }
-    }
-  }).catch(function(e){ console.warn('[Reyting] renderReyting xatosi:', e); });
-
-  renderReytingPrizeBar();
-  startReytingCountdown();
-  startReytingAutoRefresh();
-}
-
-function jumpToMyReytingRank() {
-  var el = document.getElementById('reyting-me-card');
-  if (!el) { toast(t('reyting_not_in_list_toast')); return; }
-  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  el.classList.remove('reyting-highlight-pulse');
-  void el.offsetWidth; // reflow — animatsiyani qayta ishga tushirish uchun
-  el.classList.add('reyting-highlight-pulse');
-  setTimeout(function(){ el.classList.remove('reyting-highlight-pulse'); }, 2000);
-}
 
 function getMonthKey(d) {
   d = d || new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 }
 
-function renderReytingPrizeBar() {
-  var el = document.getElementById('reyting-prize-bar');
-  if (!el) return;
-  var n = S.reytingParticipants || 0;
-  el.innerHTML = '<span>🥇 ' + reytingPrizeFor(1, n) + ' 🪙</span><span>🥈 ' + reytingPrizeFor(2, n) + ' 🪙</span><span>🥉 ' + reytingPrizeFor(3, n) + ' 🪙</span>' +
-    '<span class="rk-prize-n">👥 ' + n + '</span>';
-}
 
 var _reytingCountdownTimer = null;
 function getMsUntilNextReytingSeason() {
@@ -13053,7 +12954,7 @@ function formatReytingCountdown(ms) {
   var mins = Math.floor((totalSec % 3600) / 60);
   var secs = totalSec % 60;
   function pad2(n){ return n < 10 ? '0' + n : '' + n; }
-  return (days > 0 ? (days + ' ' + t('reyting_days_unit') + ' ') : '') + pad2(hours) + ':' + pad2(mins) + ':' + pad2(secs);
+  return days > 0 ? days + ' ' + t('reyting_days_unit') + ' ' + hours + ' ' + _cl('soat', 'h', 'ч') : pad2(hours) + ':' + pad2(mins) + ':' + pad2(secs);
 }
 function tickReytingCountdown() {
   var el = document.getElementById('reyting-season-countdown-val');
@@ -24147,6 +24048,7 @@ window.fbFetchLeaderboard = async function (scope, metric, subjectFilter) {
   var col = metric === 'coins' ? 'season_coins' : (metric === 'streak' ? 'streak' : (metric === 'gems' ? 'gems' : 'xp'));
   var myCountry = (S.profile && S.profile.country) || null;
   if (scope === 'local' && !myCountry) return { list: [], noCountry: true };
+  var frIds = scope === 'friends' ? ((S.friends && S.friends.list) || []).map(function (f) { return f.id; }).filter(Boolean).slice(0, 200) : null, lg = scope === 'league' ? myLeague() : null;
   if (scope === 'league') { col = 'season_coins'; }
   function build(orderCol) {
     // select('*') — `gems` ustuni bazada bo'lsa u ham keladi, bo'lmasa xato bermaydi
@@ -24154,6 +24056,8 @@ window.fbFetchLeaderboard = async function (scope, metric, subjectFilter) {
     // 🚫 Bloklanganlar reytingda ko'rinmaydi (banned_until ustuni bo'lmasa — filtrsiz)
     if (!window._noBanColumn) q = q.or('banned_until.is.null,banned_until.lt.' + new Date().toISOString());
     if (scope === 'local') q = q.eq('country', myCountry);
+    if (frIds) q = q.in('id', frIds);
+    if (lg) { q = q.gte('season_coins', lg.min); if (lg.next) q = q.lt('season_coins', lg.next.min); } // liga — serverda: umumiy top-100 ga kirmaganlar ham ko'rinadi
     // target_subjects — jsonb ustun: massiv o'rniga JSON matn yuboramiz (aks holda `cs.{sat}` → 400 xato)
     if (subjectFilter && subjectFilter !== 'all') q = q.contains('target_subjects', JSON.stringify([subjectFilter]));
     return q;
@@ -31845,8 +31749,6 @@ function initUiKitSegments() {
     ['all', 'in', 'out'].forEach(function (k) { var b = byId('ttab-' + k); if (b) b.classList.toggle('active', k === _tarixTab); });
     ['7d', '30d', '90d'].forEach(function (k) { var b = byId('tchart-' + k); if (b) b.classList.toggle('active', k === _tarixChartPeriod); });
   } catch (e) {}
-  mk(byId('reyting-scope-toggle'),  { radius: 999, equalSlots: true, label: _cl('Reyting doirasi', 'Leaderboard scope', 'Охват рейтинга') });
-  mk(byId('reyting-metric-toggle'), { radius: 999, label: _cl('Reyting mezoni', 'Leaderboard metric', 'Метрика рейтинга') });
   mk(parentOf('tchart-7d'),         { radius: 999, size: 'sm', label: _cl('Grafik davri', 'Chart period', 'Период графика') });
   mk(byId('ttab-seg'),              { radius: 999, equalSlots: true, label: _cl('Tarix filtri', 'History filter', 'Фильтр истории') });
   mk(parentOf('wp-goal-percent'),   { activeClass: 'sel', equalSlots: true, label: _cl('Maqsad turi', 'Goal type', 'Тип цели') });

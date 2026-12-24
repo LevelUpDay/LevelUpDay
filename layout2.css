@@ -132,12 +132,8 @@ html:is([data-lay="2"], [data-lay="4"]).layout-desktop .x-sec > span:first-child
 html:is([data-lay="2"], [data-lay="4"]) .x-hub-tools { gap: var(--l2-gap); }
 html:is([data-lay="2"], [data-lay="4"]).layout-desktop .x-bossr-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--l2-gap); }
 
-/* ---------- Reyting, tarix, spin: chapda boshqaruv, o'ngda ro'yxat ---------- */
+/* ---------- Tarix: chapda boshqaruv, o'ngda ro'yxat ---------- */
 @media (min-width: 1000px) {
-  html:is([data-lay="2"], [data-lay="4"]).layout-desktop #view-reyting:not([style*="none"]) { display: grid !important; max-width: none; grid-template-columns: 380px minmax(0, 1fr); gap: 0 24px; align-items: start; grid-auto-rows: min-content; }
-  html:is([data-lay="2"], [data-lay="4"]).layout-desktop #view-reyting > * { grid-column: 1; min-width: 0; }
-  html:is([data-lay="2"], [data-lay="4"]).layout-desktop #view-reyting > .rk-head { grid-column: 1 / -1; }
-  html:is([data-lay="2"], [data-lay="4"]).layout-desktop #view-reyting > #reyting-list { grid-column: 2; grid-row: 2 / span 30; }
   html:is([data-lay="2"], [data-lay="4"]).layout-desktop #view-tarix:not([style*="none"]) { display: grid !important; max-width: none; grid-template-columns: 400px minmax(0, 1fr); gap: 0 24px; align-items: start; grid-auto-rows: min-content; }
   html:is([data-lay="2"], [data-lay="4"]).layout-desktop #view-tarix > * { grid-column: 1; min-width: 0; }
   html:is([data-lay="2"], [data-lay="4"]).layout-desktop #view-tarix > .th-top { grid-column: 1 / -1; }

@@ -1043,9 +1043,6 @@ html.design-fx .fbx-item, html.design-fx .fbx-thread { background: color-mix(in 
 @keyframes xs-shine{to{background-position:200% center}}
 @media (prefers-reduced-motion: reduce){.x-staff-name{animation:none}}
 /* Podium: nik qisqarsa ham staff belgisi alohida qatorda ko'rinsin */
-.rk-pod-name:has(.x-staff-badge){overflow:visible;text-overflow:clip;white-space:normal;display:flex;flex-direction:column;align-items:center;gap:4px}
-.rk-pod-name .x-staff-name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rk-pod-name .x-staff-badge{margin-left:0}
 
 /* ============================================================
    📥 INBOX (Hub → Inbox) — barcha vazifalar + Chest + Maqsadlar
@@ -1740,7 +1737,6 @@ html.layout-mobile .ib4-bulk { bottom: calc(92px + env(safe-area-inset-bottom));
 @media (prefers-reduced-motion: reduce) { .gl-hbar i, .gl-chk, .gl-v { transition: none; } }
 
 /* 🏆 Telefon: "mening o'rnim" paneli pastki menyu ostida qolmasin */
-html.layout-mobile #reyting-myrank-panel { bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important; }
 /* 📅 Tor telefonda taqvim kartasi ichidagi qatorlar sig'may chiqib ketmasin */
 @media (max-width: 420px) { #calendar-section > div, #goals-calendar-section > div { flex-wrap: wrap; min-width: 0; } }
 .lu-later { padding: 60px 16px; text-align: center; color: var(--text-muted); font-size: 14px; }

@@ -252,6 +252,23 @@ const TESTS = {
       await done(p);
     }
   },
+  async 'reyting: o\'z o\'rnim, top-3, do\'stlar, davlat, xato holati, 3 til'() {
+    for (const w of [390, 1366]) {
+      const p = await open({ w }), g = (f, a) => p.evaluate(f, a);
+      await g(() => {
+        S.simple = { on: 0 }; S.coins = 50; S.reytingSeasonCoinsBase = 0; S.profile = S.profile || {}; S.profile.country = null; S.friends.list = [];
+        window.RQ = []; window.fbFetchLeaderboard = async (sc, m) => { RQ.push(sc + m); if (window.BAD) throw new Error('x'); return { list: [900, 700, 500, 300, 60, 10].map((c, i) => ({ id: 'u' + i, name: i ? 'Odam ' + i : '<img src=x onerror=window.XSS=1>', photo: i === 4 ? 'x" onerror="window.XSS=1' : null, country: 'UZ', seasonCoins: c, xp: c, streak: c, gems: c })), participants: 7 }; };
+        save(); showTab('reyting');
+      });
+      await p.waitForSelector('.rk-pod'); assert.strictEqual(await p.locator('.rk-p').count(), 3); assert.strictEqual(await p.locator('.rk-row').count(), 4); assert.strictEqual(await p.textContent('.rk-big'), '#6'); assert(/11/.test(await p.textContent('.rk-g')), 'keyingi o\'ringacha: 60-50+1');
+      assert(await p.locator('.rk-row.me').count() === 1); await p.click('.rk-mc'); await p.click('.rk-row.me'); await p.waitForTimeout(200); await g(() => { const m = document.getElementById('player-profile-modal') || document.querySelector('[id*=player-profile]'); if (m) m.remove(); });
+      await p.click('#reyting-scope-friends'); await p.waitForSelector('.rk-empty'); await p.click('#reyting-scope-local'); await p.waitForFunction(() => /🌍/.test(document.querySelector('.rk-empty').textContent)); await p.click('#reyting-scope-global');
+      await p.click('#reyting-metric-streak'); await p.waitForSelector('.rk-pod'); assert(await g(() => RQ.includes('globalstreak')));
+      for (const lang of ['uz', 'en', 'ru']) { await g((l) => { S.profile.language = l; applyLanguage(); renderReyting(); }, lang); await p.waitForTimeout(150); assert(await g(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.rk-scope button, .rk-metric button')].every((b) => b.scrollWidth <= b.clientWidth + 1 && b.textContent.trim().length > 2)), lang); }
+      await g(() => { window.BAD = 1; renderReyting(); }); await p.waitForSelector('.rk-empty button'); await g(() => { window.BAD = 0; }); await p.click('.rk-empty button'); await p.waitForSelector('.rk-pod');
+      assert(!await g(() => window.XSS), 'begona nom/rasm kodi ishladi'); await done(p);
+    }
+  },
   async 'do\'stlar: ro\'yxat, so\'rov, sevimli, filtr, bo\'sh holat'() {
     for (const w of [390, 1366]) {
       const p = await open({ w }), g = (f, a) => p.evaluate(f, a), now = Date.now();

@@ -1066,7 +1066,7 @@
   profile_subtab_stats: "📊 Статистика",
   profile_subtab_badges: "🏅 Достижения",
   profile_subtab_settings: "⚙️ Настройки",
-  reyting_title: "🏆 Топ Чарт",
+  reyting_title: "🏆 Рейтинг",
   reyting_scope_global: "🌍 По миру",
   reyting_scope_local: "Моя страна",
   reyting_metric_coins: "🪙 Монеты",
