@@ -213,12 +213,8 @@ body.light .uk-modal { box-shadow: 0 24px 60px rgba(20,18,40,.18); }
 }
 
 /* Mavjud yuqori-spesifik (id + !important) qoidalarni segment ichida neytrallash */
-#friends-modal-box .uk-seg .uk-seg-item,
-#friends-modal-box .uk-seg .uk-seg-item.active,
 #reyting-metric-toggle.uk-seg #reyting-metric-gems.active,
 .rk-seg.uk-seg .reyting-toggle-btn.active { background: transparent !important; border-color: transparent !important; box-shadow: none !important; color: var(--uk-seg-text) !important; }
-#friends-modal-box .uk-seg .uk-seg-item.uk-seg-on,
 #reyting-metric-toggle.uk-seg #reyting-metric-gems.uk-seg-on,
 .rk-seg.uk-seg .reyting-toggle-btn.uk-seg-on { color: var(--uk-seg-active-text) !important; }
-#friends-modal-box .uk-seg .uk-seg-item { justify-content: center; padding: 8px 10px !important; }
 .uk-seg.rk-seg, .uk-seg.rk-chips { margin-bottom: 10px; }

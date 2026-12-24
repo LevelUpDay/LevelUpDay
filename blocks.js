@@ -197,7 +197,7 @@
         if (r && r.name) out.push({ id: 'rew-' + r.id, icon: r.icon || r.emoji || '🎁', title: r.name, group: 'reward', kw: norm(r.name), sub: r.cost + ' 🪙', run: go('rewards', function () { flash(document.querySelectorAll('#rewards-grid .rw-card')[i]); }) });
       });
       (S.xNotes || []).forEach(function (n) {
-        if (n && n.t) out.push({ id: 'note-' + n.id, icon: '📝', title: n.t.replace(/\s+/g, ' ').slice(0, 80), group: 'note', kw: norm(n.t), run: function () { window.xTodayOpen('notes'); setTimeout(function () { flash(document.querySelector('.x-nt-it[data-id="' + n.id + '"]')); }, 200); } });
+        if (n && n.t) out.push({ id: 'note-' + n.id, icon: '📝', title: n.t.replace(/\s+/g, ' ').slice(0, 80), group: 'note', kw: norm(n.t), run: function () { window.LUList.open(n.id); } });
       });
       ((S.friends && S.friends.list) || []).forEach(function (f) {
         if (f && f.name) out.push({ id: 'fr-' + f.id, icon: '👤', title: f.name, group: 'friend', kw: norm(f.name), run: function () { openFriendsModal(); setTimeout(function () { call(function () { showFriendProfileModal(f.id); }); }, 200); } });
@@ -372,7 +372,7 @@
       b.setAttribute('aria-label', L('Ilova bo\'yicha qidirish', 'Search the app', 'Поиск по приложению'));
       b.querySelector('.lub-cp-btn-t').textContent = L('Qidirish', 'Search', 'Поиск');
     }
-    var st = document.querySelector('.lub-spin-title'); if (st) { st.remove(); renderSpinDeck(); }
+    call(function () { renderSpin(); });
   });
   function mountSearchBtn() {
     var host = $('header-actions-right');
@@ -628,59 +628,36 @@
       setTimeout(renderSpinDeck, 400);
     } catch (e) {}
   }
-  function spinCountdownText() {
-    var now = new Date(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
-    var d = Math.max(0, next - now), h = Math.floor(d / 3600000), m = Math.floor(d % 3600000 / 60000), s = Math.floor(d % 60000 / 1000);
-    return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-  }
   var _spinTick = 0;
+  // Ikki yon qism: 7 kunlik seriya + so'nggi yutuqlar, va sovrinlar (ehtimoli bilan). O'zi: index.html #view-spin, script.js renderSpin
   function renderSpinDeck() {
-    var view = $('view-spin'); if (!view) return;
-    var hero = view.firstElementChild; if (!hero) return;
-    hero.classList.add('lub-spin-hero');
-    if (!hero.querySelector('.lub-spin-title')) {
-      var tt = el('div', 'lub-spin-title');
-      tt.innerHTML = '<b>🎰 ' + H(L('Kunlik Spin', 'Daily Spin', 'Ежедневный спин')) + '</b><span>' + H(L('Har kuni 1 ta tekin aylantirish — tanga, olmos, XP va boshqa sovg\'alar', 'One free spin every day — coins, gems, XP and more', 'Один бесплатный спин в день — монеты, алмазы, XP и другое')) + '</span>';
-      hero.insertBefore(tt, hero.firstChild);
-    }
-    var deck = $('lub-spin-deck');
-    if (!deck) { deck = el('div', 'lub-spin-deck'); deck.id = 'lub-spin-deck'; view.appendChild(deck); }
-    var done = false; try { done = hasSpunToday(); } catch (e) {}
-    var hist = Array.isArray(S.spinHistory) ? S.spinHistory : [];
-    // Sovrinlar jadvali — tur bo'yicha jamlangan ehtimollar
-    var groups = {}, total = 0;
-    try {
-      SPIN_PRIZES.forEach(function (p) {
-        var w = p.weight || 1; total += w;
-        var key = p.type === 'coins' ? 'c' + p.coins : p.type;
-        if (!groups[key]) groups[key] = { label: p.label, color: p.color, w: 0, type: p.type, coins: p.coins || 0 };
-        groups[key].w += w;
-      });
-    } catch (e) {}
-    var rows = Object.keys(groups).map(function (k) { return groups[k]; }).sort(function (a, b) { return b.w - a.w; });
-    var pct = function (w) { var v = w / total * 100; return v >= 10 ? Math.round(v) + '%' : (Math.round(v * 10) / 10) + '%'; };
-    deck.innerHTML =
-      '<div class="lub-sd-card lub-sd-timer' + (done ? '' : ' ready') + '"><div class="lub-sd-h">⏳ ' + H(L('Keyingi tekin spin', 'Next free spin', 'Следующий бесплатный спин')) + '</div>' +
-        (done ? '<div class="lub-sd-big" id="lub-spin-cd">' + spinCountdownText() + '</div><div class="lub-sd-sub">' + H(L('Yarim tunda yangilanadi', 'Resets at midnight', 'Обновится в полночь')) + '</div>'
-          : '<div class="lub-sd-big ok">✨ ' + H(L('Hozir tayyor!', 'Ready now!', 'Готово!')) + '</div><div class="lub-sd-sub">' + H(L('Tugmani bosing va omadingizni sinang', 'Hit the button and try your luck', 'Жмите кнопку и испытайте удачу')) + '</div>') +
-      '</div>' +
-      '<div class="lub-sd-card"><div class="lub-sd-h">📊 ' + H(L('Statistika', 'Stats', 'Статистика')) + '</div>' +
-        '<div class="lub-sd-stats"><div><b>' + (S.spinTotal || 0) + '</b><span>' + H(L('jami spin', 'total spins', 'всего спинов')) + '</span></div>' +
-        '<div><b>' + (S.spinCoinsWon || 0) + ' 🪙</b><span>' + H(L('yutilgan tanga', 'coins won', 'выиграно монет')) + '</span></div></div>' +
-        '<div class="lub-sd-h sm">🕘 ' + H(L('So\'nggi yutuqlar', 'Recent wins', 'Последние призы')) + '</div>' +
-        (hist.length ? '<div class="lub-sd-hist">' + hist.slice(0, 8).map(function (x) { return '<span style="--c:' + H(x.c) + '" title="' + H(x.d) + '">' + H(x.l) + '</span>'; }).join('') + '</div>'
-          : '<div class="lub-sd-sub">' + H(L('Hali spin qilinmagan', 'No spins yet', 'Спинов ещё не было')) + '</div>') +
-      '</div>' +
-      '<div class="lub-sd-card lub-sd-prizes"><div class="lub-sd-h">🎁 ' + H(L('Sovrinlar va ehtimollar', 'Prizes & odds', 'Призы и шансы')) + '</div>' +
-        '<div class="lub-sd-list">' + rows.map(function (r) {
-          return '<div class="lub-sd-row"><i style="background:' + H(r.color) + '"></i><span>' + H(r.label) + '</span><b>' + pct(r.w) + '</b><em style="--w:' + Math.max(2, r.w / rows[0].w * 100) + '%;--c:' + H(r.color) + '"></em></div>';
-        }).join('') + '</div></div>';
-    clearInterval(_spinTick);
-    if (done) _spinTick = setInterval(function () {
-      var n = $('lub-spin-cd');
-      if (!n || view.style.display === 'none') { clearInterval(_spinTick); return; }
-      n.textContent = spinCountdownText();
-    }, 1000);
+    var view = $('view-spin'), side = $('spx-side'), pz = $('spx-prizes'); if (!view || !side || !pz) return;
+    var done = false, si = { n: 0 }; try { done = hasSpunToday(); si = spinStreakInfo(); } catch (e) { return; }
+    var hist = Array.isArray(S.spinHistory) ? S.spinHistory : [], cur = si.n % 7 || (si.n && si.todayDone ? 7 : 0), days = '';
+    for (var i = 1; i <= 7; i++) days += '<i class="' + (i <= cur ? 'on' : i === cur + 1 && !done ? 'now' : '') + (i === 7 ? ' gold' : '') + '">' + (i <= cur ? '✓' : i === 7 ? '🌟' : i) + '</i>';
+    side.innerHTML = '<div class="spx-card"><h3>🔥 ' + H(!si.n ? L('Seriyani boshlang', 'Start a streak', 'Начните серию') : L(si.n + ' kunlik seriya', si.n + '-day streak', 'Серия: ' + si.n + ' дн.')) + '</h3><div class="spx-days" aria-hidden="true">' + days + '</div><p>' + H(L('Har kuni aylantiring — 7-kuni bo\'sh chiqmaydigan Oltin spin.', 'Spin daily — day 7 is a Golden spin that always wins.', 'Крутите каждый день — на 7-й день Золотой спин без пустых.')) + '</p></div>'
+      + '<div class="spx-card"><h3>🕘 ' + H(L('So\'nggi yutuqlar', 'Recent wins', 'Последние призы')) + '</h3>' + (hist.length ? '<div class="spx-hist">' + hist.slice(0, 6).map(function (x) { return '<span title="' + H(x.d) + '">' + H(x.l) + '</span>'; }).join('') + '</div><p>' + H(L('Jami ' + (S.spinTotal || 0) + ' marta · ' + (S.spinCoinsWon || 0) + ' 🪙 yutilgan', (S.spinTotal || 0) + ' spins · ' + (S.spinCoinsWon || 0) + ' 🪙 won', 'Всего ' + (S.spinTotal || 0) + ' · выиграно ' + (S.spinCoinsWon || 0) + ' 🪙')) + '</p>'
+        : '<p>' + H(L('Hali aylantirmadingiz', 'No spins yet', 'Спинов ещё не было')) + '</p>') + '</div>';
+    // Sovrinlar: tur bo'yicha jamlanadi, tangalar oraliqlarga bo'linadi
+    var g = {}, total = 0, R = { legend: 0, epic: 1, rare: 2, common: 3, none: 4 };
+    var inf = {
+      jackpot: ['💰', L('Jekpot', 'Jackpot', 'Джекпот'), L('Yig\'ilgan ' + spinJackpot() + ' 🪙', 'All ' + spinJackpot() + ' 🪙', 'Все ' + spinJackpot() + ' 🪙')],
+      gem: ['💎', L('Olmos', 'Gems', 'Алмазы'), L('1 yoki 3 ta', '1 or 3', '1 или 3')], mystery: ['📦', L('Sirli quti', 'Mystery box', 'Тайный ящик'), L('Ichida doim sovg\'a', 'Always a prize inside', 'Внутри всегда приз')],
+      boost: ['⚡', '×1.5', L('2 soat vazifa tangasi', 'Task coins for 2 h', 'Монеты за задачи, 2 ч')], double: ['✌️', L('2 baravar', 'Double', 'Удвоение'), L('Keyingi vazifaga', 'For your next task', 'За следующую задачу')],
+      ticket: ['🎟', L('Bilet', 'Ticket', 'Билет'), L('Bepul spin, istalgan payt', 'Free spin any time', 'Спин в любое время')], respin: ['🔄', L('Yana bir marta', 'Spin again', 'Ещё раз'), L('Darrov qayta aylantiring', 'Go again right away', 'Крутите снова')],
+      freeze: ['❄️', 'Freeze', L('Streakni 1 kun saqlaydi', 'Saves your streak for a day', 'Сохранит серию на день')], reward: ['🎁', L('Mukofot', 'Reward', 'Награда'), L('Ro\'yxatingizdan biri bepul', 'One of yours for free', 'Одна из ваших бесплатно')], xp: ['⭐', 'XP', L('15 yoki 50', '15 or 50', '15 или 50')],
+      c70: ['🪙', '50–100', L('Katta yutuq', 'Big win', 'Крупный выигрыш')], c20: ['🪙', '20–40', L('tanga', 'coins', 'монет')], c7: ['🪙', '7–15', L('tanga', 'coins', 'монет')], c1: ['🪙', '1–5', L('tanga', 'coins', 'монет')], none: ['🍃', L('Bo\'sh', 'Empty', 'Пусто'), L('3 martadan keyin aniq sovg\'a', 'A sure win after 3 in a row', 'После 3 подряд — точно приз')]
+    };
+    SPIN_PRIZES.forEach(function (p) {
+      var w = p.weight || 1, r = spinRarity(p), k = p.type === 'coins' ? (!p.coins ? 'none' : p.coins >= 50 ? 'c70' : p.coins >= 20 ? 'c20' : p.coins >= 7 ? 'c7' : 'c1') : p.type === 'xp50' ? 'xp' : p.type;
+      total += w; if (!g[k]) g[k] = { w: 0, r: r }; g[k].w += w; if (k === 'gem') g[k].r = 'epic';
+    });
+    var pct = function (w) { var v = w / total * 100; return (v >= 10 ? Math.round(v) : v >= 1 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100) + '%'; };
+    pz.innerHTML = '<h3>🎁 ' + H(L('Nimalar chiqadi', 'What you can win', 'Что можно выиграть')) + '</h3><div class="spx-grid">' + Object.keys(g).sort(function (a, b) { return R[g[a].r] - R[g[b].r] || g[a].w - g[b].w; }).map(function (k) {
+      var x = inf[k] || ['🎁', k, '']; return '<div class="spx-p r-' + g[k].r + '"><i>' + x[0] + '</i><span><b>' + H(x[1]) + '</b><small>' + H(x[2]) + '</small></span><em>' + pct(g[k].w) + '</em></div>';
+    }).join('') + '</div>';
+    // Taymer bitta: qayta chizilganda boshidan boshlanmaydi (aks holda soniya kechikadi)
+    if (done && !_spinTick) _spinTick = setInterval(function () { var n = $('spx-cd'); if (!n || view.style.display === 'none') { clearInterval(_spinTick); _spinTick = 0; return; } if (!hasSpunToday()) { clearInterval(_spinTick); _spinTick = 0; renderSpin(); return; } n.textContent = spinClock(); }, 1000);
   }
 
   /* ============================================================

@@ -1168,7 +1168,7 @@
   friends_leave_btn: "Chiqish",
   friends_disband_confirm: "Partiyani tarqatmoqchimisiz?",
   friends_leave_confirm: "Partiyadan chiqmoqchimisiz?",
-  friends_kick_btn: "Kick",
+  friends_kick_btn: "Chiqarish",
   friends_kick_confirm: "Bu a'zoni partiyadan chiqarmoqchimisiz?",
   friends_kicked_toast: "A'zo partiyadan chiqarildi",
   friends_invite_title: "➕ Do'st taklif qilish",

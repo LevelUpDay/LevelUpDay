@@ -494,7 +494,7 @@
         chips.push('<button class="x-tchip' + (fgl && fm > fgl ? ' x-tchip-over' : '') + '" data-tc="screen" title="App blocker"><span>📱</span><b>' + (fh ? fh + L(' soat ', 'h ', ' ч ') : '') + fmm + L(' daq', 'm', ' м') + '</b><small>' + L('Ekran', 'Screen', 'Экран') + '</small></button>');
       }
     } catch (e) {}
-    var nn = notesList().length;
+    var nn = window.LUList ? window.LUList.count() : (S.xNotes || []).length;
     chips.push('<button class="x-tchip" data-tc="notes"><span>📝</span><b>' + L('List', 'List', 'Список') + '</b>' + (nn ? '<em>' + nn + '</em>' : '') + '</button>');
     // ↕️ Foydalanuvchi tartibi (bosib turib sudrab o'zgartiriladi) — S.xTodayOrder
     var ord = Array.isArray(S.xTodayOrder) ? S.xTodayOrder : [];
@@ -542,50 +542,8 @@
   window.xRenderToday = safe(renderToday);
   window.xTodaysOpenTasks = function () { try { return todaysOpenTasks(); } catch (e) { return []; } };
 
-  // 📝 Tez eslatmalar (List): tanga/XP yo'q — shunchaki yozib qo'yish, tahrirlash va o'chirish. S.xNotes = [{id, t, at}]
-  function notesList() { if (!Array.isArray(S.xNotes)) S.xNotes = []; return S.xNotes; }
-  function openNotes() {
-    var html = '<h3 class="x-h">📝 ' + L('Tez eslatmalar', 'Quick notes', 'Быстрые заметки') + '</h3>' +
-      '<div class="x-nt-new"><textarea class="x-nt-in" rows="3" placeholder="' + H(L('Shu yerga yozing…', 'Write here…', 'Пишите здесь…')) + '"></textarea>' +
-      '<button class="x-btn x-nt-add">➕ ' + L('Listga qo\'shish', 'Add to list', 'Добавить') + '</button></div>' +
-      '<div class="x-nt-list"></div><button class="x-nt-clear">🗑 ' + L('Hammasini o\'chirish', 'Delete all', 'Удалить всё') + '</button>';
-    var ov = xModal(html, 'x-nt-box'), box = ov.querySelector('.x-box');
-    var inp = box.querySelector('.x-nt-in'), listEl = box.querySelector('.x-nt-list'), clr = box.querySelector('.x-nt-clear');
-    function commit() { save(); renderToday(); }
-    function draw() {
-      var N = notesList();
-      listEl.innerHTML = N.length ? N.map(function (n) {
-        return '<div class="x-nt-it" data-id="' + H(n.id) + '"><div class="x-nt-t" contenteditable="true" spellcheck="false">' + H(n.t) + '</div>' +
-          '<button class="x-nt-del" data-del="' + H(n.id) + '" aria-label="' + H(L('O\'chirish', 'Delete', 'Удалить')) + '">🗑</button></div>';
-      }).join('') : '<div class="x-nt-empty">' + L('Hozircha bo\'sh', 'Nothing here yet', 'Пока пусто') + '</div>';
-      clr.style.display = N.length ? '' : 'none';
-    }
-    function add() {
-      var t = inp.value.replace(/\s+$/, '').replace(/^\s*\n/, '');
-      if (!t.trim()) { inp.focus(); return; }
-      notesList().unshift({ id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: t, at: Date.now() });
-      inp.value = ''; commit(); draw(); inp.focus();
-    }
-    box.querySelector('.x-nt-add').onclick = add;
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); add(); } });
-    listEl.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-del]'); if (!b) return;
-      S.xNotes = notesList().filter(function (n) { return n.id !== b.dataset.del; }); commit(); draw();
-    });
-    // Tahrirlash: matnni bosib o'zgartirish, chiqqanda saqlanadi (bo'shatilsa — o'chadi)
-    listEl.addEventListener('focusout', function (e) {
-      var t = e.target.closest('.x-nt-t'); if (!t) return;
-      var id = t.parentNode.dataset.id, v = t.innerText.replace(/\s+$/, ''), n = notesList().find(function (x) { return x.id === id; });
-      if (!n) return;
-      if (!v.trim()) { S.xNotes = notesList().filter(function (x) { return x.id !== id; }); commit(); draw(); return; }
-      if (v !== n.t) { n.t = v; n.at = Date.now(); commit(); }
-    });
-    clr.onclick = function () {
-      if (!confirm(L('Barcha eslatmalar o\'chirilsinmi?', 'Delete all notes?', 'Удалить все заметки?'))) return;
-      S.xNotes = []; commit(); draw();
-    };
-    draw(); setTimeout(function () { inp.focus(); }, 60);
-  }
+  // 📝 List oynasi — list.js
+  function openNotes() { if (window.LUList) window.LUList.open(); }
 
   function renderBossAll(hit) {
     renderBossStrip(hit);
@@ -5594,9 +5552,6 @@
       hub = document.createElement('div'); hub.id = 'chx-hub';
       panel.insertBefore(hub, panel.firstChild);
       hub.addEventListener('click', onClick);
-      // eski "vazifa duellari" bo'limiga sarlavha
-      var t = document.createElement('div'); t.className = 'chx-sec chx-duel-h'; t.textContent = '⚔️ ' + L('Vazifa duellari', 'Task duels', 'Дуэли задач');
-      panel.insertBefore(t, hub.nextSibling);
     }
     var dh = panel.querySelector('.chx-duel-h'); if (dh) dh.textContent = '⚔️ ' + L('Vazifa duellari', 'Task duels', 'Дуэли задач');
     var F = S.friends || {}, sh = shList(), fl = CH.filter;
@@ -5612,20 +5567,21 @@
     var nAct = fgAct.length + sh.filter(function (h) { return h.status === 'active'; }).length + duelsAct;
     var nPend = pend.length + duelsIn;
     var FL = [['all', L('Hammasi', 'All', 'Все')], ['task', '⚔️ ' + L('Vazifa', 'Tasks', 'Задачи')], ['fg', '📱 App blocker'], ['pomo', '🍅 Pomodoro'], ['habit', '🤝 ' + L('Odat', 'Habits', 'Привычки')]];
-    var h = '<div class="chx-sum"><div><b>' + nAct + '</b><small>' + H(L('Faol', 'Active', 'Активные')) + '</small></div><div><b>' + nPend + '</b><small>' + H(L('Kutilmoqda', 'Pending', 'Ожидают')) + '</small></div><div><b>' + ((F.list || []).length) + '</b><small>' + H(L('Do\'stlar', 'Friends', 'Друзья')) + '</small></div><button type="button" class="chx-ref" data-chx="refresh" title="↻">↻</button></div>'
-      + '<div class="chx-sec">➕ ' + H(L('Yangi challenge', 'New challenge', 'Новый челлендж')) + '</div>' + typesHtml(null)
-      + (!cloud() ? '<div class="chx-empty">🔐 ' + H(L('App blocker, Pomodoro va odat challenge\'lari uchun akkauntga kiring.', 'Sign in for App blocker, Pomodoro and habit challenges.', 'Войдите для челленджей App blocker, помодоро и привычек.')) + '</div>' : '')
-      + '<div class="chx-filters">' + FL.map(function (x) { return '<button type="button" data-chx-f="' + x[0] + '" class="' + (fl === x[0] ? 'on' : '') + '">' + H(x[1]) + '</button>'; }).join('') + '</div>';
+    var any = nAct + nPend + fgEnd.length + (F.challengesOutgoing || []).length > 0; if (!any) fl = CH.filter = 'all';
+    var h = !cloud() ? '<div class="chx-empty">🔐 ' + H(L('Chorlov uchun akkauntga kiring.', 'Sign in to start challenges.', 'Войдите, чтобы бросать вызовы.')) + '</div>' : '';
+    if (any) h += '<div class="chx-filters">' + FL.map(function (x) { return '<button type="button" data-chx-f="' + x[0] + '" class="' + (fl === x[0] ? 'on' : '') + '">' + H(x[1]) + '</button>'; }).join('') + '<button type="button" class="chx-ref" data-chx="refresh" title="' + H(L('Yangilash', 'Refresh', 'Обновить')) + '" aria-label="' + H(L('Yangilash', 'Refresh', 'Обновить')) + '">↻</button></div>';
     if (fl !== 'task') {
       if (pendFiltered.length) h += '<div class="chx-sec">📥 ' + H(L('Sizga kelgan takliflar', 'Invites for you', 'Приглашения вам')) + '</div><div class="chx-grid">' + pendFiltered.join('') + '</div>';
-      h += '<div class="chx-sec">🔥 ' + H(L('Faol challenge\'lar', 'Active challenges', 'Активные челленджи')) + '</div>' + (act.length ? '<div class="chx-grid">' + act.join('') + '</div>' : '<div class="chx-empty">' + (CH.busy ? '⏳' : H(L('Hozircha yo\'q — yuqoridan birini boshlang!', 'None yet — start one above!', 'Пока нет — начните выше!'))) + '</div>');
+      if (act.length || CH.busy) h += '<div class="chx-sec">🔥 ' + H(L('Faol challenge\'lar', 'Active challenges', 'Активные челленджи')) + '</div>' + (act.length ? '<div class="chx-grid">' + act.join('') + '</div>' : '<div class="chx-empty">⏳</div>');
       var endF = fgEnd.filter(function (c) { return fl === 'all' || fl === fgSrc(c); });
       if (endF.length) h += '<details class="chx-ended"><summary>🏁 ' + H(L('Yaqinda tugaganlar', 'Recently ended', 'Недавно завершённые')) + ' (' + endF.length + ')</summary><div class="chx-grid">' + endF.map(fgCard).join('') + '</div></details>';
     }
     hub.innerHTML = h;
+    var nw = document.getElementById('chx-new'); // yangi chorlov turlari — davom etayotganlardan pastda
+    if (nw) { if (!nw._b) { nw._b = 1; nw.addEventListener('click', onClick); } nw.innerHTML = '<div class="chx-sec">➕ ' + H(L('Yangi chorlov', 'New challenge', 'Новый вызов')) + '</div>' + typesHtml(null); }
     // vazifa duellari faqat "Hammasi" yoki "Vazifa" filtrida
     var showDuels = fl === 'all' || fl === 'task';
-    Array.prototype.forEach.call(panel.children, function (el) { if (el !== hub) el.classList.toggle('chx-hide', !showDuels); });
+    Array.prototype.forEach.call(panel.children, function (el) { if (el !== hub && el !== nw) el.classList.toggle('chx-hide', !showDuels); });
   }
   function onClick(e) {
     var f = e.target.closest('[data-chx-f]');

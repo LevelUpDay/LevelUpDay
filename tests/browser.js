@@ -244,6 +244,45 @@ const TESTS = {
     for (const t of ['today', 'limits', 'block', 'compete', 'settings']) { await p.evaluate((x) => xOpenBlocker(x), t); await p.waitForTimeout(150); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), t); }
     await done(p);
   },
+  async 'do\'stlar: ro\'yxat, so\'rov, sevimli, filtr, bo\'sh holat'() {
+    for (const w of [390, 1366]) {
+      const p = await open({ w }), g = (f, a) => p.evaluate(f, a), now = Date.now();
+      const seed = () => g((n) => { S.friends.list = [{ id: 'a1', name: 'Nodira', level: 9, lastActive: n }, { id: 'a2', name: 'Sardor Abdullayev', level: 3, lastActive: n - 9e7 }]; S.friends.incoming = [{ id: 'a3', name: 'Otabek', level: 4 }]; S.friends.outgoing = []; openFriendsModal(); renderFriendsAll(); }, now);
+      await seed(); assert.strictEqual(await p.locator('#friends-list-container .friend-card').count(), 2); assert(/2/.test(await p.textContent('#fm-sub'))); assert(/Otabek/.test(await p.textContent('#fm-req')));
+      const b = await g(() => { const r = document.getElementById('friends-modal-box').getBoundingClientRect(), x = document.querySelector('.fm-x').getBoundingClientRect(); return { h: r.height, w: r.width, o: [...document.querySelectorAll('.fm-tab')].some((e) => { const q = e.getBoundingClientRect(); return q.right > x.left && q.left < x.right && q.bottom > x.top && q.top < x.bottom; }) }; });
+      assert(!b.o, 'tab yopish tugmasi ostida'); if (w === 390) assert(b.w >= 389 && b.h >= 800, JSON.stringify(b));
+      await g(() => frToggleFav('a2')); await g(() => renderFriendsList()); await p.click('#friends-filter-fav'); assert.strictEqual(await p.locator('#friends-list-container .friend-card').count(), 1); await p.click('#friends-filter-all');
+      await p.click('.fm-req'); assert(await p.isVisible('#fm-inc')); assert(!await p.isVisible('#fm-out'));
+      for (const lang of ['uz', 'en', 'ru']) for (const t of ['list', 'add', 'challenge', 'party']) { await g((l) => { S.profile = S.profile || {}; S.profile.language = l; applyLanguage(); }, lang); await p.click('#friends-tab-' + t); await p.waitForTimeout(60); assert(await g(() => { const m = document.querySelector('.fm-main'); return m.scrollWidth <= m.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; }), lang + ' ' + t); assert.strictEqual(await p.locator('[id^=friends-panel-]:visible').count(), 1); }
+      await g(() => { S.friends.list = []; S.friends.incoming = []; friendsShowTab('list'); }); assert(await p.isVisible('#friends-list-empty')); await p.click('.fm-x'); await done(p);
+    }
+  },
+  async 'spin: aylanadi, natija ko\'rinadi, qayta tekin emas, bilet ishlaydi'() {
+    for (const w of [390, 1366]) {
+      const p = await open({ w }), g = (f, a) => p.evaluate(f, a); await p.emulateMedia({ reducedMotion: 'reduce' });
+      await g(() => { S.simple = { on: 0 }; S.coins = 100; S.spinTickets = 1; save(); showTab('spin'); });
+      for (const lang of ['uz', 'en', 'ru']) { await g((l) => { S.profile = S.profile || {}; S.profile.language = l; applyLanguage(); }, lang); assert(await g(() => document.documentElement.scrollWidth <= innerWidth), lang); }
+      const sum = await g(() => [...document.querySelectorAll('.spx-p em')].reduce((a, e) => a + parseFloat(e.textContent), 0)); assert(Math.abs(sum - 100) < 1.5, 'foizlar ' + sum);
+      await g(() => { SPIN_PRIZES.forEach((x) => { x.weight = x.type === 'coins' && x.coins === 25 ? 1 : 1e-9; }); });
+      await p.click('#spin-btn'); await p.waitForSelector('#spin-win.on'); { const tx = await p.innerText('#spin-win'); assert(/25/.test(tx), tx); }; assert.strictEqual(await g(() => S.coins), 125);
+      const off = await g(() => { const c = document.querySelector('.spin-won'), v = document.getElementById('spin-viewport').getBoundingClientRect(); if (!c) return 0; const r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - v.left - v.width / 2) - r.width / 2; }); assert(off <= 0, 'karta markazda emas');
+      await p.waitForFunction(() => !spinRunning); assert(await p.isDisabled('#spin-btn')); const c1 = await p.textContent('#spx-cd'); await p.waitForTimeout(1300); assert.notStrictEqual(await p.textContent('#spx-cd'), c1);
+      await p.click('.spx-more:has-text("×1")'); await p.waitForFunction(() => S.coins === 150); assert.strictEqual(await g(() => S.spinTickets), 0); await done(p);
+    }
+  },
+  async 'list: yozish, bajarish, tahrirlash, ro\'yxat, vazifaga aylantirish, qaytarish'() {
+    for (const w of [390, 1366]) {
+      const p = await open({ w }), g = (f, a) => p.evaluate(f, a);
+      await g(() => { S.xNotes = [{ id: 'old1', t: 'Eski <b>yozuv</b>', at: 1 }]; save(); xTodayOpen('notes'); }); await p.waitForSelector('.ls-it'); assert.strictEqual(await p.locator('.ls-t b').count(), 0);
+      await p.fill('.ls-in', 'Non'); await p.press('.ls-in', 'Enter'); assert.deepStrictEqual(await g(() => S.xNotes.map((n) => n.t)), ['Non', 'Eski <b>yozuv</b>']);
+      await p.click('.ls-new'); await p.fill('.ls-nf input', 'Xarid'); await p.press('.ls-nf input', 'Enter'); await p.fill('.ls-in', 'Sut'); await p.press('.ls-in', 'Enter'); assert.strictEqual(await p.locator('.ls-it').count(), 1); await p.waitForTimeout(200); assert.strictEqual(await g(() => S.xLists.length), 1);
+      await p.click('.ls-it .ls-b'); await p.fill('.ls-ed', 'Sut 2 litr'); await p.click('[data-a=close]'); assert.strictEqual(await g(() => S.xNotes[0].t), 'Sut 2 litr');
+      await p.click('.ls-ck'); assert(await g(() => !!S.xNotes[0].d && LUList.count() === 2)); await p.click('[data-l=""]');
+      await p.click('.ls-it:has-text("Non") .ls-b'); await p.click('[data-a=del]'); assert.strictEqual(await g(() => S.xNotes.length), 2); await g(() => document.querySelector('.luw-toasts button:not([aria-label])').click()); assert.strictEqual(await g(() => S.xNotes.length), 3);
+      const n0 = await g(() => S.tasks.length); await p.click('.ls-it:has-text("Non") .ls-b'); await p.click('[data-a=task]'); assert.deepStrictEqual(await g(() => [S.tasks.length, S.tasks[S.tasks.length - 1].name, S.xNotes.length]), [n0 + 1, 'Non', 2]);
+      await p.click('.ls-it:has-text("Eski") .ls-b'); await p.fill('.ls-ed', 'Yangilandi'); await p.keyboard.press('Escape'); await p.waitForTimeout(300); assert.strictEqual(await p.locator('.ls-ov').count(), 0); assert(await g(() => S.xNotes.some((n) => n.t === 'Yangilandi')), 'Esc matnni yo\'qotdi'); await done(p);
+    }
+  },
   async 'yangi versiya: ko\'z oldida qayta yuklanmaydi, fonda yangilanadi'() {
     const p = await open({ sw: true }); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(1500); let loads = 0; p.on('load', () => loads++);
     await p.reload(); await p.waitForFunction(() => window._appBooted); loads = 0; ver = 'v9999';

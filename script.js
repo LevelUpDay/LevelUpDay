@@ -13307,7 +13307,7 @@ function pickWeightedSpinIndex(opts) {
 
 var spinRunning=false;
 var spinState='idle'; // 'idle' | 'spinning' | 'result' — track qayta qurilishini boshqaradi
-var SPIN_ITEM_W = 84; // karta kengligi (76px) + gap (8px) — drawSpinReel bilan bir xil bo'lishi shart
+var SPIN_ITEM_W = 112; // karta kengligi (102px) + oraliq (10px) — social.css .spx-it bilan bir xil bo'lishi shart
 var SPIN_PAID_COST = 20, SPIN_PAID_MAX = 3, SPIN_JACKPOT_BASE = 100, SPIN_JACKPOT_MAX = 1000;
 
 function hasSpunToday() {
@@ -13327,14 +13327,6 @@ function markSpunToday() {
   } catch(e) {}
   save();
 }
-function getNextSpinCountdown() {
-  var now = new Date();
-  var tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
-  var diff = tomorrow - now;
-  var h = Math.floor(diff / 3600000);
-  var m = Math.floor((diff % 3600000) / 60000);
-  return h + _cl(' soat ', ' h ', ' ч ') + m + _cl(' daqiqa', ' min', ' мин');
-}
 // 🔥 Kunlik spin seriyasi: har 7-kun "Oltin spin" (omadsizlik yo'q)
 function spinStreakInfo() {
   var st = S.spinStreak || { last: null, n: 0 }, td = today();
@@ -13348,8 +13340,29 @@ function spinJackpot() { return Math.max(SPIN_JACKPOT_BASE, Math.min(SPIN_JACKPO
 
 // Bitta sovg'a kartasi HTML'i (case-opening kartasi) — doSpin va idle preview
 // ikkalasida ham ishlatiladi, kenglik SPIN_ITEM_W bilan mos bo'lishi kerak.
+// Sovrin yuzi: belgi + qisqa matn (tur bo'yicha; label ichidagi emoji olib tashlanadi)
+var SPIN_ICONS = { freeze: '❄️', reward: '🎁', respin: '🔄', xp: '⭐', xp50: '⭐', double: '✌️', gem: '💎', mystery: '📦', boost: '⚡', ticket: '🎟', jackpot: '💰' };
+function spinFace(p) {
+  if (isNoLuck(p)) return { i: '🍃', t: p.label };
+  if (p.type === 'coins') return { i: '🪙', t: '+' + p.coins };
+  if (p.type === 'gem') return { i: '💎', t: '+' + (p.gems || 1) };
+  if (p.type === 'xp') return { i: '⭐', t: '+15 XP' };
+  if (p.type === 'double') return { i: '✌️', t: _cl('2 baravar', 'Double', 'Удвоение') };
+  if (p.type === 'jackpot') return { i: '💰', t: String(p.label).replace(/^[^\p{L}\p{N}+×]+/u, '') };
+  return { i: SPIN_ICONS[p.type] || '🎁', t: String(p.label || '').replace(/^[^\p{L}\p{N}+×]+/u, '') };
+}
 function spinItemCardHtml(p) {
-  return '<div class="spin-item-card spin-r-' + spinRarity(p) + '" style="flex-shrink:0;width:76px;height:76px;border-radius:var(--radius-md);background:'+p.color+';display:flex;align-items:center;justify-content:center;text-align:center;font-size:var(--fs-xs);font-weight:700;color:#fff;font-family:Syne,sans-serif;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);padding:4px;box-sizing:border-box;transition:transform 0.2s,box-shadow 0.2s">'+esc(p.label)+'</div>';
+  var f = spinFace(p);
+  return '<div class="spx-it r-' + spinRarity(p) + '"><i>' + f.i + '</i><b>' + esc(f.t) + '</b></div>';
+}
+// Yutuq natijasi — g'ildirak ostida katta yozuv bilan turadi (keyingi aylantirishgacha)
+function spinShowWin(p, note) {
+  var el = document.getElementById('spin-win'); if (!el) return;
+  if (!p) { el.className = 'spx-win'; el.innerHTML = ''; return; }
+  var f = spinFace(p);
+  if (p.type === 'jackpot') { f.t = '+' + spinJackpot(); note = note || _cl('JEKPOT! Hammasi sizniki', 'JACKPOT! All yours', 'ДЖЕКПОТ! Всё ваше'); }
+  el.className = 'spx-win on r-' + spinRarity(p);
+  el.innerHTML = '<i>' + f.i + '</i><span><b>' + esc(isNoLuck(p) ? _cl('Bu safar bo\'sh', 'Nothing this time', 'В этот раз пусто') : f.t) + '</b><small>' + esc(note || (isNoLuck(p) ? _cl('Ketma-ket 3 marta bo\'sh chiqsa, keyingisi aniq sovg\'ali', 'After 3 empty spins the next one always wins', 'После 3 пустых следующий точно с призом') : _cl('Sizniki!', 'It\'s yours!', 'Ваше!'))) + '</small></span>';
 }
 
 // Spin bosilmaganda (idle holatda) reelda tasodifiy kartalarni ko'rsatib
@@ -13363,74 +13376,49 @@ function buildIdleSpinReel(track) {
 }
 
 function renderSpin() {
-  var track = document.getElementById('spin-track'); if(!track) return;
+  var track = document.getElementById('spin-track'); if (!track) return;
   if (spinState === 'idle') buildIdleSpinReel(track);
-
-  // Header spin button state
-  var hBtn = document.getElementById('header-spin-btn');
-  var hLbl = document.getElementById('header-spin-label');
+  var done = hasSpunToday(), si = spinStreakInfo();
+  var hBtn = document.getElementById('header-spin-btn'), hLbl = document.getElementById('header-spin-label');
   if (hBtn && hLbl) {
-    if (!hasSpunToday()) {
-      hLbl.textContent = t('spin_label_active');
-      hBtn.style.borderColor = 'rgba(52,211,153,0.6)';
-      hBtn.style.background  = 'rgba(52,211,153,0.1)';
-      hBtn.style.color       = '#34D399';
-    } else {
-      hLbl.textContent = t('spin_label');
-      hBtn.style.borderColor = 'var(--border)';
-      hBtn.style.background  = 'var(--theme-toggle-bg)';
-      hBtn.style.color       = 'var(--text-muted)';
-    }
+    hLbl.textContent = t(done ? 'spin_label' : 'spin_label_active');
+    hBtn.style.borderColor = done ? 'var(--border)' : 'rgba(52,211,153,0.6)';
+    hBtn.style.background = done ? 'var(--theme-toggle-bg)' : 'rgba(52,211,153,0.1)';
+    hBtn.style.color = done ? 'var(--text-muted)' : '#34D399';
   }
-  var done  = hasSpunToday();
-  var badge = document.getElementById('spin-free-badge');
-  var costInfo = document.getElementById('spin-cost-info');
-  var btn   = document.getElementById('spin-btn');
-  var si = spinStreakInfo();
-
-  if(!done) {
-    if(badge){ badge.textContent = si.nextGolden ? '🌟 ' + _cl('Bugun OLTIN spin — omadsizlik yo\'q!', 'Today is a GOLDEN spin — no empty prizes!', 'Сегодня ЗОЛОТОЙ спин — без пустых!') : t('spin_free_badge'); badge.style.background= si.nextGolden ? 'rgba(245,166,35,0.18)' : 'rgba(52,211,153,0.15)'; badge.style.color= si.nextGolden ? '#F5A623' : '#34D399'; badge.style.borderColor= si.nextGolden ? 'rgba(245,166,35,0.45)' : 'rgba(52,211,153,0.3)'; }
-    if(costInfo) costInfo.textContent='';
-    if(btn){ btn.textContent= (si.nextGolden ? '🌟 ' : '') + t('spin_free_btn'); btn.style.opacity='1'; btn.style.cursor='pointer'; btn.classList.toggle('spin-golden', si.nextGolden); }
-  } else {
-    if(badge){ badge.textContent=t('spin_used_badge'); badge.style.background='rgba(248,113,113,0.1)'; badge.style.color='#F87171'; badge.style.borderColor='rgba(248,113,113,0.3)'; }
-    if(costInfo){
-      costInfo.innerHTML = t('spin_next_countdown')+'<b style="color:var(--accent)">'+getNextSpinCountdown()+'</b>'+t('spin_next_countdown_suffix');
-    }
-    if(btn){
-      btn.textContent = t('spin_tomorrow_btn');
-      btn.style.opacity = '0.45';
-      btn.style.cursor  = 'not-allowed';
-      btn.classList.remove('spin-golden');
-    }
+  var btn = document.getElementById('spin-btn');
+  if (btn) {
+    btn.disabled = done || spinRunning;
+    btn.classList.toggle('spin-golden', !done && si.nextGolden);
+    btn.innerHTML = done ? '⏳ ' + esc(_cl('Keyingi tekin spin', 'Next free spin', 'Следующий спин')) + ' · <span id="spx-cd">' + spinClock() + '</span>'
+      : (si.nextGolden ? '🌟 ' + esc(_cl('Oltin spin — bo\'sh chiqmaydi', 'Golden spin — always wins', 'Золотой спин — без пустых')) : '🎰 ' + esc(_cl('Tekin aylantirish', 'Spin for free', 'Крутить бесплатно')));
   }
   renderSpinExtras();
-  // 🎰 Spin sahifasi: taymer, statistika, so'nggi yutuqlar, sovrinlar jadvali (blocks.js)
   try { if (window.LUBlocks) LUBlocks.renderSpinDeck(); } catch (e) {}
 }
-// Qo'shimcha aylantirishlar (bilet / tanga), seriya, jekpot, faol bustlar
+function spinClock() {
+  var now = new Date(), d = Math.max(0, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now), z = function (n) { return String(Math.floor(n)).padStart(2, '0'); };
+  return z(d / 3600000) + ':' + z(d % 3600000 / 60000) + ':' + z(d % 60000 / 1000);
+}
+// Qo'shimcha aylantirishlar (bilet / tanga), jekpot, faol bustlar
 function renderSpinExtras() {
-  var btn = document.getElementById('spin-btn'); if (!btn) return;
-  var box = document.getElementById('spin-extra');
-  if (!box) { box = document.createElement('div'); box.id = 'spin-extra'; box.className = 'spin-extra'; btn.parentNode.insertBefore(box, btn.nextSibling); }
-  var si = spinStreakInfo(), tk = S.spinTickets || 0, paid = spinPaidToday(), done = hasSpunToday();
-  var dots = '';
-  for (var i = 1; i <= 7; i++) { var cur = si.n % 7 || (si.n && si.todayDone ? 7 : 0); dots += '<i class="' + (i <= cur ? 'on' : '') + (i === 7 ? ' gold' : '') + '"></i>'; }
-  var boostLeft = (S.spinBoostUntil || 0) - Date.now();
-  box.innerHTML =
-    '<div class="spin-jp">💰 ' + _cl('Jekpot', 'Jackpot', 'Джекпот') + ': <b>' + spinJackpot() + ' 🪙</b><small>' + _cl('har spinda o\'sadi', 'grows every spin', 'растёт с каждым спином') + '</small></div>' +
-    '<div class="spin-streak" title="' + esc(_cl('Har 7-kun — Oltin spin', 'Every 7th day — Golden spin', 'Каждый 7-й день — золотой спин')) + '"><span>🔥 ' + si.n + ' ' + _cl('kun', 'days', 'дн.') + '</span><span class="spin-dots">' + dots + '</span><span>🌟</span></div>' +
-    (boostLeft > 0 ? '<div class="spin-active">⚡ ' + _cl('Vazifa tangalari ×1.5 — yana ', 'Task coins ×1.5 — ', 'Монеты за задачи ×1.5 — ещё ') + Math.ceil(boostLeft / 60000) + _cl(' daq', ' min left', ' мин') + '</div>' : '') +
-    (S.spinDoubleNextTaskActive ? '<div class="spin-active">✖️2 ' + _cl('Keyingi vazifa tangasi ikki baravar', 'Next task coins doubled', 'Следующая задача ×2') + '</div>' : '') +
-    (done ? '<div class="spin-more">' +
-      (tk ? '<button type="button" class="spin-more-btn" onclick="doSpin(\'ticket\')">🎟 ' + _cl('Biletni ishlatish', 'Use a ticket', 'Использовать билет') + ' <b>×' + tk + '</b></button>' : '') +
-      '<button type="button" class="spin-more-btn"' + (paid >= SPIN_PAID_MAX ? ' disabled' : '') + ' onclick="doSpin(\'paid\')">🪙 ' + _cl('Yana aylantirish', 'Spin again', 'Ещё раз') + ' · ' + SPIN_PAID_COST + ' 🪙 <small>' + paid + '/' + SPIN_PAID_MAX + '</small></button>' +
-    '</div>' : '');
+  var box = document.getElementById('spin-extra'); if (!box) return;
+  var tk = S.spinTickets || 0, paid = spinPaidToday(), done = hasSpunToday(), dis = spinRunning ? ' disabled' : '';
+  var jp = document.getElementById('spx-jp');
+  if (jp) { jp.innerHTML = '💰 ' + esc(_cl('Jekpot', 'Jackpot', 'Джекпот')) + ' <b>' + spinJackpot() + ' 🪙</b>'; jp.title = _cl('Har spinda o\'sadi', 'Grows with every spin', 'Растёт с каждым спином'); }
+  var ttl = document.getElementById('spx-title'); if (ttl) ttl.textContent = '🎰 ' + _cl('Kunlik Spin', 'Daily Spin', 'Ежедневный спин');
+  var boostLeft = (S.spinBoostUntil || 0) - Date.now(), h = '';
+  if (tk) h += '<button type="button" class="spx-more"' + dis + ' onclick="doSpin(\'ticket\')">🎟 ' + esc(_cl('Bilet bilan', 'Use a ticket', 'По билету')) + ' <b>×' + tk + '</b></button>';
+  if (done) h += '<button type="button" class="spx-more"' + (paid >= SPIN_PAID_MAX ? ' disabled' : dis) + ' onclick="doSpin(\'paid\')">' + esc(_cl('Yana aylantirish', 'Spin again', 'Ещё раз')) + ' · ' + SPIN_PAID_COST + ' 🪙 <small>' + paid + '/' + SPIN_PAID_MAX + '</small></button>';
+  if (boostLeft > 0) h += '<span class="spx-on">⚡ ' + esc(_cl('Vazifa tangalari ×1.5 — yana ', 'Task coins ×1.5 — ', 'Монеты за задачи ×1.5 — ещё ') + Math.ceil(boostLeft / 60000) + _cl(' daq', ' min left', ' мин')) + '</span>';
+  if (S.spinDoubleNextTaskActive) h += '<span class="spx-on">✌️ ' + esc(_cl('Keyingi vazifa tangasi ikki baravar', 'Next task coins doubled', 'Следующая задача ×2')) + '</span>';
+  box.innerHTML = h;
 }
 
 // 🎁 Sovrinni berish — barcha turlar bitta joyda (sirli quti ham shu orqali)
 function applySpinPrize(prize, ctx) {
   ctx = ctx || {};
+  spinShowWin(prize, ctx.note);
   var later = function (fn) { setTimeout(function () { fn(); renderSpin(); }, 300); };
   if (prize.type === 'coins' && prize.coins > 0) {
     S.coins += prize.coins;
@@ -13447,6 +13435,7 @@ function applySpinPrize(prize, ctx) {
   } else if (prize.type === 'reward') {
     var _wonReward = (S.rewards && S.rewards.length) ? S.rewards[Math.floor(Math.random() * S.rewards.length)] : null;
     if (_wonReward) {
+      spinShowWin({ type: 'reward', label: _wonReward.name }, _cl('Bepul mukofot', 'Free reward', 'Бесплатная награда'));
       if (!S.rewardClaims) S.rewardClaims = {};
       var _addCount = (_wonReward.amount > 0) ? _wonReward.amount : 1;
       S.rewardClaims[_wonReward.id] = (S.rewardClaims[_wonReward.id] || 0) + _addCount;
@@ -13510,7 +13499,7 @@ function applySpinPrize(prize, ctx) {
     for (var i = 0; i < box.length; i++) { r -= box[i].w; if (r <= 0) { pick = box[i]; break; } }
     try { if (window.LUBlocks) LUBlocks.spinLog(pick); } catch (e) {}
     setTimeout(function () { toast('🎁 ' + _cl('Sirli qutidan: ', 'Mystery box: ', 'Из ящика: ') + pick.label); }, 150);
-    return applySpinPrize(pick, ctx);
+    return applySpinPrize(pick, { mode: ctx.mode, note: _cl('Sirli qutidan chiqdi', 'From the mystery box', 'Из тайного ящика') });
   } else {
     SFX.delete();
     later(function () { toast(t('spin_unlucky_toast')); });
@@ -13548,6 +13537,7 @@ function doSpin(mode) {
   save();
   spinRunning = true;
   spinState = 'spinning';
+  spinShowWin(null); renderSpin();
 
   var track    = document.getElementById('spin-track');
   var viewport = document.getElementById('spin-viewport');
@@ -13570,9 +13560,9 @@ function doSpin(mode) {
 
   var viewportWidth = viewport.clientWidth;
   var randomOffset = (Math.random() - 0.5) * itemW * 0.55;
-  var targetX = -(landIndex * itemW + itemW / 2 - viewportWidth / 2) + randomOffset;
+  var targetX = -(landIndex * itemW + (itemW - 10) / 2 - viewportWidth / 2) + randomOffset;
 
-  var duration = 4200;
+  var duration = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 4200;
   var start = null;
   var lastTickIdx = null;
   function ease(t){ return 1 - Math.pow(1 - t, 4); }
@@ -13592,16 +13582,12 @@ function doSpin(mode) {
       S.spinNoLuckRun = isNoLuck(prize) ? (S.spinNoLuckRun || 0) + 1 : 0;
       try { if (window.LUBlocks) LUBlocks.spinLog(prize); } catch (e) {}
       var cards = track.children;
-      if (cards[landIndex]) {
-        cards[landIndex].style.boxShadow = '0 0 0 3px #fff, 0 0 18px ' + prize.color;
-        cards[landIndex].style.transform = 'scale(1.1)';
-        cards[landIndex].style.zIndex = '5';
-        cards[landIndex].classList.add('spin-won');
-      }
+      if (cards[landIndex]) cards[landIndex].classList.add('spin-won');
       var rar = spinRarity(prize);
       if (rar === 'legend' || rar === 'epic') { try { if (viewport) { viewport.classList.remove('spin-flash'); void viewport.offsetWidth; viewport.classList.add('spin-flash'); } } catch (e) {} }
       if (golden) setTimeout(function () { toast('🌟 ' + _cl('Oltin spin! 7 kunlik seriya uchun', 'Golden spin! For your 7-day streak', 'Золотой спин за 7 дней подряд')); }, 900);
       applySpinPrize(prize, { mode: mode });
+      renderSpin();
     }
   }
   requestAnimationFrame(frame);
@@ -13609,53 +13595,6 @@ function doSpin(mode) {
 
 // doSpin is defined above in renderSpin section
 
-function showSpinOddsModal() {
-  var old = document.getElementById('spin-odds-modal'); if (old) old.remove();
-  var totalW = 0;
-  SPIN_PRIZES.forEach(function(p){ totalW += (p.weight || 1); });
-
-  var merged = {};
-  var order = [];
-  SPIN_PRIZES.forEach(function(p){
-    var key = p.coins + '|' + p.label;
-    if (!merged[key]) { merged[key] = {coins:p.coins, label:p.label, color:p.color, weight:0}; order.push(key); }
-    merged[key].weight += (p.weight || 1);
-  });
-  var rows = order.map(function(k){ return merged[k]; });
-  rows.sort(function(a,b){ return b.coins - a.coins; });
-
-  var overlay = document.createElement('div');
-  overlay.id = 'spin-odds-modal';
-  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px';
-  var box = document.createElement('div');
-  box.style.cssText = 'position:relative;background:#1C1C25;border:1px solid rgba(255,255,255,0.15);border-radius:var(--radius-xl);padding:18px;width:100%;max-width:360px;max-height:80vh;display:flex;flex-direction:column';
-
-  var rowsHtml = rows.map(function(r){
-    var pct = (r.weight / totalW * 100);
-    var pctStr = pct < 1 ? pct.toFixed(2) : (pct < 10 ? pct.toFixed(1) : Math.round(pct));
-    var isEmptyRow = (r.coins === 0 && r.label === t('spin_no_luck'));
-    var dotStyle = isEmptyRow ? 'background:transparent;border:2px solid var(--text-dim)' : 'background:' + r.color;
-    return '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 4px;border-bottom:1px solid var(--border)">' +
-      '<div style="display:flex;align-items:center;gap:9px;min-width:0">' +
-        '<span style="width:14px;height:14px;border-radius:50%;flex-shrink:0;' + dotStyle + '"></span>' +
-        '<span style="color:var(--text);font-size:var(--fs-sm);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.label) + '</span>' +
-      '</div>' +
-      '<span style="font-weight:700;color:var(--accent);font-size:var(--fs-sm);flex-shrink:0;margin-left:8px">' + pctStr + '%</span>' +
-    '</div>';
-  }).join('');
-
-  box.innerHTML =
-    '<button id="spin-odds-close" style="position:absolute;top:10px;right:10px;width:24px;height:24px;border-radius:50%;border:1px solid var(--border);background:var(--surface2);color:var(--text-muted);font-size:var(--fs-base);cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;padding:0">✕</button>' +
-    '<div style="font-family:Syne,sans-serif;font-size:var(--fs-md);font-weight:700;color:var(--text);margin-bottom:4px;padding-right:26px">' + t('spin_odds_title') + '</div>' +
-    '<div style="font-size:var(--fs-xs);color:var(--text-dim);margin-bottom:12px">' + t('spin_odds_desc') + '</div>' +
-    '<div style="overflow-y:auto;flex:1;margin:0 -4px;padding:0 4px">' + rowsHtml + '</div>';
-
-  overlay.appendChild(box);
-  document.body.appendChild(overlay);
-  var closeIt = function(){ overlay.remove(); };
-  document.getElementById('spin-odds-close').onclick = closeIt;
-  overlay.addEventListener('click', function(e){ if (e.target === overlay) closeIt(); });
-}
 
 
 function ensureTarixTotals() {
@@ -28573,6 +28512,7 @@ function friendsShowTab(tab) {
   try { renderFriendsStats(); } catch (e) {}
   ensureFriendsDefaults();
   _friendsActiveTab = tab;
+  var _fb = document.getElementById('friends-modal-box'); if (_fb) { _fb.setAttribute('data-tab', tab); var _fm = _fb.querySelector('.fm-main'); if (_fm) _fm.scrollTop = 0; }
   if (tab === 'add') { (S.friends.incoming || []).forEach(function (r) { S.friends.seenRequestIds[r.id] = true; }); }
   if (tab === 'party') { (S.friends.partyInvitesIncoming || []).forEach(function (inv) { S.friends.seenPartyInviteIds[inv.id] = true; }); }
   if (tab === 'challenge') { (S.friends.challengesIncoming || []).forEach(function (c) { S.friends.seenChallengeIds[c.id] = true; }); }
@@ -28581,7 +28521,7 @@ function friendsShowTab(tab) {
     var panel = document.getElementById('friends-panel-' + k);
     var btn = document.getElementById('friends-tab-' + k);
     if (panel) panel.style.display = (k === tab) ? '' : 'none';
-    if (btn) btn.classList.toggle('active', k === tab);
+    if (btn) { btn.classList.toggle('active', k === tab); btn.setAttribute('aria-current', k === tab ? 'true' : 'false'); }
   });
   renderFriendsAll();
 }
@@ -28610,6 +28550,7 @@ function renderFriendsAll() {
   _friendsKeepFocus(function () {
     ensureFriendsDefaults();
     renderFriendsMyCard();
+    renderFriendsStats();
     renderFriendsList();
     friendsRenderSearch();
     renderFriendsIncoming();
@@ -28661,6 +28602,7 @@ function renderFriendsMyCard() {
   // Mehmon: mahalliy tasodifiy kod hech kimga ko'rinmaydi — uni ulashish befoyda edi
   var guest = !(S.cloudLinked && S.cloudUserId);
   if (idEl) idEl.textContent = guest ? _cl("Kirish kerak", "Sign in", "Войдите") : S.friends.myId;
+  var sh = document.getElementById('fm-share'); if (sh) sh.textContent = '🔗 ' + _cl('Taklif qilish', 'Invite', 'Пригласить');
 }
 function friendsCopyMyId() {
   if (!(S.cloudLinked && S.cloudUserId)) { toast('🔐 ' + _cl("Do'st qo'shish uchun avval akkauntga kiring (Profil → Sozlamalar)", "Sign in to add friends (Profile → Settings)", "Войдите, чтобы добавлять друзей")); return; }
@@ -28672,27 +28614,19 @@ function friendsCopyMyId() {
 }
 
 function friendCardHtml(f, actionsHtml, viewable, showStatus) {
-  var mutualChip = (f._mutualCount) ? ' <span class="friend-mutual-chip">' + t('friends_mutual_chip').replace('{n}', f._mutualCount) + '</span>' : '';
-  var infoBlock = '<div style="min-width:0;flex:1">'
-    + '<div class="friend-name">' + _cosName(esc(f.name), f) + mutualChip + '</div>'
-    + (showStatus && frNote(f.id) ? '<div class="fr-note-line">📝 ' + esc(frNote(f.id)) + '</div>' : '')
-    + '<div class="friend-sub">' + (f.level ? '⭐ Lv ' + esc(String(f.level)) : '') + (showStatus && f.streak ? ' · 🔥 ' + esc(String(f.streak)) : '') + (showStatus ? ((f.level ? ' · ' : '') + (friendsIsOnline(f.id) ? '<span class="fr-on">' + _cl("onlayn", "online", "онлайн") + '</span>' : '<span class="fr-off">' + (f.lastActive ? frAgo(f.lastActive) : _cl("oflayn", "offline", "офлайн")) + '</span>')) : '') + (f.reason ? ((f.level || showStatus) ? ' · ' : '') + '💬 ' + esc(f.reason.length > 40 ? f.reason.slice(0, 40) + '…' : f.reason) : '') + '</div>'
-    + '</div>';
-  // ✅ TUZATILDI: rasm/emoji yo'q holat uchun endi bo'sh doira o'rniga
-  // barqaror gradient + bosh harflar (Avatar Fallback) chiqadi.
-  var avatarAndInfo = friendsAvatarHtml(f, null, showStatus) + infoBlock;
-  if (viewable) {
-    avatarAndInfo = '<div class="friend-card-info" role="button" tabindex="0" '
-      + 'onclick="showFriendProfileModal(\'' + esc(f.id) + '\')" '
-      + 'onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();showFriendProfileModal(\'' + esc(f.id) + '\')}" '
-      + 'title="' + esc(t('friends_view_profile_title')) + '" '
-      + 'aria-label="' + esc(t('friends_view_profile_title')) + ': ' + esc(f.name || '') + '" '
-      + 'style="cursor:pointer">' + avatarAndInfo + '</div>';
-  } else {
-    avatarAndInfo = '<div class="friend-card-info">' + avatarAndInfo + '</div>';
-  }
-  var actionsWrapped = actionsHtml ? '<div class="friend-card-actions">' + actionsHtml + '</div>' : '';
-  return '<div class="friend-card">' + avatarAndInfo + actionsWrapped + '</div>';
+  var sub = [];
+  if (f.level) sub.push('⭐ ' + esc(_cl(f.level + '-daraja', 'Level ' + f.level, f.level + ' ур.')));
+  if (showStatus && f.streak) sub.push('🔥 ' + esc(String(f.streak)));
+  if (showStatus && !friendsIsOnline(f.id)) sub.push(f.lastActive ? frAgo(f.lastActive) : _cl('oflayn', 'offline', 'офлайн'));
+  if (showStatus && friendsIsOnline(f.id)) sub.push('<span class="fr-on">' + _cl('onlayn', 'online', 'онлайн') + '</span>');
+  var info = friendsAvatarHtml(f, null, showStatus) + '<div class="fm-tx"><div class="friend-name"><span>' + _cosName(esc(f.name), f) + '</span>' + (showStatus && frIsFav(f.id) ? '<i class="fm-star" aria-hidden="true">★</i>' : '')
+    + (f._mutualCount ? '<span class="friend-mutual-chip">' + t('friends_mutual_chip').replace('{n}', f._mutualCount) + '</span>' : '') + '</div>'
+    + '<div class="friend-sub">' + sub.join(' · ') + '</div>'
+    + (f.reason ? '<div class="fm-note">💬 ' + esc(f.reason) + '</div>' : '')
+    + (showStatus && frNote(f.id) ? '<div class="fm-note">📝 ' + esc(frNote(f.id)) + '</div>' : '') + '</div>';
+  var lb = esc(t('friends_view_profile_title'));
+  info = viewable ? '<button type="button" class="friend-card-info" onclick="showFriendProfileModal(\'' + esc(f.id) + '\')" title="' + lb + '" aria-label="' + lb + ': ' + esc(f.name || '') + '">' + info + '</button>' : '<div class="friend-card-info">' + info + '</div>';
+  return '<div class="friend-card">' + info + (actionsHtml ? '<div class="friend-card-actions">' + actionsHtml + '</div>' : '') + '</div>';
 }
 
 // ---------------- DO'STLARIM RO'YXATI ----------------
@@ -28700,10 +28634,6 @@ function friendCardHtml(f, actionsHtml, viewable, showStatus) {
 var _friendsListFilter = 'all';
 function friendsSetListFilter(mode) {
   _friendsListFilter = mode;
-  ['all', 'online', 'offline'].forEach(function (k) {
-    var btn = document.getElementById('friends-filter-' + k);
-    if (btn) btn.classList.toggle('active', k === mode);
-  });
   renderFriendsList();
 }
 function renderFriendsList() {
@@ -28713,38 +28643,37 @@ function renderFriendsList() {
   var filterEmpty = document.getElementById('friends-list-filter-empty');
   renderFriendsBannedLink();
   if (!box) return;
+  frRenderListTools();
   if (!list.length) {
     box.innerHTML = '';
-    if (empty) empty.style.display = '';
     if (filterEmpty) filterEmpty.style.display = 'none';
+    if (empty) {
+      var guest = !(S.cloudLinked && S.cloudUserId);
+      empty.style.display = '';
+      empty.innerHTML = '<span class="fm-big" aria-hidden="true">🤝</span><b>' + esc(_cl('Birga osonroq', 'Better together', 'Вместе легче')) + '</b><p>' + esc(guest ? _cl('Do\'st qo\'shish uchun akkauntga kiring.', 'Sign in to add friends.', 'Войдите, чтобы добавлять друзей.') : _cl('Do\'stingizga havola yuboring yoki uning kodini yozing. Bir-biringizni turtib turasiz va musobaqalashasiz.', 'Send a link or type your friend\'s code. Nudge each other and compete.', 'Отправьте ссылку или введите код друга. Подбадривайте и соревнуйтесь.')) + '</p>'
+        + (guest ? '' : '<div class="fm-row"><button type="button" class="fm-b1" onclick="frShareInvite()">🔗 ' + esc(_cl('Havola yuborish', 'Send a link', 'Отправить ссылку')) + '</button><button type="button" class="fm-b2" onclick="friendsShowTab(\'add\')">➕ ' + esc(_cl('Kod bilan qo\'shish', 'Add by code', 'Добавить по коду')) + '</button></div>');
+    }
     return;
   }
   if (empty) empty.style.display = 'none';
-  frRenderListTools();
   var fq = (_frListQuery || '').toLowerCase();
-  var filtered = list.filter(function (f) {
+  var filtered = frSortList(list.filter(function (f) {
     if (fq && (f.name || '').toLowerCase().indexOf(fq) === -1 && (frNote(f.id) || '').toLowerCase().indexOf(fq) === -1) return false;
     if (_friendsListFilter === 'online') return friendsIsOnline(f.id);
-    if (_friendsListFilter === 'offline') return !friendsIsOnline(f.id);
     if (_friendsListFilter === 'fav') return frIsFav(f.id);
     return true;
-  });
-  filtered = frSortList(filtered);
-  if (!filtered.length) {
-    box.innerHTML = '';
-    if (filterEmpty) filterEmpty.style.display = '';
-    return;
-  }
-  if (filterEmpty) filterEmpty.style.display = 'none';
-  box.innerHTML = filtered.map(function (f) {
-    // O'chirish endi profil oynasi ichida — ro'yxatda tez amallar: chorlov va profil
-    var sent = (S.friends.sentToday || {})[f.id] || [];
-    var actions = '<button type="button" class="fr-act fr-fav' + (frIsFav(f.id) ? ' on' : '') + '" onclick="frToggleFav(\'' + f.id + '\')" title="' + esc(_cl("Sevimli", "Favorite", "Избранное")) + '" aria-pressed="' + frIsFav(f.id) + '">' + (frIsFav(f.id) ? '★' : '☆') + '</button>'
-      + '<button type="button" class="fr-act' + (sent.indexOf('nudge') !== -1 ? ' done' : '') + '" onclick="frNudge(\'' + f.id + '\',\'nudge\')" title="' + esc(_cl("Turtki: vazifalarni eslatish", "Nudge: remind about tasks", "Пнуть: напомнить о задачах")) + '">👋</button>'
-      + '<button type="button" class="fr-act fr-act-duel" onclick="friendsChallengeFriend(\'' + f.id + '\')" title="' + esc(t('friends_tab_challenge')) + '">⚔️</button>'
-      + '<button type="button" class="fr-act" onclick="showFriendProfileModal(\'' + f.id + '\')" title="' + esc(t('friends_view_profile_title')) + '">👤</button>';
-    return friendCardHtml(f, actions, true, true);
-  }).join('');
+  }));
+  if (filterEmpty) filterEmpty.style.display = filtered.length ? 'none' : '';
+  var row = function (f) {
+    // Ro'yxatda faqat ikki amal; sevimli, izoh, olqish va o'chirish — ismni bosganda ochiladigan profilda
+    var sent = ((S.friends.sentToday || {})[f.id] || []).indexOf('nudge') !== -1, nm = esc(f.name || '');
+    return friendCardHtml(f, '<button type="button" class="fr-act' + (sent ? ' done' : '') + '" onclick="frNudge(\'' + f.id + '\',\'nudge\')" title="' + esc(_cl("Turtki: vazifalarni eslatish", "Nudge: remind about tasks", "Пнуть: напомнить о задачах")) + '" aria-label="' + esc(_cl("Turtki", "Nudge", "Пнуть")) + ': ' + nm + '">' + (sent ? '✓' : '👋') + '</button>'
+      + '<button type="button" class="fr-act" onclick="friendsChallengeFriend(\'' + f.id + '\')" title="' + esc(t('friends_tab_challenge')) + '" aria-label="' + esc(t('friends_tab_challenge')) + ': ' + nm + '">⚔️</button>', true, true);
+  };
+  var on = [], off = [];
+  if ((S.frSort || 'active') === 'active' && _friendsListFilter === 'all') filtered.forEach(function (f) { (friendsIsOnline(f.id) ? on : off).push(f); }); else off = filtered;
+  box.innerHTML = (on.length ? '<h3 class="fm-h">🟢 ' + esc(_cl('Hozir onlayn', 'Online now', 'Сейчас онлайн')) + '</h3><div class="fm-list">' + on.map(row).join('') + '</div>' : '')
+    + (off.length ? (on.length ? '<h3 class="fm-h">' + esc(_cl('Boshqalar', 'Others', 'Остальные')) + '</h3>' : '') + '<div class="fm-list">' + off.map(row).join('') + '</div>' : '');
 }
 // Ro'yxatdan to'g'ridan-to'g'ri chorlov yuborish — do'st oldindan tanlanadi
 function friendsChallengeFriend(id) {
@@ -28753,18 +28682,14 @@ function friendsChallengeFriend(id) {
   var sel = document.getElementById('fnc-friend-select');
   if (sel) sel.value = id;
 }
-// Tepadagi qisqa statistika: do'stlar, onlayn, faol chorlovlar, olmos
+// Sarlavha ostidagi qisqa qator va kelgan so'rov haqida eslatma
 function renderFriendsStats() {
-  var el = document.getElementById('fr-stats');
-  if (!el || !S.friends) return;
-  var F = S.friends, list = F.list || [];
-  var online = list.filter(function (f) { try { return friendsIsOnline(f.id); } catch (e) { return false; } }).length;
-  var duels = (F.challenges || []).length;
-  var cell = function (icon, val, label, cls) { return '<div class="fr-stat ' + (cls || '') + '"><div class="fr-stat-val">' + icon + ' ' + val + '</div><div class="fr-stat-label">' + label + '</div></div>'; };
-  el.innerHTML = cell('👥', list.length, _cl("Do'stlar", "Friends", "Друзья")) +
-    cell('🟢', online, _cl("Onlayn", "Online", "Онлайн")) +
-    cell('⚔️', duels, _cl("Faol chorlov", "Active duels", "Активные дуэли")) +
-    cell('💎', (typeof gemsAvailable === 'function' ? gemsAvailable() : (S.gems || 0)), _cl("Tikish uchun", "To wager", "Для ставок"), 'fr-stat-gems');
+  var F = S.friends, el = document.getElementById('fm-sub'), rq = document.getElementById('fm-req');
+  if (!el || !F) return;
+  var list = F.list || [], on = list.filter(function (f) { return friendsIsOnline(f.id); }).length;
+  el.innerHTML = list.length ? esc(_cl(list.length + ' ta do\'st', list.length + (list.length === 1 ? ' friend' : ' friends'), 'Друзей: ' + list.length)) + (on ? ' · <span class="fr-on">' + esc(_cl(on + ' tasi onlayn', on + ' online', 'онлайн: ' + on)) + '</span>' : '') : '';
+  var inc = F.incoming || [];
+  if (rq) rq.innerHTML = inc.length ? '<button type="button" class="fm-req" onclick="friendsShowTab(\'add\')"><span class="fm-req-a">' + inc.slice(0, 3).map(function (r) { return friendsAvatarHtml(r); }).join('') + '</span><b>' + esc(inc.length === 1 ? _cl(inc[0].name + ' do\'st bo\'lmoqchi', inc[0].name + ' wants to be friends', inc[0].name + ' хочет дружить') : _cl(inc.length + ' ta yangi so\'rov', inc.length + ' new requests', 'Новых заявок: ' + inc.length)) + '</b><i>' + esc(_cl('Ko\'rish', 'View', 'Открыть')) + ' ›</i></button>' : '';
 }
 // ============================================================
 // 👥 DO'STLAR v2: saralash/qidirish, sevimlilar, shaxsiy izoh, "oxirgi faollik",
@@ -28811,23 +28736,26 @@ function frSortList(arr) {
 function frRenderListTools() {
   var box = document.getElementById('fr-list-tools');
   if (!box) return;
-  var n = (S.friends.list || []).length;
-  box.style.display = n ? '' : 'none';
-  if (!box.firstChild) {
-    var opt = function (v, l) { return '<option value="' + v + '">' + l + '</option>'; };
-    box.innerHTML = '<input type="search" id="fr-list-q" class="fr-tools-q" maxlength="30" placeholder="🔍 ' + esc(_cl("Do'stlar orasidan qidirish", "Search friends", "Поиск среди друзей")) + '" autocomplete="off">'
-      + '<select id="fr-list-sort" class="fr-tools-sort" aria-label="' + esc(_cl("Saralash", "Sort", "Сортировка")) + '">'
-      + opt('active', _cl("⏱ Faollik", "⏱ Activity", "⏱ Активность")) + opt('name', _cl("🔤 Ism", "🔤 Name", "🔤 Имя")) + opt('level', _cl("⭐ Daraja", "⭐ Level", "⭐ Уровень"))
-      + opt('streak', _cl("🔥 Streak", "🔥 Streak", "🔥 Серия")) + opt('new', _cl("🆕 Yangi qo'shilgan", "🆕 Newest", "🆕 Новые")) + '</select>'
-      + '<button type="button" id="fr-list-fav" class="fr-tools-fav" title="' + esc(_cl("Faqat sevimlilar", "Favorites only", "Только избранные")) + '">★</button>';
-    var q = box.querySelector('#fr-list-q');
+  var n = (S.friends.list || []).length, favs = (S.friends.list || []).some(function (f) { return frIsFav(f.id); });
+  box.style.display = n > 1 ? '' : 'none';
+  if (_friendsListFilter === 'fav' && !favs) _friendsListFilter = 'all';
+  var lang = getLang();
+  if (!box.firstChild || box._l !== lang) {
+    box._l = lang;
+    var opt = function (v, l) { return '<option value="' + v + '">' + esc(l) + '</option>'; };
+    box.innerHTML = '<div class="fm-search"><span aria-hidden="true">🔍</span><input type="search" id="fr-list-q" maxlength="30" value="' + esc(_frListQuery || '') + '" placeholder="' + esc(_cl("Do'stlar orasidan qidirish", "Search friends", "Поиск среди друзей")) + '" autocomplete="off"></div>'
+      + '<div class="fm-chips"><span id="fm-fl"></span><select id="fr-list-sort" aria-label="' + esc(_cl("Saralash", "Sort", "Сортировка")) + '">'
+      + opt('active', _cl("Faollik bo'yicha", "By activity", "По активности")) + opt('name', _cl("Ism bo'yicha", "By name", "По имени")) + opt('level', _cl("Daraja bo'yicha", "By level", "По уровню"))
+      + opt('streak', _cl("Streak bo'yicha", "By streak", "По серии")) + opt('new', _cl("Yangi qo'shilgan", "Newest first", "Сначала новые")) + '</select></div>';
+    var q = box.querySelector('#fr-list-q'), so = box.querySelector('#fr-list-sort');
     q.oninput = function () { _frListQuery = q.value.trim(); renderFriendsList(); };
-    var so = box.querySelector('#fr-list-sort');
+    so.value = S.frSort || 'active';
     so.onchange = function () { S.frSort = so.value; save(); renderFriendsList(); };
-    box.querySelector('#fr-list-fav').onclick = function () { friendsSetListFilter(_friendsListFilter === 'fav' ? 'all' : 'fav'); };
   }
-  var sel = box.querySelector('#fr-list-sort'); if (sel && sel.value !== (S.frSort || 'active')) sel.value = S.frSort || 'active';
-  var fb = box.querySelector('#fr-list-fav'); if (fb) fb.classList.toggle('on', _friendsListFilter === 'fav');
+  box.querySelector('.fm-search').style.display = n > 6 || _frListQuery ? '' : 'none';
+  var on = (S.friends.list || []).some(function (f) { return friendsIsOnline(f.id); });
+  var fl = [['all', _cl('Barchasi', 'All', 'Все')]]; if (on || _friendsListFilter === 'online') fl.push(['online', _cl('Onlayn', 'Online', 'Онлайн')]); if (favs) fl.push(['fav', '★ ' + _cl('Sevimli', 'Favorites', 'Избранные')]);
+  box.querySelector('#fm-fl').innerHTML = fl.length > 1 ? fl.map(function (x) { return '<button type="button" id="friends-filter-' + x[0] + '" class="' + (x[0] === _friendsListFilter ? 'on' : '') + '" aria-pressed="' + (x[0] === _friendsListFilter) + '" onclick="friendsSetListFilter(\'' + x[0] + '\')">' + esc(x[1]) + '</button>'; }).join('') : '';
 }
 
 // ---------- 👋 Turtki / 👏 olqish / ✋ besh qo'l ----------
@@ -28918,14 +28846,12 @@ function frLoadSuggestions(force) {
 }
 function frRenderAddExtras() {
   var F = S.friends, linked = !!(S.cloudLinked && S.cloudUserId);
-  var inv = document.getElementById('fr-invite');
-  if (inv) inv.innerHTML = linked ? '<div class="fr-invite"><span>📨 ' + esc(_cl("Do'stingizni taklif qiling — havola orqali bir bosishda qo'shiladi", "Invite a friend — they can add you in one tap", "Пригласите друга — добавит в один клик")) + '</span><button type="button" class="friend-req-btn accept" onclick="frShareInvite()">🔗 ' + esc(_cl("Ulashish", "Share", "Поделиться")) + '</button></div>' : '';
   var sg = document.getElementById('fr-suggest');
   if (sg) {
     if (linked && _friendsActiveTab === 'add') frLoadSuggestions(false);
     var has = function (arr, id) { return (arr || []).some(function (x) { return x.id === id; }); };
     var list = (_friendsSuggestions || []).filter(function (u) { return !has(F.list, u.id) && !has(F.outgoing, u.id) && !has(F.incoming, u.id) && !has(F.banned, u.id); });
-    sg.innerHTML = list.length ? '<div class="fr-sec-t">✨ ' + esc(_cl("Tanishlaringiz bo'lishi mumkin", "People you may know", "Возможно, вы знакомы")) + '</div><div class="fr-sugg">'
+    sg.innerHTML = list.length ? '<h3 class="fm-h">✨ ' + esc(_cl("Tanishlaringiz bo'lishi mumkin", "People you may know", "Возможно, вы знакомы")) + '</h3><div class="fr-sugg">'
       + list.map(function (u) {
         return '<div class="fr-sugg-it" role="button" tabindex="0" onclick="showFriendProfileModal(\'' + esc(u.id) + '\')">' + friendsAvatarHtml(u) + '<b>' + esc(u.name) + '</b><small>' + esc(t('friends_mutual_chip').replace('{n}', u._mutualCount || 1)) + '</small>'
           + '<button type="button" class="friend-req-btn accept" onclick="event.stopPropagation();friendsOpenAddReasonModal(\'' + esc(u.id) + '\')">＋</button></div>';
@@ -28983,7 +28909,7 @@ window.frNudge = frNudge; window.frNudgesSeen = frNudgesSeen; window.frRespondAl
     if (!box || !last) return;
     var sent = (S.friends.sentToday || {})[id] || [];
     var wrap = document.createElement('div');
-    wrap.innerHTML = '<div class="fr-pm-acts">' + ['nudge', 'cheer', 'highfive'].map(function (k) {
+    wrap.innerHTML = '<div class="fr-pm-acts"><button type="button" class="fr-pm-btn fr-fav' + (frIsFav(id) ? ' on' : '') + '" aria-pressed="' + frIsFav(id) + '" onclick="frToggleFav(\'' + esc(id) + '\');this.classList.toggle(\'on\');this.setAttribute(\'aria-pressed\',this.classList.contains(\'on\'))"><span>★</span>' + esc(_cl('Sevimli', 'Favorite', 'Избранное')) + '</button>' + ['nudge', 'cheer', 'highfive'].map(function (k) {
         var lb = { nudge: _cl("Turtki", "Nudge", "Толчок"), cheer: _cl("Olqish", "Cheer", "Браво"), highfive: _cl("Besh qo'l", "High five", "Дай пять") }[k];
         return '<button type="button" class="fr-pm-btn' + (sent.indexOf(k) !== -1 ? ' done' : '') + '" data-frn="' + k + '" onclick="frNudge(\'' + esc(id) + '\',\'' + k + '\')"><span>' + FR_NUDGE[k].e + '</span>' + esc(lb) + '</button>';
       }).join('') + '</div>'
@@ -29197,7 +29123,7 @@ function friendsRetrySearch() {
 function renderFriendsOutgoing() {
   var list = S.friends.outgoing || [];
   var box = document.getElementById('friends-outgoing-list');
-  var empty = document.getElementById('friends-outgoing-empty');
+  var empty = null, sec = document.getElementById('fm-out'); if (sec) sec.hidden = !list.length;
   if (!box) return;
   if (!list.length) { box.innerHTML = ''; if (empty) empty.style.display = ''; return; }
   if (empty) empty.style.display = 'none';
@@ -29212,7 +29138,7 @@ function renderFriendsIncoming() {
   var list = S.friends.incoming || [];
   try { frRenderAddExtras(); } catch (e) {}
   var box = document.getElementById('friends-incoming-list');
-  var empty = document.getElementById('friends-incoming-empty');
+  var empty = null, sec = document.getElementById('fm-inc'); if (sec) sec.hidden = !list.length;
   if (!box) return;
   if (!list.length) { box.innerHTML = ''; if (empty) empty.style.display = ''; return; }
   if (empty) empty.style.display = 'none';
@@ -29320,7 +29246,7 @@ function renderFriendsParty() {
         + '</div>'
         + '<div style="display:flex;gap:8px;margin-bottom:14px">'
         + (party.leaderIsMe ? '<button class="friend-req-btn accept" style="flex:1" onclick="openInviteModal()" data-i18n="friends_invite_btn">' + t('friends_invite_btn') + '</button>' : '')
-        + '<button class="friend-req-btn decline" style="flex:1" onclick="friendsLeaveParty()" data-i18n="' + (party.leaderIsMe ? 'friends_disband_btn' : 'friends_leave_btn') + '">' + (party.leaderIsMe ? 'Tarqatish' : 'Chiqish') + '</button>'
+        + '<button class="friend-req-btn decline" style="flex:1" onclick="friendsLeaveParty()" data-i18n="' + (party.leaderIsMe ? 'friends_disband_btn' : 'friends_leave_btn') + '">' + t(party.leaderIsMe ? 'friends_disband_btn' : 'friends_leave_btn') + '</button>'
         + '</div>'
         + '<div style="display:flex;flex-direction:column;gap:8px">' + membersHtml + '</div>'
         + outgoingInvitesHtml
@@ -29355,7 +29281,7 @@ function renderFriendsParty() {
 function renderFriendsPartyInvitesIncoming() {
   var list = S.friends.partyInvitesIncoming || [];
   var box = document.getElementById('friends-party-invite-list');
-  var empty = document.getElementById('friends-party-invite-empty');
+  var empty = null, sec = document.getElementById('fm-pinv'); if (sec) sec.hidden = !list.length;
   if (!box) return;
   if (!list.length) { box.innerHTML = ''; if (empty) empty.style.display = ''; return; }
   if (empty) empty.style.display = 'none';
@@ -30144,7 +30070,7 @@ function renderFriendsChallenges() {
   var pending = S.friends.challengesOutgoing || [];
   var main = S.friends.challenges || [];
   var box = document.getElementById('friends-challenge-list');
-  var empty = document.getElementById('friends-challenge-empty');
+  var empty = null, sec = document.getElementById('fm-duels'); if (sec) sec.hidden = !pending.length && !main.length && !(S.friends.challengesIncoming || []).length;
   if (!box) return;
   if (!pending.length && !main.length) { box.innerHTML = ''; if (empty) empty.style.display = ''; return; }
   if (empty) empty.style.display = 'none';
@@ -31923,7 +31849,6 @@ function initUiKitSegments() {
   mk(byId('reyting-metric-toggle'), { radius: 999, label: _cl('Reyting mezoni', 'Leaderboard metric', 'Метрика рейтинга') });
   mk(parentOf('tchart-7d'),         { radius: 999, size: 'sm', label: _cl('Grafik davri', 'Chart period', 'Период графика') });
   mk(byId('ttab-seg'),              { radius: 999, equalSlots: true, label: _cl('Tarix filtri', 'History filter', 'Фильтр истории') });
-  mk(byId('friends-list-filter-bar'), { equalSlots: true, label: _cl("Do'stlar filtri", 'Friends filter', 'Фильтр друзей') });
   mk(parentOf('wp-goal-percent'),   { activeClass: 'sel', equalSlots: true, label: _cl('Maqsad turi', 'Goal type', 'Тип цели') });
   mk(parentOf('wp-dur-7'),          { activeClass: 'sel', equalSlots: true, size: 'sm', label: _cl('Muddat', 'Duration', 'Длительность') });
   mk(parentOf('fnc-crit-percent'),  { activeClass: 'sel', equalSlots: true, label: _cl('Chorlov mezoni', 'Challenge metric', 'Метрика вызова') });

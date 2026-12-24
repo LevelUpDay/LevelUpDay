@@ -81,6 +81,7 @@
   <link rel="stylesheet" href="min/styles.css?v=v186">
   <link rel="stylesheet" href="min/extras.css?v=v186">
   <link rel="stylesheet" href="min/shop.css?v=v186">
+  <link rel="stylesheet" href="min/social.css?v=v186">
   <link rel="stylesheet" href="min/designs.css?v=v186">
   <link rel="stylesheet" href="min/effects.css?v=v186">
   <script src="min/designs.js?v=v186"></script>
@@ -266,29 +267,18 @@
   </div>
 
   <div id="view-spin" style="display:none">
-    <div style="text-align:center;padding:16px 0 8px">
-      <!-- Case-opening uslubidagi gorizontal g'ildirak (Standoff2/CS style) -->
-      <div id="spin-viewport" style="position:relative;width:100%;max-width:360px;height:92px;margin:0 auto 16px;overflow:hidden;border-radius:var(--radius-md);background:var(--surface2);border:1px solid var(--border);box-shadow:inset 0 0 24px rgba(0,0,0,0.35)">
-        <div id="spin-track" style="position:absolute;top:0;left:0;height:100%;display:flex;align-items:center;gap:8px;padding:0 8px;will-change:transform"></div>
-        <!-- Markaziy ko'rsatkich chizig'i -->
-        <div style="position:absolute;top:0;bottom:0;left:50%;width:3px;background:var(--accent);transform:translateX(-50%);z-index:3;box-shadow:0 0 10px var(--accent-glow);pointer-events:none"></div>
-        <div style="position:absolute;top:-1px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid var(--accent);z-index:3;pointer-events:none"></div>
-        <div style="position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:9px solid var(--accent);z-index:3;pointer-events:none"></div>
-        <!-- Chekkalarni xiralashtiruvchi soyalar -->
-        <div style="position:absolute;top:0;left:0;bottom:0;width:44px;background:linear-gradient(90deg,var(--surface2),rgba(0,0,0,0));z-index:2;pointer-events:none"></div>
-        <div style="position:absolute;top:0;right:0;bottom:0;width:44px;background:linear-gradient(270deg,var(--surface2),rgba(0,0,0,0));z-index:2;pointer-events:none"></div>
-      </div>
-      <div style="margin-bottom:10px">
-        <span id="spin-free-badge" style="font-size:var(--fs-xs);padding:4px 12px;border-radius:var(--radius-full);background:rgba(52,211,153,0.15);color:#34D399;border:1px solid rgba(52,211,153,0.3)">Bugun 1 ta tekin spin bor!</span>
-      </div>
-      <div id="spin-cost-info" style="font-size:var(--fs-sm);color:var(--text-muted);margin-bottom:12px"></div>
-      <button id="spin-btn" onclick="doSpin()" style="padding:12px 40px;border-radius:var(--radius-md);border:none;background:var(--accent);color:#fff;font-size:var(--fs-base);font-weight:600;cursor:pointer;box-shadow:0 4px 16px var(--accent-glow)">Spin! 🎰</button>
-      <div style="margin-top:12px">
-        <button type="button" id="spin-odds-btn" onclick="showSpinOddsModal()" style="padding:8px 16px;border-radius:var(--radius-md);border:1px solid var(--border-hover);background:var(--surface2);color:var(--text-muted);font-size:var(--fs-xs);font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif" data-i18n="spin_odds_btn">🎁 Mumkin bo'lgan sovg'alar</button>
-      </div>
+    <div class="spx">
+      <section class="spx-stage">
+        <div class="spx-head"><h2 id="spx-title">🎰 Spin</h2><span class="spx-jp" id="spx-jp"></span></div>
+        <div id="spin-viewport"><div id="spin-track"></div><i class="spx-mark" aria-hidden="true"></i></div>
+        <div id="spin-win" class="spx-win" role="status" aria-live="polite"></div>
+        <button type="button" id="spin-btn" onclick="doSpin()">Spin! 🎰</button>
+        <div id="spin-extra" class="spx-extra"></div>
+      </section>
+      <section class="spx-side" id="spx-side"></section>
+      <section class="spx-prizes" id="spx-prizes"></section>
     </div>
   </div>
-
 
   <!-- CHEST VIEW -->
   <div id="view-chest" class="chest-view" style="display:none">
@@ -2807,100 +2797,74 @@
 
 <!-- ============ 👥 FRIENDS MODAL ============ -->
 <div class="modal-overlay" id="friends-modal-overlay" onclick="if(event.target===this) closeFriendsModal()">
-  <div class="modal" id="friends-modal-box" style="max-width:680px;width:100%;padding:0;overflow:hidden;position:relative">
-    <button type="button" onclick="closeFriendsModal()" data-i18n-title="btn_close" style="position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);color:var(--text-muted);font-size:var(--fs-base);cursor:pointer;z-index:2;display:flex;align-items:center;justify-content:center">✕</button>
+  <div class="modal fm" id="friends-modal-box" role="dialog" aria-modal="true" aria-labelledby="fm-title">
+    <header class="fm-top">
+      <div class="fm-tt"><h2 id="fm-title" data-i18n="friends_modal_title">👥 Do'stlar</h2><small id="fm-sub"></small></div>
+      <button type="button" class="fm-rank" id="friends-tab-reyting" onclick="friendsOpenReyting()" data-noicon="1"><span data-i18n="profile_reyting_btn">Reyting</span></button>
+      <button type="button" class="fm-x" onclick="closeFriendsModal()" aria-label="✕" data-i18n-title="btn_close">✕</button>
+    </header>
 
-    <div class="fr-layout" style="display:flex;min-height:440px;max-height:82vh">
-      <!-- Chap: bo'limlar -->
-      <div class="fr-nav" style="width:150px;flex-shrink:0;padding:26px 10px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:2px">
-        <div style="font-family:Syne,sans-serif;font-size:var(--fs-md);font-weight:700;color:var(--text);padding:2px 10px 14px" data-i18n="friends_modal_title">👥 Do'stlar</div>
-        <button type="button" class="friends-tab-btn active" id="friends-tab-list" onclick="friendsShowTab('list')">🧑‍🤝‍🧑 <span data-i18n="friends_tab_list">Do'stlarim</span></button>
-        <button type="button" class="friends-tab-btn" id="friends-tab-add" onclick="friendsShowTab('add')">➕ <span data-i18n="friends_tab_add">Qo'shish</span><span id="friends-add-badge" class="friend-badge-count" style="position:static;margin-left:auto;display:none"></span></button>
-        <button type="button" class="friends-tab-btn" id="friends-tab-party" onclick="friendsShowTab('party')">🎉 <span data-i18n="friends_tab_party">Party</span><span id="friends-party-badge" class="friend-badge-count" style="position:static;margin-left:auto;display:none"></span></button>
-        <button type="button" class="friends-tab-btn" id="friends-tab-challenge" onclick="friendsShowTab('challenge')">⚔️ <span data-i18n="friends_tab_challenge">Chorlov</span><span id="friends-challenge-badge" class="friend-badge-count" style="position:static;margin-left:auto;display:none"></span></button>
-        <div style="height:1px;background:var(--border);margin:6px 4px"></div>
-        <button type="button" class="friends-tab-btn" id="friends-tab-reyting" onclick="friendsOpenReyting()" data-noicon="1" style="color:var(--gold)"><span data-i18n="profile_reyting_btn">Reyting</span></button>
+    <nav class="fm-tabs">
+      <button type="button" class="fm-tab active" id="friends-tab-list" onclick="friendsShowTab('list')"><i>👥</i><span data-i18n="friends_tab_list">Do'stlarim</span></button>
+      <button type="button" class="fm-tab" id="friends-tab-add" onclick="friendsShowTab('add')"><i>➕</i><span data-i18n="friends_tab_add">Qo'shish</span><b id="friends-add-badge" class="fm-n" style="display:none"></b></button>
+      <button type="button" class="fm-tab" id="friends-tab-challenge" onclick="friendsShowTab('challenge')"><i>⚔️</i><span data-i18n="friends_tab_challenge">Chorlov</span><b id="friends-challenge-badge" class="fm-n" style="display:none"></b></button>
+      <button type="button" class="fm-tab" id="friends-tab-party" onclick="friendsShowTab('party')"><i>🎉</i><span data-i18n="friends_tab_party">Party</span><b id="friends-party-badge" class="fm-n" style="display:none"></b></button>
+    </nav>
+
+    <!-- Mening kartam: kodni nusxalash va havola ulashish -->
+    <div class="fm-me">
+      <div class="friend-avatar" id="friends-my-avatar">🌱</div>
+      <div class="fm-me-t"><b id="friends-my-name">—</b>
+        <button type="button" class="fm-code" onclick="friendsCopyMyId()" title="Nusxalash" data-i18n-title="friends_copy_id_title"><code id="friends-my-id">—</code> <span aria-hidden="true">📋</span></button></div>
+      <button type="button" class="fm-share" id="fm-share" onclick="frShareInvite()"></button>
+    </div>
+
+    <main class="fm-main">
+      <div id="friends-panel-list">
+        <div id="fm-req"></div>
+        <div id="fr-nudges"></div>
+        <div id="fr-list-tools" class="fm-tools"></div>
+        <div id="friends-list-empty" class="fm-empty" style="display:none"></div>
+        <div id="friends-list-filter-empty" class="fm-none" style="display:none" data-i18n="friends_filter_empty">Bu filtrga mos do'st topilmadi</div>
+        <div id="friends-list-container"></div>
+        <button type="button" id="friends-banned-link" class="fm-link" onclick="openBannedListModal()" style="display:none"></button>
       </div>
 
-      <!-- O'ng: kontent -->
-      <div class="fr-content" style="flex:1;padding:22px 22px;overflow-y:auto">
+      <div id="friends-panel-add" style="display:none">
+        <div class="fm-search"><span aria-hidden="true">🔍</span>
+          <input type="text" id="friends-search-input" placeholder="Masalan: NODIR-2210" data-i18n-ph="friends_search_ph" aria-labelledby="fm-search-l" oninput="friendsOnSearchInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();friendsRetrySearch();}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" /></div>
+        <p class="fm-hint" id="fm-search-l" data-i18n="friends_search_label">ID yoki username orqali qidirish</p>
+        <div id="friends-search-results" class="fm-list"></div>
+          <section class="fm-sec" id="fm-inc">
+            <h3 class="fm-h" data-i18n="friends_incoming_title">📥 Kelgan so'rovlar</h3>
+            <div id="fr-inc-bulk"></div>
+            <div id="friends-incoming-list" class="fm-list"></div>
+          </section>
+        <div id="fr-suggest"></div>
+          <section class="fm-sec" id="fm-out">
+            <h3 class="fm-h" data-i18n="friends_outgoing_title">📤 Yuborilgan so'rovlar</h3>
+            <div id="friends-outgoing-list" class="fm-list"></div>
+          </section>
+      </div>
 
-        <!-- MENING ID KARTAM (har doim tepada) -->
-        <div class="fr-me-card" style="display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-md);padding:10px 12px;margin-bottom:18px">
-          <div class="friend-avatar" id="friends-my-avatar">🌱</div>
-          <div style="min-width:0;flex:1">
-            <div style="font-size:var(--fs-sm);font-weight:700;color:var(--text)" id="friends-my-name">—</div>
-            <div style="font-size:var(--fs-2xs);color:var(--text-muted)" data-i18n="friends_my_id_label">Sizning ID:</div>
-          </div>
-          <div style="display:flex;align-items:center;gap:6px">
-            <code id="friends-my-id" style="font-size:var(--fs-xs);font-weight:700;color:var(--accent);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:5px 8px">—</code>
-            <button type="button" onclick="friendsCopyMyId()" title="Nusxalash" data-i18n-title="friends_copy_id_title" style="width:30px;height:30px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);color:var(--text-muted);cursor:pointer;flex-shrink:0">📋</button>
-          </div>
+      <div id="friends-panel-party" style="display:none">
+        <div class="diff-opts fm-seg">
+          <button type="button" class="diff-opt sel" id="party-subtab-team" onclick="partyShowSubtab('team')"><span data-i18n="party_subtab_team">🏠 Team</span></button>
+          <button type="button" class="diff-opt" id="party-subtab-world" onclick="partyShowSubtab('world')"><span data-i18n="party_subtab_world">🌍 World</span></button>
         </div>
-
-        <div class="fr-stats" id="fr-stats"></div>
-
-        <!-- LIST PANEL -->
-        <div id="friends-panel-list">
-          <!-- 🆕 QO'SHILDI: do'stlar ro'yxatini onlayn/offlayn holati bo'yicha
-               filtrlash — .friend-status-dot CSS'i ilgari tayyor bo'lsa-da,
-               hech qayerda ishlatilmagan (yarim tugallangan) edi. -->
-          <div style="display:flex;gap:6px;margin-bottom:10px" id="friends-list-filter-bar">
-            <button type="button" class="friends-tab-btn active" style="width:auto;flex:1;text-align:center" id="friends-filter-all" onclick="friendsSetListFilter('all')" data-i18n="friends_filter_all">Barchasi</button>
-            <button type="button" class="friends-tab-btn" style="width:auto;flex:1;text-align:center" id="friends-filter-online" onclick="friendsSetListFilter('online')" data-i18n="friends_filter_online">🟢 Onlayn</button>
-            <button type="button" class="friends-tab-btn" style="width:auto;flex:1;text-align:center" id="friends-filter-offline" onclick="friendsSetListFilter('offline')" data-i18n="friends_filter_offline">⚪ Offlayn</button>
+        <div id="friends-party-team-wrap">
+          <section class="fm-sec" id="fm-pinv">
+            <h3 class="fm-h" data-i18n="friends_party_invite_incoming_title">📥 Kelgan takliflar</h3>
+            <div id="friends-party-invite-list" class="fm-list"></div>
+          </section>
+          <div id="friends-party-none" class="fm-card">
+            <span class="fm-big" aria-hidden="true">🎉</span>
+            <p data-i18n="friends_party_none_desc">Hali partiyangiz yo'q. Do'stlaringiz bilan birga topshiriq bajarish uchun partiya tuzing!</p>
+            <input type="text" id="friends-party-name-input" placeholder="Masalan: Kuchli Jamoa" data-i18n-ph="friends_party_name_ph" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();friendsCreateParty();}" />
+            <button type="button" class="btn-save" onclick="friendsCreateParty()" data-i18n="friends_party_create_btn">🎉 Partiya tuzish</button>
           </div>
-          <div id="friends-list-empty" style="display:none;text-align:center;padding:30px 10px;color:var(--text-dim);font-size:var(--fs-sm)" data-i18n="friends_list_empty">Hali do'stlaringiz yo'q. "Qo'shish" bo'limidan izlang!</div>
-          <div id="friends-list-filter-empty" style="display:none;text-align:center;padding:20px 10px;color:var(--text-dim);font-size:var(--fs-sm)" data-i18n="friends_filter_empty">Bu filtrga mos do'st topilmadi</div>
-          <div id="fr-nudges"></div>
-          <div id="fr-list-tools" class="fr-tools"></div>
-          <div id="friends-list-container" style="display:flex;flex-direction:column;gap:10px"></div>
-          <button type="button" id="friends-banned-link" onclick="openBannedListModal()" style="display:none;margin-top:14px;width:100%;padding:9px;border-radius:var(--radius-md);border:1px dashed var(--border);background:transparent;color:var(--text-dim);font-size:var(--fs-xs);font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif"></button>
+          <div id="friends-party-active" style="display:none"></div>
         </div>
-
-        <!-- ADD PANEL -->
-        <div id="friends-panel-add" style="display:none">
-          <div class="modal-field" style="margin-bottom:16px">
-            <label data-i18n="friends_search_label">ID yoki username orqali qidirish</label>
-            <input type="text" id="friends-search-input" placeholder="Masalan: NODIR-2210" data-i18n-ph="friends_search_ph" oninput="friendsOnSearchInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();friendsRetrySearch();}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
-          </div>
-          <div id="friends-search-results" style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px"></div>
-          <div id="fr-invite"></div>
-          <div id="fr-suggest"></div>
-          <div id="fr-inc-bulk"></div>
-
-          <div style="font-size:var(--fs-2xs);color:var(--text-dim);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:10px" data-i18n="friends_incoming_title">📥 Kelgan so'rovlar</div>
-          <div id="friends-incoming-empty" style="display:none;color:var(--text-dim);font-size:var(--fs-xs);margin-bottom:14px" data-i18n="friends_incoming_empty">Hozircha so'rov yo'q</div>
-          <div id="friends-incoming-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px"></div>
-
-          <div style="font-size:var(--fs-2xs);color:var(--text-dim);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:10px" data-i18n="friends_outgoing_title">📤 Yuborilgan so'rovlar</div>
-          <div id="friends-outgoing-empty" style="display:none;color:var(--text-dim);font-size:var(--fs-xs)" data-i18n="friends_outgoing_empty">Hozircha yo'q</div>
-          <div id="friends-outgoing-list" style="display:flex;flex-direction:column;gap:8px"></div>
-        </div>
-
-        <!-- PARTY PANEL -->
-        <div id="friends-panel-party" style="display:none">
-          <div class="diff-opts" style="margin-bottom:16px">
-            <button type="button" class="diff-opt sel" id="party-subtab-team" onclick="partyShowSubtab('team')"><span data-i18n="party_subtab_team">🏠 Team</span></button>
-            <button type="button" class="diff-opt" id="party-subtab-world" onclick="partyShowSubtab('world')"><span data-i18n="party_subtab_world">🌍 World</span></button>
-          </div>
-
-          <div id="friends-party-team-wrap">
-            <div style="font-size:var(--fs-2xs);color:var(--text-dim);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:10px" data-i18n="friends_party_invite_incoming_title">📥 Kelgan takliflar</div>
-            <div id="friends-party-invite-empty" style="display:none;color:var(--text-dim);font-size:var(--fs-xs);margin-bottom:14px" data-i18n="friends_party_invite_incoming_empty">Hozircha taklif yo'q</div>
-            <div id="friends-party-invite-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px"></div>
-
-            <div id="friends-party-none">
-              <div style="text-align:center;padding:6px 10px 22px;color:var(--text-dim);font-size:var(--fs-sm)" data-i18n="friends_party_none_desc">Hali partiyangiz yo'q. Do'stlaringiz bilan birga topshiriq bajarish uchun partiya tuzing!</div>
-              <div class="modal-field">
-                <label data-i18n="friends_party_name_label">Partiya nomi</label>
-                <input type="text" id="friends-party-name-input" placeholder="Masalan: Kuchli Jamoa" data-i18n-ph="friends_party_name_ph" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();friendsCreateParty();}" />
-              </div>
-              <button class="btn-save" style="width:100%" onclick="friendsCreateParty()" data-i18n="friends_party_create_btn">🎉 Partiya tuzish</button>
-            </div>
-            <div id="friends-party-active" style="display:none"></div>
-          </div>
-
           <div id="friends-party-world-wrap" style="display:none">
             <div style="display:flex;gap:8px;margin-bottom:10px">
               <input type="text" id="wp-search-input" placeholder="Party nomini qidirish..." oninput="wpOnFilterInput()" data-i18n-ph="wp_search_ph" style="flex:1" />
@@ -2932,27 +2896,18 @@
             <div id="world-party-empty" style="display:none;text-align:center;padding:20px 10px;color:var(--text-dim);font-size:var(--fs-sm)" data-i18n="wp_empty">Hech narsa topilmadi</div>
             <div id="world-party-list" style="display:flex;flex-direction:column;gap:12px"></div>
           </div>
-        </div>
-
-        <!-- CHALLENGE PANEL -->
-        <div id="friends-panel-challenge" style="display:none">
-          <div style="font-size:var(--fs-2xs);color:var(--text-dim);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:10px" data-i18n="friends_challenge_incoming_title">📥 Kelgan chorlovlar</div>
-          <div id="friends-challenge-incoming-empty" style="display:none;color:var(--text-dim);font-size:var(--fs-xs);margin-bottom:14px" data-i18n="friends_challenge_incoming_empty">Hozircha chorlov yo'q</div>
-          <div id="friends-challenge-incoming-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px"></div>
-
-          <div style="display:flex;gap:8px;margin-bottom:16px">
-            <button class="btn-save" style="flex:1" onclick="friendsOpenNewChallenge()" data-i18n="friends_new_challenge_btn">⚔️ Yangi chorlov</button>
-            <!-- 🆕 QO'SHILDI: chorlovlar tarixi — ilgari tugagan chorlovlar
-                 asosiy ro'yxatda abadiy qolib, u cheksiz o'sib ketardi.
-                 Endi tugagan chorlovlar shu tugma orqali alohida ko'rinadi. -->
-            <button type="button" class="friend-req-btn ghost" onclick="openChallengeHistoryModal()" title="Tarix" data-i18n-title="friends_history_btn" style="flex-shrink:0">🗂</button>
-          </div>
-          <div id="friends-challenge-empty" style="display:none;text-align:center;padding:20px 10px;color:var(--text-dim);font-size:var(--fs-sm)" data-i18n="friends_challenge_empty">Hozircha faol chorlovlar yo'q</div>
-          <div id="friends-challenge-list" style="display:flex;flex-direction:column;gap:12px"></div>
-        </div>
-
       </div>
-    </div>
+
+      <div id="friends-panel-challenge" style="display:none">
+        <div id="fm-duels">
+          <h3 class="fm-h chx-duel-h"></h3>
+          <div id="friends-challenge-incoming-list" class="fm-list"></div>
+          <div id="friends-challenge-list" class="fm-list"></div>
+        </div>
+        <div id="chx-new"></div>
+        <button type="button" class="fm-link" onclick="openChallengeHistoryModal()">🗂 <span data-i18n="friends_history_btn">Tarix</span></button>
+      </div>
+    </main>
   </div>
 </div>
 
@@ -3566,6 +3521,7 @@
   <script src="min/effects.js?v=v186"></script>
 <script src="min/card-tags.js?v=v186"></script>
   <script src="min/shop.js?v=v186"></script>
+  <script src="min/list.js?v=v186"></script>
   <script src="min/extras.js?v=v186"></script>
   <script src="min/task-wheel.js?v=v186"></script>
   <script src="min/blocks.js?v=v186"></script>

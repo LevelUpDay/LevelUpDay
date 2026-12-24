@@ -457,5 +457,5 @@
   }
   function wallEl() { if (!document.getElementById('x-wall')) { var w = document.createElement('div'); w.id = 'x-wall'; w.setAttribute('aria-hidden', 'true'); document.body.insertBefore(w, document.body.firstChild); } }
   if (document.body) wallEl(); else document.addEventListener('DOMContentLoaded', wallEl);
-  window.LUShop = { html: html, bind: bind, open: open, studio: studio, sets: SETS };
+  window.LUShop = { overlay: overlay, html: html, bind: bind, open: open, studio: studio, sets: SETS };
 })();

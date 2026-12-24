@@ -1222,7 +1222,6 @@
     .reward-card { padding: 12px 10px; }
     .r-icon { font-size:var(--fs-2xl); }
     .r-name { font-size:var(--fs-xs); }
-    #spin-viewport { max-width: 300px !important; }
     .toast { bottom: 80px; font-size:var(--fs-sm); padding: 10px 18px; max-width: 90vw; white-space: normal; text-align: center; }
     .pin-key { width: 56px; height: 56px; font-size:var(--fs-lg); }
     .section-title { font-size:var(--fs-3xs); margin: 14px 0 8px; }
@@ -1776,9 +1775,6 @@
      ============================================================ */
   #header-friends-btn { position:relative; }
   .friend-badge-count { position:absolute; top:-5px; right:-5px; background:var(--red); color:#fff; font-size:9px; font-weight:800; min-width:16px; height:16px; border-radius:999px; display:flex; align-items:center; justify-content:center; padding:0 3px; line-height:1; font-family:'DM Sans',sans-serif; box-shadow:0 0 0 2px var(--bg); }
-  .friends-tab-btn { text-align:left; padding:9px 10px; border-radius:var(--radius-sm); border:none; background:none; color:var(--text-muted); font-size:var(--fs-sm); font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif; display:flex; align-items:center; gap:6px; position:relative; width:100%; }
-  .friends-tab-btn.active { background:var(--accent-glow); color:var(--accent); font-weight:700; }
-  .friend-card { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-md); padding:12px 14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   .friend-avatar { width:38px; height:38px; border-radius:50%; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:var(--fs-lg); flex-shrink:0; position:relative; overflow:hidden; }
   .friend-avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
   .friend-avatar.fallback-gradient { font-size:var(--fs-xs); letter-spacing:0.02em; }
@@ -1787,20 +1783,10 @@
   .friend-status-dot.online { background:var(--green); }
   .friend-status-dot.offline { background:var(--text-dim); }
   body.light .friend-status-dot { border-color:var(--surface); box-shadow:0 0 0 1px var(--surface); }
-  .friend-name { font-size:var(--fs-sm); font-weight:700; color:var(--text); display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-  .friend-sub { font-size:var(--fs-2xs); color:var(--text-muted); margin-top:2px; }
   .friend-mutual-chip { font-size:var(--fs-3xs); font-weight:700; color:var(--info); background:rgba(96,165,250,0.14); border:1px solid rgba(96,165,250,0.3); border-radius:var(--radius-full); padding:1px 7px; white-space:nowrap; }
   .friend-expiry-chip { font-size:var(--fs-3xs); font-weight:600; color:var(--text-dim); white-space:nowrap; }
   .friend-expiry-chip.soon { color:var(--gold); font-weight:700; }
-  .friend-req-btn { padding:7px 12px; border-radius:var(--radius-full); border:1px solid var(--border); background:transparent; font-size:var(--fs-xs); font-weight:700; cursor:pointer; font-family:'DM Sans',sans-serif; white-space:nowrap; flex-shrink:0; color:var(--text-muted); transition:all 0.15s; }
-  .friend-req-btn.accept { border-color:var(--green); color:var(--green); }
-  .friend-req-btn.accept:hover { background:rgba(52,211,153,0.12); }
-  .friend-req-btn.decline { border-color:var(--red); color:var(--red); }
-  .friend-req-btn.decline:hover { background:rgba(248,113,113,0.12); }
-  .friend-req-btn.ghost { border-style:dashed; }
   /* Amaliyot (action) tugmalari guruhi — mobil ekranda to'liq qatorga tushib, teng bo'linadi */
-  .friend-card-actions { display:flex; gap:6px; flex-shrink:0; margin-left:auto; }
-  .friend-card-info { display:flex; align-items:center; gap:10px; min-width:0; flex:1 1 180px; }
   .pid-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 12px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-md); }
   .pid-label { font-size:var(--fs-xs); color:var(--text-muted); font-weight:600; }
   .pid-value { font-size:var(--fs-sm); color:var(--text); font-weight:700; text-align:right; }
@@ -1814,9 +1800,6 @@
      bitta qatorga siqilib, torayib ketardi. Endi 460px dan tor ekranlarda
      amallar guruhi to'liq kenglikka tushadi va tugmalar teng bo'linadi. */
   @media (max-width:460px) {
-    .friend-card { padding:11px 12px; gap:8px; }
-    .friend-card-actions { width:100%; margin-left:0; }
-    .friend-card-actions .friend-req-btn { flex:1; text-align:center; padding:9px 8px; }
   }
   /* 🔢 Sabab (reason) textarea uchun dinamik belgi sanagich */
   .char-counter { text-align:right; font-size:var(--fs-3xs); color:var(--text-dim); margin:-8px 0 12px; font-family:'DM Sans',sans-serif; transition:color 0.15s; }
@@ -2996,93 +2979,6 @@ body.light .undo-toast { background: #fff; }
 .task-card .subtask-item.dragging { opacity: 0.6; }
 .undo-toast { min-width: min(92vw, 300px); } #undo-toast-msg { flex: 1; }
 
-/* ============================================================
-   👥 FRIENDS — qulay va chiroyli qayta dizayn
-   ============================================================ */
-#friends-modal-box { max-width: 860px !important; border-radius: var(--radius-xl) !important; }
-#friends-modal-box .fr-layout { min-height: 520px !important; max-height: 86vh !important; }
-#friends-modal-box .fr-nav {
-  width: 200px !important; padding: 24px 12px !important; gap: 4px !important;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%);
-}
-#friends-modal-box .friends-tab-btn {
-  display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; border-radius: var(--radius-md);
-  font-size: var(--fs-sm); font-weight: 600; position: relative;
-}
-#friends-modal-box .friends-tab-btn.active { background: var(--accent) !important; color: #fff !important; box-shadow: 0 4px 14px var(--accent-glow); }
-#friends-modal-box .fr-content { padding: 22px 24px !important; }
-
-/* Mening kartam */
-#friends-modal-box .fr-me-card {
-  padding: 14px 16px !important; border-radius: var(--radius-lg) !important; gap: 12px !important;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 20%, transparent), rgba(56,189,248,0.08)) !important;
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent) !important; margin-bottom: 12px !important;
-}
-#friends-modal-box .fr-me-card .friend-avatar { width: 48px; height: 48px; font-size: 22px; }
-#friends-my-name { font-size: var(--fs-base) !important; }
-#friends-my-id { padding: 6px 10px !important; border-radius: var(--radius-full) !important; letter-spacing: 0.04em; }
-
-/* Statistika qatori */
-.fr-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
-.fr-stat { padding: 10px 6px; border-radius: var(--radius-md); background: var(--surface2); border: 1px solid var(--border); text-align: center; min-width: 0; }
-.fr-stat-val { font-family: 'Syne', sans-serif; font-weight: 800; font-size: var(--fs-md); color: var(--text); white-space: nowrap; }
-.fr-stat-label { font-size: var(--fs-3xs, 10px); color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fr-stat-gems .fr-stat-val { color: #38BDF8; }
-
-/* Do'st kartasi */
-#friends-modal-box .friend-card {
-  display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius-md);
-  background: var(--surface); border: 1px solid var(--border); transition: border-color 0.15s, transform 0.15s;
-}
-#friends-modal-box .friend-card:hover { border-color: var(--border-hover); transform: translateY(-1px); }
-#friends-modal-box .friend-card-info { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
-#friends-modal-box .friend-avatar { width: 44px; height: 44px; flex-shrink: 0; }
-#friends-modal-box .friend-name { font-size: var(--fs-base); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#friends-modal-box .friend-sub { font-size: var(--fs-2xs); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fr-on { color: var(--green); font-weight: 600; }
-.fr-off { color: var(--text-dim); }
-#friends-modal-box .friend-card-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: nowrap; }
-.fr-act {
-  width: 40px; height: 40px; border-radius: var(--radius-md); cursor: pointer; font-size: 16px;
-  background: var(--surface2); border: 1px solid var(--border); transition: border-color 0.15s, transform 0.15s;
-}
-.fr-act:hover { border-color: var(--accent); transform: translateY(-1px); }
-.fr-act-duel { background: rgba(248,113,113,0.10); border-color: rgba(248,113,113,0.35); }
-#friends-modal-box .friend-req-btn { min-height: 38px; border-radius: var(--radius-md); font-weight: 700; padding: 8px 14px; }
-#friends-modal-box .friend-card[style*="flex-direction:column"] { align-items: stretch !important; }
-
-/* Chorlov progress chiziqlari */
-#friends-modal-box .duel-vs-bar { display: flex; align-items: center; gap: 8px; }
-#friends-modal-box .duel-progress-track { flex: 1; height: 8px; border-radius: 99px; background: var(--surface2); overflow: hidden; }
-#friends-modal-box .duel-progress-fill { height: 100%; border-radius: 99px; }
-
-/* Bo'lim sarlavhalari */
-#friends-modal-box [data-i18n$="_title"][style*="text-transform:uppercase"],
-#friends-modal-box [data-i18n$="_title"][style*="letter-spacing"] { font-weight: 700; margin-top: 6px; }
-
-/* 📱 Telefon: to'liq ekran, tablar tepada */
-@media (max-width: 640px) {
-  #friends-modal-overlay { padding: 0 !important; align-items: stretch !important; }
-  #friends-modal-box { max-width: none !important; width: 100% !important; height: 100% !important; max-height: none !important; border-radius: 0 !important; }
-  #friends-modal-box .fr-layout { flex-direction: column; min-height: 0 !important; max-height: none !important; height: 100%; }
-  #friends-modal-box .fr-nav {
-    width: auto !important; flex-direction: row !important; align-items: center; overflow-x: auto; flex-shrink: 0;
-    padding: 14px 56px 10px 12px !important; border-right: none !important; border-bottom: 1px solid var(--border); scrollbar-width: none;
-  }
-  #friends-modal-box .fr-nav::-webkit-scrollbar { display: none; }
-  #friends-modal-box .fr-nav > div[data-i18n="friends_modal_title"] { display: none; }
-  #friends-modal-box .fr-nav > div[style*="height:1px"] { display: none; }
-  #friends-modal-box .friends-tab-btn { width: auto !important; flex-shrink: 0; white-space: nowrap; padding: 8px 12px; }
-  #friends-modal-box .fr-content { padding: 14px !important; flex: 1; overflow-y: auto; }
-  .fr-stats { grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .fr-stat-val { font-size: var(--fs-sm); }
-}
-@media (max-width: 640px) {
-  #friends-modal-box .friend-card:not([style*="flex-direction:column"]) { flex-wrap: nowrap !important; }
-  #friends-modal-box .friend-card:not([style*="flex-direction:column"]) .friend-card-actions { width: auto !important; margin: 0 !important; }
-  #friends-modal-box .friend-card:not([style*="flex-direction:column"]) .friend-card-actions .friend-req-btn { flex: 0 0 auto; }
-}
-
 /* ⌨️ Klaviatura yorliqlari */
 .task-card.kb-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
 .kb-help-overlay { position: fixed; inset: 0; z-index: 3000; background: rgba(0,0,0,0.65); display: flex; align-items: center; justify-content: center; padding: 20px; }
@@ -4107,30 +4003,18 @@ html.lud-boot::after, html:not(.lud-boot) .acc-loading::after { content: ""; pos
 .sync-error { color: var(--red); border-color: rgba(248,113,113,0.5); }
 
 /* ===== 👥 Do'stlar v2 ===== */
-.fr-tools { display: flex; gap: 6px; margin-bottom: 10px; }
-.fr-tools-q { flex: 1; min-width: 0; padding: 9px 12px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: var(--fs-sm); }
-.fr-tools-sort { max-width: 130px; padding: 8px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: var(--fs-xs); }
-.fr-tools-fav, .fr-fav { width: 40px; flex-shrink: 0; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface2); color: var(--text-muted); font-size: 17px; cursor: pointer; }
-.fr-tools-fav.on, .fr-fav.on { color: var(--gold, #F5A623); border-color: var(--gold, #F5A623); background: rgba(245,166,35,0.12); }
-.fr-act.done { opacity: .45; }
 .fr-note-line { font-size: var(--fs-2xs); color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 .fr-nudge-box { border: 1px solid var(--accent); background: var(--accent-glow); border-radius: var(--radius-md); padding: 10px; margin-bottom: 12px; }
 .fr-nudge-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: var(--fs-sm); color: var(--text); }
 .fr-nudge-ok { border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); border-radius: var(--radius-full); padding: 4px 10px; font-size: var(--fs-2xs); cursor: pointer; }
 .fr-nudge-it { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
-#friends-modal-box .fr-nudge-it .friend-avatar { width: 32px; height: 32px; font-size: 12px; }
 .fr-nudge-t { flex: 1; min-width: 0; font-size: var(--fs-xs); color: var(--text); }
 .fr-nudge-t small { display: block; color: var(--text-dim); font-size: var(--fs-3xs, 10px); }
-.fr-invite { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-md); border: 1px dashed var(--accent); background: var(--surface2); margin-bottom: 16px; font-size: var(--fs-xs); color: var(--text-muted); }
-.fr-invite span { flex: 1; min-width: 0; }
-.fr-sec-t { font-size: var(--fs-2xs); color: var(--text-dim); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 10px; }
 .fr-sugg { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 18px; scroll-snap-type: x mandatory; }
 .fr-sugg-it { flex: 0 0 116px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface2); cursor: pointer; text-align: center; }
 .fr-sugg-it b { font-size: var(--fs-xs); color: var(--text); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fr-sugg-it small { font-size: var(--fs-3xs, 10px); color: var(--text-dim); }
-#friends-modal-box .fr-sugg-it .friend-req-btn { min-height: 30px; padding: 4px 14px; }
 .fr-bulk { display: flex; gap: 8px; margin-bottom: 10px; }
-#friends-modal-box .fr-bulk .friend-req-btn { flex: 1; min-height: 34px; font-size: var(--fs-xs); }
 .fr-pm-acts { display: flex; gap: 6px; margin-bottom: 12px; }
 .fr-pm-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface2); color: var(--text-muted); font-size: var(--fs-2xs); font-weight: 600; cursor: pointer; transition: transform .15s, border-color .15s; }
 .fr-pm-btn span { font-size: 20px; }
@@ -4197,32 +4081,6 @@ html.lud-boot::after, html:not(.lud-boot) .acc-loading::after { content: ""; pos
 .chest-h-row em { font-style: normal; font-weight: 700; color: var(--gold, #F5A623); font-size: 13px; }
 
 /* ===== 🎰 Spin v2 ===== */
-.spin-item-card.spin-r-rare { box-shadow: inset 0 0 0 2px rgba(96,165,250,.75) !important; }
-.spin-item-card.spin-r-epic { box-shadow: inset 0 0 0 2px rgba(192,132,252,.9), 0 0 10px rgba(192,132,252,.35) !important; }
-.spin-item-card.spin-r-legend { box-shadow: inset 0 0 0 2px #FFD36B, 0 0 14px rgba(245,166,35,.55) !important; background-image: linear-gradient(135deg, rgba(255,255,255,.22), transparent 55%) !important; }
-.spin-item-card.spin-won { animation: spin-won 1.2s ease-in-out 2; }
-@keyframes spin-won { 50% { filter: brightness(1.35); } }
-#spin-viewport.spin-golden-vp { border-color: rgba(245,166,35,.7) !important; box-shadow: 0 0 22px rgba(245,166,35,.3); }
-#spin-viewport.spin-flash { animation: spin-flash .9s ease-out; }
-@keyframes spin-flash { 0% { box-shadow: 0 0 0 0 rgba(245,166,35,.9); } 100% { box-shadow: 0 0 0 26px rgba(245,166,35,0); } }
-#spin-btn.spin-golden { background: linear-gradient(135deg, #F5A623, #F97316) !important; box-shadow: 0 4px 20px rgba(245,166,35,.45) !important; }
-.spin-extra { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 12px; }
-.spin-jp { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 14px; border-radius: 999px; background: linear-gradient(135deg, rgba(245,166,35,.16), rgba(249,115,22,.1)); border: 1px solid rgba(245,166,35,.4); font-size: 13px; color: var(--text-muted); }
-.spin-jp b { color: #F5A623; font-family: Syne, sans-serif; font-size: 15px; }
-.spin-jp small { font-size: 10.5px; opacity: .8; }
-.spin-streak { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-muted); font-weight: 600; }
-.spin-dots { display: inline-flex; gap: 4px; }
-.spin-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--border); }
-.spin-dots i.on { background: #F97316; border-color: #F97316; }
-.spin-dots i.gold { border-color: #F5A623; }
-.spin-dots i.gold.on { background: #F5A623; box-shadow: 0 0 8px rgba(245,166,35,.6); }
-.spin-active { font-size: 12px; font-weight: 600; color: #EAB308; padding: 4px 10px; border-radius: 8px; background: rgba(234,179,8,.1); }
-.spin-more { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.spin-more-btn { padding: 9px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-hover, var(--border)); background: var(--surface2); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.spin-more-btn:hover:not(:disabled) { border-color: var(--accent); }
-.spin-more-btn:disabled { opacity: .45; cursor: not-allowed; }
-.spin-more-btn small { color: var(--text-muted); margin-left: 4px; }
-@media (prefers-reduced-motion: reduce) { .spin-item-card.spin-won, #spin-viewport.spin-flash { animation: none; } }
 .tbn-more { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
 .tbn-more button { background: none; border: 0; color: var(--text-muted); font-size: var(--fs-xs); cursor: pointer; text-decoration: underline; padding: 4px 6px; font-family: inherit; }
 .tbn-more button:hover { color: var(--text); }

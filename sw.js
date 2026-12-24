@@ -30,6 +30,8 @@ const PRECACHE_URLS = [
   './min/extras.js',
   './min/shop.js',
   './min/shop.css',
+  './min/list.js',
+  './min/social.css',
   './min/extras.css',
   './min/designs.js',
   './min/designs.css',
