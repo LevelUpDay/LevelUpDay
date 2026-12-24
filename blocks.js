@@ -657,7 +657,7 @@
       var x = inf[k] || ['🎁', k, '']; return '<div class="spx-p r-' + g[k].r + '"><i>' + x[0] + '</i><span><b>' + H(x[1]) + '</b><small>' + H(x[2]) + '</small></span><em>' + pct(g[k].w) + '</em></div>';
     }).join('') + '</div>';
     // Taymer bitta: qayta chizilganda boshidan boshlanmaydi (aks holda soniya kechikadi)
-    if (done && !_spinTick) _spinTick = setInterval(function () { var n = $('spx-cd'); if (!n || view.style.display === 'none') { clearInterval(_spinTick); _spinTick = 0; return; } if (!hasSpunToday()) { clearInterval(_spinTick); _spinTick = 0; renderSpin(); return; } n.textContent = spinClock(); }, 1000);
+    if (done && !_spinTick) _spinTick = setInterval(function () { var n = $('spx-cd'); if (!n || view.style.display === 'none') { clearInterval(_spinTick); _spinTick = 0; return; } if (!hasSpunToday()) { clearInterval(_spinTick); _spinTick = 0; renderSpin(); return; } var c = spinClock(); if (n.textContent !== c) n.textContent = c; }, 250);
   }
 
   /* ============================================================
