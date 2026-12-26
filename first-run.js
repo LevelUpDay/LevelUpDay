@@ -31,7 +31,7 @@
     ov.querySelector('.fr-skip').onclick = finish;
     var f = ov.querySelector('[data-p]'); if (f) f.focus();
   }
-  var BUSY = '.modal-overlay.open, .x-ov, .x-focus, #welcome-survey-modal, .acc-loading, #onboarding-overlay:not([style*="none"])';
+  var BUSY = '.modal-overlay.open, .x-ov, #welcome-survey-modal, .acc-loading, #onboarding-overlay:not([style*="none"])';
   setInterval(function () {
     if (ov) { if (!ov.isConnected || !ov.classList.contains('open') && ov._seen) { ov = null; if (S.firstAsk) finish(); } else if (ov.classList.contains('open')) ov._seen = 1; return; }
     if (!window._appBooted || !window.S || !S.firstAsk || !window.LUPlus || !window.LUAccount) return;

@@ -1205,7 +1205,7 @@
         '<div class="fg-chips">' + preset.map(function (x) { return '<button type="button" class="' + (m === x ? 'on' : '') + '" data-fg-min="' + x + '">' + x + '</button>'; }).join('') +
         '<label class="fg-chip-in' + (custom ? ' on' : '') + '"><input type="number" min="1" max="600" step="1" inputmode="numeric" data-fg-mincustom value="' + (custom ? m : '') + '" placeholder="' + E(L('boshqa', 'other', 'другое')) + '" aria-label="' + E(L('Boshqa davomiylik', 'Custom length', 'Своя длительность')) + '"> ' + E(L('daq', 'min', 'мин')) + '</label></div>' +
         '<button type="button" class="fg-btn big" data-fg-focus>▶ ' + E(L('Fokusni boshlash', 'Start focus', 'Начать фокус')) + '</button>' +
-        '<div class="fg-focus-alt"><button type="button" class="fg-link" data-fg-withfocus>🧘 ' + E(L('Fokus ekrani bilan', 'With the focus screen', 'С экраном фокуса')) + '</button><button type="button" class="fg-link" data-fg-withpomo>🍅 ' + E(L('Pomodoro bilan', 'With Pomodoro', 'С Pomodoro')) + '</button></div></div>';
+        '<div class="fg-focus-alt"><button type="button" class="fg-link" data-fg-withpomo>🍅 ' + E(L('Pomodoro bilan', 'With Pomodoro', 'С Pomodoro')) + '</button></div></div>';
     }
     // Nima bloklanadi: ro'yxat yoki faqat ruxsat etilganlar (oq ro'yxat)
     var al = !!c.allowOnly, items = (al ? c.allowApps : c.focusApps) || [];
@@ -1361,7 +1361,7 @@
     var rows = [
       ['track', '👁', ['Foydalanish vaqtini kuzatish', 'Track usage time', 'Отслеживать время'], ['Dastur va saytlarda o\'tkazilgan vaqt hisoblanadi', 'Counts time spent in apps and sites', 'Считает время в приложениях и на сайтах'], c.track !== false],
       ['notif', '🔔', ['Windows bildirishnomalari', 'Windows notifications', 'Уведомления Windows'], ['Limit tugashiga 5 daqiqa qolganda va bloklanganda', '5 minutes before a limit ends and when blocking', 'За 5 минут до лимита и при блокировке'], c.notif !== false],
-      ['linkFocus', '🔗', ['Pomodoro va Fokus rejimi bilan', 'Link Pomodoro & Focus mode', 'Связать с Pomodoro и фокусом'], ['Ular ishlaganda ham fokus ro\'yxatidagi dasturlar bloklanadi', 'Apps in the focus list are blocked while they run', 'Приложения из списка фокуса блокируются и во время них'], c.linkFocus !== false],
+      ['linkFocus', '🔗', ['Pomodoro bilan', 'Link Pomodoro', 'Связать с Pomodoro'], ['Pomodoro ishlaganda ham fokus ro\'yxatidagi dasturlar bloklanadi', 'Apps in the focus list are blocked while Pomodoro runs', 'Приложения из списка фокуса блокируются и во время Pomodoro'], c.linkFocus !== false],
       ['strict', '🔐', ['Qat\'iy rejim', 'Strict mode', 'Строгий режим'], c.strictOffAt ? ['⏳ O\'chadi: ' + new Date(c.strictOffAt).toLocaleString(), '⏳ Turns off: ' + new Date(c.strictOffAt).toLocaleString(), '⏳ Выключится: ' + new Date(c.strictOffAt).toLocaleString()] : ['Limitlarni o\'chirib, pauza qilib va fokusni to\'xtatib bo\'lmaydi', 'No turning off limits, pausing or stopping focus', 'Нельзя отключить лимиты, поставить паузу или остановить фокус'], !!c.strict],
       ['reward', '🪙', ['LevelUpDay mukofotlari', 'LevelUpDay rewards', 'Награды LevelUpDay'], ['Limitlarda qolgan kun: +10 🪙 · fokus: har daqiqa 1 XP (kuniga max 30)', 'Day within limits: +10 🪙 · focus: 1 XP per minute (max 30/day)', 'День в лимитах: +10 🪙 · фокус: 1 XP за минуту (макс. 30/день)'], LOCAL.reward],
       ['share', '👥', ['Do\'stlarim ko\'rsin', 'Visible to friends', 'Видно друзьям'], ['Fokus va ekran vaqti do\'stlar reytingida chiqadi (dasturlar ko\'rinmaydi)', 'Focus and screen time appear in the friends board (apps stay private)', 'Фокус и экранное время видны в рейтинге друзей (приложения скрыты)'], c.share !== false],
@@ -1797,11 +1797,11 @@
     if (!SOC.at) loadSocial();
   }
 
-  // ---------- 🔗 Fokus bus: Pomodoro 🍅 + Fokus rejimi 🧘 + Focusgate 🔒 bir-biriga ulangan ----------
-  // Pomodoro ish bosqichi yoki Fokus rejimi taymeri ishlasa — Focusgate fokus ro'yxatidagi dasturlar bloklanadi.
+  // ---------- 🔗 Fokus bus: Pomodoro 🍅 + Focusgate 🔒 bir-biriga ulangan ----------
+  // Pomodoro ish bosqichi ishlasa — Focusgate fokus ro'yxatidagi dasturlar bloklanadi.
   // Har biri alohida ishlayveradi; Focusgate'da qo'lda boshlangan sessiyaga tegilmaydi.
-  var SRC = { pomo: ['🍅', ['Pomodoro', 'Pomodoro', 'Pomodoro']], focusmode: ['🧘', ['Fokus rejimi', 'Focus mode', 'Режим фокуса']], focusgate: ['🔒', ['App blocker', 'App blocker', 'App blocker']] };
-  // Bog'lanish yoqilganmi: umumiy sozlama (cfg.linkFocus) va manba bo'yicha (cfg.linkOff.pomo / .focusmode)
+  var SRC = { pomo: ['🍅', ['Pomodoro', 'Pomodoro', 'Pomodoro']], focusgate: ['🔒', ['App blocker', 'App blocker', 'App blocker']] };
+  // Bog'lanish yoqilganmi: umumiy sozlama (cfg.linkFocus) va manba bo'yicha (cfg.linkOff.pomo)
   function linkOn(src) { var c = cfg(); return c.linkFocus !== false && !(c.linkOff && c.linkOff[src]); }
   function setLink(src, on, after) {
     if (!real()) { needConnect(); return; }
@@ -1835,7 +1835,7 @@
         if (first) {
           var n = (c.focusApps || []).filter(function (f) { return f.on; }).length;
           try { toast('🔒 App blocker: ' + (n ? L(n + ' ta dastur bloklandi', n + ' apps blocked', 'заблокировано: ' + n) : L('fokus ro\'yxati bo\'sh', 'focus list is empty', 'список фокуса пуст')) + ' · ' + SRC[src][0] + ' ' + T(SRC[src][1])); } catch (e) {}
-          // Do'stlar "hozir fokusda" va reytingda ko'rishi uchun sessiya yozuvi (XP — Pomodoro/Fokus rejimining o'zida)
+          // Do'stlar "hozir fokusda" va reytingda ko'rishi uchun sessiya yozuvi (XP — Pomodoro'ning o'zida)
           var mins = Math.max(1, Math.round((until - now) / 60000));
           st.linkSess = { start: now, src: src };
           supabase.from('fg_sessions').insert({ planned_min: Math.min(600, mins) }).select('id').single().then(function (r) { if (r && r.data && st.linkSess) { st.linkSess.id = r.data.id; save(); } }, function () {});
@@ -1850,10 +1850,10 @@
         save(); rerender();
       }
     },
-    // Pomodoro / Fokus rejimi oynasida: "🔒 Focusgate: 3 ta dastur bloklanadi" + yoqish/o'chirish tugmasi
+    // Pomodoro oynasida: "🔒 Focusgate: 3 ta dastur bloklanadi" + yoqish/o'chirish tugmasi
     badge: function (box, running, src) {
       if (!box) return;
-      src = src || (box.id === 'pomo-hero' ? 'pomo' : 'focusmode');
+      src = src || 'pomo';
       var el = box.querySelector(':scope > .fg-busbadge');
       if (!real()) { if (el) el.remove(); return; }
       var c = cfg(), on = linkOn(src), n = c.allowOnly ? -1 : (c.focusApps || []).filter(function (f) { return f.on; }).length;
@@ -1899,7 +1899,7 @@
   async function stopFocus() {
     var c = cfg(), s = sess(), own = linkOwner();
     c.focusUntil = 0; saveCfg();
-    // Pomodoro/Fokus rejimi boshlagan bo'lsa — ular davom etsa ham shu seansda qayta bloklamaymiz
+    // Pomodoro boshlagan bo'lsa — u davom etsa ham shu seansda qayta bloklamaymiz
     if (own && own !== 'focusgate') { S.focusgate.linkMute = own; var ls = S.focusgate.linkSess; S.focusgate.linkSess = null; if (ls && ls.id) try { supabase.from('fg_sessions').update({ ended_at: new Date().toISOString() }).eq('id', ls.id).then(function () {}); } catch (e) {} }
     S.focusgate.linkSrc = null; save();
     if (own && own !== 'focusgate') { rerender(); return; }
@@ -3178,7 +3178,6 @@
       return;
     }
     if ((b = t.closest('[data-fg-stop]'))) { if (c.strict) return; guard(stopFocus); return; }
-    if ((b = t.closest('[data-fg-withfocus]'))) { try { window.xOpenFocus(null, true, UI.focusMin); } catch (e2) {} return; }
     if ((b = t.closest('[data-fg-withpomo]'))) { try { pomoOpenModal(); } catch (e2) {} return; }
     if ((b = t.closest('[data-fg-fadel]'))) { var fi = +b.dataset.fgFadel; guard(function () { cfg().focusApps.splice(fi, 1); saveCfg(); rerender(); }); return; }
     if ((b = t.closest('.fg-sw, [data-fg-site], [data-fg-fa]')) && !b.hasAttribute('data-pk')) {

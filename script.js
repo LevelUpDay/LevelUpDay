@@ -3424,13 +3424,15 @@ function isDateOffline(dateStr) {
   return false;
 }
 
-function recalcStreakFromLog() {
-  // taskDoneLog dan bugungi streakni qayta hisoblash
+// taskDoneLog dan streakni hisoblaydi (S ni o'zgartirmaydi).
+//   okDate — shu kun to'liq bajarilgan deb olinadi ("belgilasangiz streak qancha bo'ladi?" uchun)
+//   endAt — shu kunda tugagan seriya (berilmasa bugun)
+function streakFromLog(okDate, endAt) {
   var td = today();
   var streak = 0;
-  var d = new Date(td + 'T00:00:00');
+  var d = new Date((endAt || td) + 'T00:00:00');
   var tasks = S.tasks || [];
-  if (!tasks.length) { S.streak = 0; return; }
+  if (!tasks.length) return 0;
 
   var windowStart = addDays(td, -370); // 365 kunlik oynadan biroz kengroq zaxira
   var doneSets = {}, skipSets = {};
@@ -3474,7 +3476,7 @@ function recalcStreakFromLog() {
       // Bugun hali tugamagan (ba'zi vazifalar qolgan) — streakni bugunsiz hisoblaymiz
       if (!allDone) { d.setDate(d.getDate()-1); continue; }
     } else {
-      allDone = isDateFrozen(ds) || dueTasks.every(function(t){
+      allDone = ds === okDate || isDateFrozen(ds) || dueTasks.every(function(t){
         return doneSets[t.id].has(ds) || skipSets[t.id].has(ds);
       });
       if (!allDone) break;
@@ -3482,7 +3484,11 @@ function recalcStreakFromLog() {
     streak++;
     d.setDate(d.getDate()-1);
   }
-  S.streak = streak;
+  return streak;
+}
+function recalcStreakFromLog() {
+  var streak = S.streak = streakFromLog();
+  if (!(S.tasks || []).length) return;
   if (streak > (S.bestStreak||0)) S.bestStreak = streak;
   try { gemsCheckStreak(); } catch (e) { console.warn('[gems streak]', e); }
 }
@@ -5143,6 +5149,8 @@ function checkReset() {
               if (!S.xp) S.xp = 0;
               var oldLv = getLevel(S.xp).level;
               S.xp += xpBonus;
+              if (!S.dayXp) S.dayXp = {};
+              S.dayXp[ps] = (S.dayXp[ps] || 0) + xpBonus; // kun keyin bekor qilinsa — aynan shuncha qaytariladi
               var newLv = getLevel(S.xp).level;
               if (newLv > oldLv) S.pendingLevelUp = S.xp;
               if (!S.pendingStreakMsg) S.pendingStreakMsg = '';
@@ -5244,8 +5252,8 @@ function checkReset() {
     // remove completed once tasks (va "1 kundan keyin yo'qolsin" yoqilgan bo'lsa — eskirgan bajarilmaganlarini ham)
     S.tasks = S.tasks.filter(t => {
       if (t.repeat !== 'once') return true;
-      if (t.done) return false;
-      if (_onceExpiresInOneDay && t.createdAt && t.createdAt < td) return false;
+      if (t.done) { oncePastAdd(t); return false; }
+      if (_onceExpiresInOneDay && t.createdAt && t.createdAt < td) { oncePastAdd(t); return false; }
       return true;
     });
     // ⏩ qoldirilgan (bir martalik ham) vazifa ko'chirilgan kuni yana faol bo'lsin
@@ -5274,6 +5282,7 @@ function checkReset() {
           S[logKey][id] = (S[logKey][id]||[]).filter(function(d){ return d >= _cutoffStr; });
         });
       });
+      Object.keys(S.dayXp || {}).forEach(function (d) { if (d < _cutoffStr) delete S.dayXp[d]; });
       if (S.taskDayFlags) {
         Object.keys(S.taskDayFlags).forEach(function(id){
           Object.keys(S.taskDayFlags[id]).forEach(function(d){
@@ -5340,6 +5349,7 @@ var _calReopenDate = null;
 function openModal(e) {
   if (e) { e.preventDefault(); e.stopPropagation(); }
   _editingTaskId = null; _tbPendingDate = null;
+  try { if (window.LUDay) LUDay.go(null); } catch (e2) {} // yangi vazifa bugunga qo'shiladi
   mDiff=1; mRepeat='daily'; mDays=[]; mDates=[]; mInterval=4; mLabel=''; mEmoji=''; mPenaltyTouched=false;
   document.getElementById('m-name').value='';
   document.getElementById('m-note').value='';
@@ -5491,12 +5501,15 @@ function selLabel(color) {
 }
 
 var ST_COINS_MAX = 12;
-// Vazifa yonidagi 🎯 tugmasi — Fokus rejimini shu vazifa bilan ochib, taymerni darhol boshlaydi
-function taskOpenFocus(id, ev) {
+// Vazifa yonidagi 🍅 tugmasi — shu vazifa uchun Pomodoro'ni boshlab, oynasini ochadi (ishlab turgan bo'lsa faqat ochadi)
+function taskPomo(id, ev) {
   if (ev) { try { ev.stopPropagation(); ev.preventDefault(); } catch (e) {} }
-  if (typeof window.xOpenFocus === 'function') window.xOpenFocus(id, true);
-  else if (typeof window.pomoOpenForTask === 'function') window.pomoOpenForTask(id, ev);
+  var tk = (S.tasks || []).find(function (x) { return x.id === id; });
+  if (!tk || !window.pomoOpenForTask) return;
+  window.pomoOpenForTask(id, null, true);
+  window.pomoAutoStartForTask(tk);
 }
+function taskPomoOn(t) { try { var a = window.pomoActiveAct && window.pomoActiveAct(); return !!(a && a.running && t.pomoActId === a.id); } catch (e) { return false; } }
 function stSelDiff(d) {
   stDiff = Math.max(0, Math.min(ST_COINS_MAX, parseInt(d, 10) || 0));
   document.querySelectorAll('#subtask-modal-box .diff-opt').forEach(el=>{
@@ -5912,6 +5925,32 @@ function toggleTaskInternal(id) {
   renderBadges();
 }
 
+// 🗄 Ro'yxatdan chiqib ketgan bir martalik vazifalar: o'tgan kunni ochganda ko'rinsin va qaytarib bo'lsin.
+//   S.oncePast = [{ t: vazifa, d: bajarilgan (yoki qo'shilgan) kun, done: 0|1 }] — oxirgi 60 kun, ko'pi bilan 150 ta
+function oncePastAdd(t) {
+  var cut = addDays(today(), -60), d = (t.done && t.doneDate) || t.createdAt || addDays(today(), -1);
+  S.oncePast = (S.oncePast || []).filter(function (x) { return x && x.t && x.d >= cut && x.t.id !== t.id; });
+  S.oncePast.push({ t: JSON.parse(JSON.stringify(t)), d: d, done: t.done ? 1 : 0 });
+  if (S.oncePast.length > 150) S.oncePast = S.oncePast.slice(-150);
+}
+// O'tgan kundagi bir martalik vazifa: bajarildi ⇄ bajarilmadi. Bajarilsa ro'yxatdan arxivga o'tadi, bekor qilinsa ro'yxatga qaytadi.
+function oncePastToggle(id, dateStr) {
+  var e = (S.oncePast || []).find(function (x) { return x.t.id === id; }), tk = S.tasks.find(function (x) { return x.id === id; });
+  if (e && !tk) {
+    S.oncePast = S.oncePast.filter(function (x) { return x !== e; });
+    tk = e.t; tk.done = false; tk.doneDate = null; tk.skipped = false; tk.skippedDate = null;
+    S.tasks.push(tk); ensureFullTaskOrder();
+  }
+  if (!tk) return;
+  calToggleTaskDoneInternal(id, dateStr);
+  if (wasTaskDoneOnDate(tk, dateStr)) {
+    tk.done = true; tk.doneDate = dateStr; tk.overdueFrom = null; tk.overdueOn = null;
+    oncePastAdd(tk);
+    S.tasks = S.tasks.filter(function (x) { return x !== tk; }); ensureFullTaskOrder();
+  }
+  save(); render(); renderStats();
+}
+
 function checkDailyComplete() {
   var todayTasks = S.tasks.filter(function(t){
     if(t.postponedTo && t.postponedTo > today()) return false;
@@ -5921,6 +5960,8 @@ function checkDailyComplete() {
   var allDone = todayTasks.every(function(t){ return t.done || t.skipped; });
   if(allDone && S.dailyBonusDate !== today()) {
     S.dailyBonusDate = today();
+    if (!S.dayXp) S.dayXp = {};
+    S.dayXp[today()] = XP_DAILY_100;
     addXP(XP_DAILY_100, _cl("Kunlik 100%", "Daily 100%", "100% за день"));
     try { if (typeof window.xFeedPost === 'function') window.xFeedPost('daily100', _cl("bugungi barcha vazifalarini bajardi", "completed all of today's tasks", "выполнил(а) все задачи на сегодня"), '🌟'); } catch (e) {}
     toast('🌟 ' + t('daily_100_toast').replace('{xp}', XP_DAILY_100));
@@ -7204,7 +7245,7 @@ document.addEventListener('scroll', function(){ closeAllTaskDropdowns(); closeAl
 // ⌨️ Klaviatura yorliqlari (kompyuter uchun)
 var _kbFocusIdx = -1;
 function kbVisibleTaskCards() {
-  return Array.prototype.filter.call(document.querySelectorAll('#view-tasks .task-card'), function (el) { return el.offsetParent !== null; });
+  return Array.prototype.filter.call(document.querySelectorAll('#view-tasks .task-card:not(.dv-card)'), function (el) { return el.offsetParent !== null; });
 }
 function kbSetFocus(i) {
   var cards = kbVisibleTaskCards();
@@ -7797,6 +7838,8 @@ function toggleSubtask(taskId, subId, dateStr, silent) {
     var _given = S.subRewardGiven && S.subRewardGiven[logKey + '|' + dateStr];
     var undoAmt = _given ? _given.c : amt, undoXp = _given ? _given.x : xpAmt;
     if (_given) delete S.subRewardGiven[logKey + '|' + dateStr];
+    var _sf = getSubtaskDayFlag(sub.id, dateStr); // qaytarilgan jarima qayta yechiladi (vazifadagi kabi)
+    if (_sf.penaltyAmt > 0 && !_sf.penaltyGiven) addTarixLog('out', t('penalty_reapplied_log'), -chargeSubtaskPenalty(sub, dateStr), null, dateStr);
     if (undoAmt) {
       S.coins = (S.coins||0) - undoAmt;
       S.totalCoins = (S.totalCoins||0) - undoAmt;
@@ -8497,7 +8540,7 @@ function tbNowHtml(ds, items, nm) {
     var pc = Math.round((nm - cur.a) / (cur.b - cur.a) * 100);
     h = '<div class="tbl-nw on"' + '><small>' + _cl('Hozir', 'Now', 'Сейчас') + ' · ' + _tbHM(cur.a) + '–' + _tbHM(cur.b) + '</small><b>' + tbName(cur) + '</b>' +
       '<div class="tbl-bar"><i style="width:' + pc + '%"></i></div><span>' + tbShortDur(cur.b - nm) + ' ' + _cl('qoldi', 'left', 'осталось') + '</span>' +
-      (cur.tk ? '<div class="tbl-nw-b"><button type="button" class="pri" data-act="ck" data-id="' + cur.tk.id + '">✓ ' + _cl('Bajardim', 'Done', 'Готово') + '</button><button type="button" data-act="focus" data-id="' + cur.tk.id + '" data-m="' + (cur.b - nm) + '">🎯 ' + _cl('Fokus', 'Focus', 'Фокус') + '</button></div>' : '') +
+      (cur.tk ? '<div class="tbl-nw-b"><button type="button" class="pri" data-act="ck" data-id="' + cur.tk.id + '">✓ ' + _cl('Bajardim', 'Done', 'Готово') + '</button><button type="button" data-act="pomo" data-id="' + cur.tk.id + '">🍅 Pomodoro</button></div>' : '') +
       (next ? '<div class="tbl-nx">' + _cl('Keyin', 'Next', 'Далее') + ': ' + _tbHM(next.a) + ' · ' + tbName(next) + '</div>' : '') + '</div>';
   } else if (next) {
     h = '<div class="tbl-nw"><small>' + _cl('Hozir boʻsh vaqt', 'Free time now', 'Сейчас свободно') + ' · ' + tbShortDur(next.a - nm) + '</small><b>' + tbName(next) + '</b><span>' + _cl('Keyingisi', 'Next', 'Следующее') + ' · ' + _tbHM(next.a) + '</span></div>';
@@ -8982,7 +9025,7 @@ function tbOnClick(e) {
     if (act === 'full') { S.tbFullDay = !S.tbFullDay; _tbView.scrolled = false; save(); renderTimeline(); return; }
     if (act === 'expand') { tbToggleFull(); return; }
     if (act === 'ck') { tbToggleDone(+b.dataset.id, tbViewDate()); return; }
-    if (act === 'focus') { if (window.xOpenFocus) { if (_tbView.full) tbToggleFull(false); window.xOpenFocus(+b.dataset.id, true, Math.max(5, Math.min(180, +b.dataset.m || 25))); } return; }
+    if (act === 'pomo') { if (_tbView.full) tbToggleFull(false); taskPomo(+b.dataset.id); return; }
     if (act === 'replan') { tbReplan(); return; }
     if (act === 'shift') { _tbView.menu = false; box.classList.remove('menu-open'); tbShiftRest(+b.dataset.m); return; }
     if (act === 'askall' || act === 'askundo') {
@@ -9320,7 +9363,7 @@ function tbOpenTimePicker(id) {
     '<div class="tbn-title">🕒 ' + (tk.emoji ? tk.emoji + ' ' : '') + esc(tk.name) + '</div>' +
     '<div class="tbn-sub">' + esc(tbDateLabel(ds)) + (rep ? ' · 🔁 ' + esc(repeatLabel(tk).text) : '') + '</div>' +
     '<div class="tbt-acts"><button type="button" id="tbt-done" class="' + (stt === 'done' ? 'on' : '') + '">' + (stt === 'done' ? '↩ ' + _cl('Bajarilmadi', 'Not done', 'Не выполнено') : '✓ ' + _cl('Bajarildi', 'Done', 'Выполнено')) + '</button>' +
-    (!past && stt !== 'done' && window.xOpenFocus && ds === today() ? '<button type="button" id="tbt-focus">🎯 ' + _cl('Fokus', 'Focus', 'Фокус') + '</button>' : '') +
+    (!past && stt !== 'done' && ds === today() ? '<button type="button" id="tbt-pomo">🍅 Pomodoro</button>' : '') +
     (!past && stt !== 'done' && (tk.repeat === 'once' || tk.repeat === 'interval') ? '<button type="button" id="tbt-next">' + _cl('Ertasiga', 'Next day', 'На след. день') + ' →</button>' : '') + '</div>' +
     (past ? '' :
     '<div class="tbn-times"><label>' + _cl('Boshlanish', 'Start', 'Начало') + '<input id="tbt-start" type="time" step="300" value="' + _tbHM(st) + '"></label>' +
@@ -9337,7 +9380,7 @@ function tbOpenTimePicker(id) {
   if ($('#tbt-full')) $('#tbt-full').onclick = function () { close(); editTask(tk.id); };
   if ($('#tbt-clear')) $('#tbt-clear').onclick = function () { var undo = tbSnapTimes([tk.id]); close(); tbSetTime(tk, ds, null, null, always); tbAfterMove(tk, ds, undo, always); };
   $('#tbt-done').onclick = function () { close(); tbToggleDone(tk.id, ds); };
-  if ($('#tbt-focus')) $('#tbt-focus').onclick = function () { close(); if (_tbView.full) tbToggleFull(false); window.xOpenFocus(tk.id, true, Math.max(5, Math.min(180, dur))); };
+  if ($('#tbt-pomo')) $('#tbt-pomo').onclick = function () { close(); if (_tbView.full) tbToggleFull(false); taskPomo(tk.id); };
   if ($('#tbt-next')) $('#tbt-next').onclick = function () {
     var nd = addDays(ds, 1), o = { p: tk.postponedTo || null, n: tk.nextDate || null, f: tk.overdueFrom || null, v: tk.overdueOn || null };
     close(); if (!_tmPostponeOne(tk, nd)) return;
@@ -9506,7 +9549,7 @@ function makeTaskEl(t, future) {
           ${typeof window.xTaskFocusChip === 'function' ? window.xTaskFocusChip(t) : ''}
         </div>
       </div>
-      ${(!future && !t.done) ? `<button type="button" class="tk-pomo-btn" onclick="taskOpenFocus(${t.id}, event)" title="${_cl("Fokus rejimida shu vazifa ustida ishlash", "Focus on this task (Focus mode)", "Работать над задачей в режиме фокуса")}" aria-label="${_cl("Fokus rejimida shu vazifa ustida ishlash", "Focus on this task (Focus mode)", "Работать над задачей в режиме фокуса")}">🎯</button>` : ''}
+      ${(!future && !t.done) ? `<button type="button" class="tk-pomo-btn${taskPomoOn(t) ? ' on' : ''}" data-task="${t.id}" onclick="taskPomo(${t.id}, event)" title="${_cl("Pomodoro boshlash", "Start Pomodoro", "Запустить Pomodoro")}" aria-label="${_cl("Pomodoro boshlash", "Start Pomodoro", "Запустить Pomodoro")}: ${esc(t.name)}">🍅</button>` : ''}
       <button class="task-menu-btn tk-more" aria-haspopup="menu" onclick="openTaskSheet(${t.id}, ${future?'true':'false'}, this)" title="${_cl("Amallar", "Actions", "Действия")}" aria-label="${_cl("Amallar", "Actions", "Действия")}">⋯</button>
     </div>
     ${hasSubtasks?`<div class="task-card-bottom"><div class="subtask-wrap" id="subtask-wrap-${t.id}">${future ? renderFutureSubtasksHtml(t) : renderSubtasksHtml(t)}</div></div>`:''}
@@ -11266,6 +11309,7 @@ function openTaskCatManager() {
 function renderTaskList() {
   var _tvb = document.getElementById('time-view-btn'); if (_tvb) _tvb.classList.toggle('active', !!S.timeView);
   try { renderTimeline(); } catch (e) { console.warn('timeline', e); }
+  try { if (window.LUDay) LUDay.draw(); } catch (e) { console.warn('day', e); }
   try { if (typeof window.xRenderTasksExtras === 'function') window.xRenderTasksExtras(); } catch (e) {}
   var q = (document.getElementById('task-search')||{value:''}).value.toLowerCase().trim();
   var td = today();
@@ -13841,7 +13885,7 @@ function _rstResetStats() {
   S.taskSkipLog = {};
   S.weekDoneLog = {};
   S.taskDayFlags = {};
-  S.dailyBonusDate = null;
+  S.dailyBonusDate = null; S.dayXp = {}; S.oncePast = [];
   S.pendingLevelUp = null;
   S.pendingMissedMsg = null;
   S.pendingStreakMsg = null;
@@ -19368,7 +19412,7 @@ function renderDayDetailContent(dateStr) {
 
   var bulkEl = document.getElementById('cal-detail-bulk');
   if (bulkEl) {
-    var canBulk = anyTask && totalCount > 1 && !isDateFrozen(dateStr) && !isDateOffline(dateStr);
+    var canBulk = anyTask && totalCount > 1 && !isDateFrozen(dateStr);
     if (!canBulk) { bulkEl.style.display = 'none'; bulkEl.innerHTML = ''; }
     else {
       bulkEl.style.display = 'flex';
@@ -19388,6 +19432,24 @@ function renderDayDetailContent(dateStr) {
       progressEl.textContent = '';
     }
   }
+}
+
+// Shu kunning barcha takrorlanuvchi vazifalari bajarilgan (yoki o'tkazilgan)mi — streak bilan bir xil qoida
+function dayAllDone(dateStr) {
+  var due = (S.tasks || []).filter(function (x) { return taskWasDueOnDate(x, dateStr); });
+  return due.length > 0 && due.every(function (x) { return wasTaskDoneOnDate(x, dateStr) || wasTaskSkippedOnDate(x, dateStr); });
+}
+// O'tgan kun to'liq bajarilgan bo'lsa — o'sha kunning XP bonusi ham qaytadi; bekor qilinsa olib qo'yiladi (ikki marta berilmaydi)
+function syncDayXp(dateStr, was) {
+  var now = dayAllDone(dateStr); if (now === was) return;
+  if (!S.dayXp) S.dayXp = {};
+  var lbl = _cl('Kunlik 100%', 'Daily 100%', '100% за день') + ' · ' + dateStr;
+  if (now) {
+    if (dateStr in S.dayXp) return;
+    S.dayXp[dateStr] = XP_DAILY_100 + (XP_STREAK_BONUS[streakFromLog(null, dateStr)] || 0);
+    addXP(S.dayXp[dateStr], lbl);
+  } else if (S.dayXp[dateStr] > 0) { addXP(-S.dayXp[dateStr], lbl); delete S.dayXp[dateStr]; }
+  else S.dayXp[dateStr] = 0; // eski kun: bonusi yozib borilmagan — qayta belgilansa yana berilmaydi
 }
 
 // 📦 Bulk: shu kundagi barcha tegishli tasklarni bir bosishda bajarilgan/bajarilmagan
@@ -19410,8 +19472,8 @@ function _calDueTasksForDay(dateStr) {
   return out;
 }
 function calBulkMarkDay(dateStr, markDone) {
-  if (isDateFrozen(dateStr) || isDateOffline(dateStr)) {
-    toast('❄️ ' + (isDateFrozen(dateStr) ? t('freeze_day_label') : t('offline_day_label')) + ' — ' + _cl("bu kun neytral, qo'lda o'zgartirib bo'lmaydi", "this day is neutral and can't be changed manually", "этот день нейтральный, изменить вручную нельзя"));
+  if (isDateFrozen(dateStr)) {
+    toast('❄️ ' + t('freeze_day_label') + ' — ' + _cl("bu kun neytral, qo'lda o'zgartirib bo'lmaydi", "this day is neutral and can't be changed manually", "этот день нейтральный, изменить вручную нельзя"));
     return;
   }
   var toToggle = _calDueTasksForDay(dateStr).filter(function (x) { return markDone ? !x.done : x.done; });
@@ -19462,8 +19524,8 @@ function calToggleTaskDone(id, dateStr) {
     return;
   }
 
-  if (isDateFrozen(dateStr) || isDateOffline(dateStr)) {
-    toast('❄️ ' + (isDateFrozen(dateStr) ? t('freeze_day_label') : t('offline_day_label')) + ' — ' + _cl("bu kun neytral, qo'lda o'zgartirib bo'lmaydi", "this day is neutral and can't be changed manually", "этот день нейтральный, изменить вручную нельзя"));
+  if (isDateFrozen(dateStr)) {
+    toast('❄️ ' + t('freeze_day_label') + ' — ' + _cl("bu kun neytral, qo'lda o'zgartirib bo'lmaydi", "this day is neutral and can't be changed manually", "этот день нейтральный, изменить вручную нельзя"));
     return;
   }
 
@@ -19512,12 +19574,12 @@ function calToggleTaskDoneInternal(id, dateStr) {
   if (!S.calPinnedDates[id]) S.calPinnedDates[id] = [];
   if (S.calPinnedDates[id].indexOf(dateStr) === -1) S.calPinnedDates[id].push(dateStr);
 
-  var streakBefore = S.streak || 0;
+  var streakBefore = S.streak || 0, _dayWas = dateStr < today() && dayAllDone(dateStr);
 
   if (wasDone) {
     // ✅ → ⬜: bekor qilish.
     S.taskDoneLog[id].splice(idx, 1);
-    var takeBack = revokeTaskReward(tk, dateStr);
+    var takeBack = revokeTaskReward(tk, dateStr) + tbRevokeOnTimeBonus(tk, dateStr);
     var _f = getTaskDayFlag(id, dateStr);
     var reapplied = (_f.penaltyAmt > 0 && !_f.penaltyGiven) ? chargeTaskPenalty(tk, dateStr) : 0;
     var totalDeduct = takeBack + reapplied;
@@ -19586,6 +19648,11 @@ function calToggleTaskDoneInternal(id, dateStr) {
     }
   }
 
+  if (dateStr < today()) {
+    syncDayXp(dateStr, _dayWas);
+    if (!wasDone && tk.overdueFrom === dateStr) clearTaskPostponed(tk); // o'sha kundan qoldirilgan edi — endi kechikkan emas
+    try { if (window.xGoalLinkedTask) window.xGoalLinkedTask(tk, dateStr, !wasDone); } catch (e) {}
+  }
   recalcStreakFromLog();
   var streakAfter = S.streak || 0;
 
@@ -19661,7 +19728,7 @@ function getBadgeGroups() {
     { key: 'focus', ico: '🧘', label: function () { return t('badge_group_focus'); }, unit: function () { return t('badge_unit_days'); }, targets: T.focus, icons: ['🥉', '🥈', '🥇', '🏅', '👑'], value: function () { return getSecretBestStreak(); }, desc: function (n) { return t('badge_desc_focus').replace('{n}', n); } },
     { key: 'level', ico: '⭐', label: u('Daraja', 'Level', 'Уровень'), unit: u('daraja', 'level', 'ур.'), targets: [2, 3, 4, 5, 7], icons: ['🌱', '🌿', '🌳', '⭐', '👑'], value: function (s) { try { return getLevel(s.xp || 0).level; } catch (e) { return 1; } }, desc: function (n) { return _cl(n + '-darajaga chiqing', 'Reach level ' + n, 'Достигните ' + n + '-го уровня'); } },
     { key: 'pomo', ico: '🍅', label: u('Pomodoro', 'Pomodoro', 'Pomodoro'), unit: u('daq', 'min', 'мин'), targets: [60, 300, 1000, 3000, 10000], icons: ['🍅', '⏱️', '🕰️', '🏃', '👑'], value: function () { return badgePomoMin(); }, desc: function (n) { return _cl('Pomodoro bilan jami ' + n + ' daqiqa ishlang', 'Work ' + n + ' minutes in total with Pomodoro', 'Наработайте ' + n + ' минут с Pomodoro'); } },
-    { key: 'deep', ico: '🎯', label: u('Chuqur fokus', 'Deep focus', 'Глубокий фокус'), unit: u('daq', 'min', 'мин'), targets: [60, 300, 1000, 3000, 6000], icons: ['🎯', '🧠', '🔭', '🚀', '👑'], value: badgeDeepMin, desc: function (n) { return _cl('Fokus rejimi va App blocker fokusida jami ' + n + ' daqiqa', n + ' minutes in Focus mode and App blocker focus', n + ' минут в режиме фокуса и App blocker'); } },
+    { key: 'deep', ico: '🎯', label: u('Chuqur fokus', 'Deep focus', 'Глубокий фокус'), unit: u('daq', 'min', 'мин'), targets: [60, 300, 1000, 3000, 6000], icons: ['🎯', '🧠', '🔭', '🚀', '👑'], value: badgeDeepMin, desc: function (n) { return _cl('App blocker fokusida jami ' + n + ' daqiqa', n + ' minutes of App blocker focus', n + ' минут фокуса в App blocker'); } },
     { key: 'fg', ico: '🛡', label: u('Limitda qolish', 'Within limits', 'В пределах лимитов'), unit: u('kun', 'days', 'дн.'), targets: [1, 3, 7, 14, 30], icons: ['🛡', '🧱', '🏰', '🗿', '👑'], value: function (s) { return (s.focusgate && s.focusgate.goodDays) || 0; }, desc: function (n) { return _cl('App blocker limitlarida ' + n + ' kun qoling', 'Stay within your App blocker limits for ' + n + ' days', 'Оставайтесь в лимитах App blocker ' + n + ' дн.'); } },
     { key: 'spin', ico: '🎰', label: u('Spin', 'Spin', 'Спин'), unit: u('marta', 'spins', 'раз'), targets: [5, 25, 50, 100, 250], icons: ['🎰', '🍀', '🎲', '💫', '👑'], value: function (s) { return s.spinTotal || 0; }, desc: function (n) { return _cl(n + ' marta spin aylantiring', 'Spin ' + n + ' times', 'Крутите спин ' + n + ' раз'); } },
     { key: 'boss', ico: '🐉', label: u('Boss', 'Boss', 'Босс'), unit: u('g\'alaba', 'wins', 'побед'), targets: [1, 3, 5, 10, 20], icons: ['⚔️', '🛡️', '🐉', '🔥', '👑'], value: function (s) { return s.bossWins || 0; }, desc: function (n) { return _cl(n + ' ta bossni yenging', 'Defeat ' + n + ' bosses', 'Победите ' + n + ' боссов'); } },
@@ -20761,7 +20828,7 @@ function openTaskSheet(id, future, anchor) {
   } else if (t.skipped) {
     tiles.push(_asTile({ ic: '🔄', label: _cl('Qaytarish', 'Restore', 'Вернуть'), on: C(`unskipTask(${id})`) }));
   }
-  if (!future && !t.done) tiles.push(_asTile({ ic: '🎯', label: _cl('Fokus', 'Focus', 'Фокус'), on: C(`taskOpenFocus(${id})`) }));
+  if (!future && !t.done) tiles.push(_asTile({ ic: '🍅', label: 'Pomodoro', on: C(`taskPomo(${id})`) }));
   tiles.push(_asTile({ ic: '✏️', label: _cl('Tahrirlash', 'Edit', 'Изменить'), on: C(`editTask(${id})`) }));
   tiles.push(_asTile({ ic: '📌', label: t.pinned ? _cl('Yechish', 'Unpin', 'Открепить') : _cl('Qadash', 'Pin', 'Закрепить'), cls: t.pinned ? 'on' : '', pressed: !!t.pinned, on: C(`togglePinTask(${id})`) }));
   const subInTiles = tiles.length < 4;
@@ -26085,7 +26152,7 @@ try {
 
   // 🍅 Vazifa kartasidagi tugma: Pomodoro'ni shu vazifa amaliyligi tanlangan holda
   // "Loyihalar" bo'limida ochadi (Start bosishga tayyor, avtomatik boshlanmaydi).
-  window.pomoOpenForTask = function (taskId, ev) {
+  window.pomoOpenForTask = function (taskId, ev, stay) { // stay — ro'yxatga surilmaydi (taymer darhol boshlanadi va tepada ko'rinib turadi)
     if (ev) { ev.stopPropagation(); ev.preventDefault(); }
     var tk = (S.tasks || []).find(function (x) { return x.id === taskId || String(x.id) === String(taskId); });
     if (!tk) return;
@@ -26097,7 +26164,7 @@ try {
     try { closeAllTaskDropdowns(); } catch (e) {}
     window.pomoOpenModal(); // o'zi "Loyihalar" navini faollashtiradi va ro'yxatni chizadi
     var card = document.querySelector('#pomo-activity-list .pomo-act-card[data-act-id="' + act.id + '"]');
-    if (card) {
+    if (card && !stay) {
       try { card.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
       card.classList.remove('pomo-act-flash'); void card.offsetWidth; card.classList.add('pomo-act-flash');
       setTimeout(function () { card.classList.remove('pomo-act-flash'); }, 1600);
@@ -26289,6 +26356,8 @@ try {
     if (root.classList.contains('x-pomo-running') !== running) root.classList.toggle('x-pomo-running', running);
     if (root.classList.contains('x-pomo-break') !== brk) root.classList.toggle('x-pomo-break', brk);
     var txt = '';
+    var onT = running ? (S.tasks || []).filter(function (x) { return x.pomoActId === act.id; }).map(function (x) { return String(x.id); }) : [];
+    document.querySelectorAll('.tk-pomo-btn').forEach(function (b) { b.classList.toggle('on', onT.indexOf(b.dataset.task) !== -1); }); // qaysi vazifa ustida ishlanyapti
     try { pomoSyncHubBar(act); } catch (e) {}
     if (running) {
       txt = pomoClockTxt(act);

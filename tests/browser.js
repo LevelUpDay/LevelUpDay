@@ -22,6 +22,42 @@ async function open(o) {
 }
 const done = async (p) => { assert.deepStrictEqual(p.errs, []); await p.context().close(); };
 const TESTS = {
+  async 'o\'tgan kun: bajarildi/bajarilmadi, streak, jarima va XP qaytadi; bekor qilinsa hammasi joyiga keladi'() {
+    for (const o of [{ w: 390, touch: 1 }, { w: 1366 }]) {
+      const p = await open(o), g = (f, a) => p.evaluate(f, a);
+      await g(() => {
+        S.simple = { on: 0 }; const d = []; for (let k = 1; k <= 9; k++) d.push(addDays(today(), -k));
+        S.tasks = [1, 2, 3].map((i) => ({ id: i, name: 'V' + i, diff: 1, coins: 2, penalty: 1, repeat: i === 3 ? 'once' : 'daily', done: false, createdAt: i === 3 ? d[1] : d[8], subtasks: [] }));
+        S.taskDoneLog = { 1: d.slice(), 2: d.slice(1) }; S.taskDayFlags = {}; S.dayXp = {}; S.oncePast = []; S.coins = 100; S.xp = 500; S.bestStreak = 9;
+        chargeTaskPenalty(S.tasks[1], d[0]); recalcStreakFromLog(); save(); render();
+      });
+      const st = () => g(() => [S.coins, S.xp, S.streak, S.tasks.length, S.totalTasksDone || 0]), c0 = await st(); assert.deepStrictEqual(c0.slice(0, 3), [99, 500, 0]);
+      await p.click('.dv-go'); assert(/9/.test(await p.textContent('.dv-note'))); assert(!await p.isVisible('#daily-section'));
+      const box = (i) => p.click('#day-past [data-dvt="' + i + '"]');
+      await box(2); const c1 = await st(); assert.deepStrictEqual(c1.slice(0, 3), [102, 500 + await g(() => taskXPValue(S.tasks[1]) + XP_DAILY_100), 9]);
+      await box(2); assert.deepStrictEqual(await st(), c0); await box(2); assert.deepStrictEqual(await st(), c1); // aylanib kelganda ortiqcha hech narsa yo'q
+      await box(3); assert.deepStrictEqual(await g(() => [S.tasks.length, S.oncePast.length, S.coins]), [2, 1, 104]); // bir martalik: arxivga
+      await box(3); assert.deepStrictEqual(await st(), c1); assert(await g(() => !S.tasks.find((t) => t.id === 3).done)); await box(3);
+      await p.click('.dv-ar'); assert.strictEqual(await p.locator('#day-past .dv-card.done').count(), 2); await g((d) => { const i = document.querySelector('.dv-day input'); i.value = i.max; i.dispatchEvent(new Event('change', { bubbles: true })); }); assert(await p.isVisible('#daily-section'));
+      await p.reload(); await p.waitForFunction(() => window._appBooted); await p.waitForTimeout(1200); assert.deepStrictEqual(await g(() => [S.streak, S.oncePast.length, LUDay.cur()]), [9, 1, null]); await done(p);
+    }
+  },
+  async 'kun almashganda bajarilgan bir martalik vazifa o\'sha kunda ko\'rinadi va ro\'yxatga qaytadi'() {
+    const p = await open({}), g = (f, a) => p.evaluate(f, a);
+    await g(() => { S.simple = { on: 0 }; const y = addDays(today(), -1); S.tasks = [{ id: 7, name: 'Bir', diff: 1, coins: 2, repeat: 'once', done: true, doneDate: y, createdAt: y, subtasks: [] }, { id: 8, name: 'Kun', diff: 1, coins: 2, penalty: 1, repeat: 'daily', done: false, createdAt: y, subtasks: [] }];
+      S.taskDoneLog = { 7: [y] }; S.taskDayFlags = {}; grantTaskReward(S.tasks[0], y); S.coins = 50; S.lastDate = y; S.noOvernightPenalty = false; S.penaltyPausedUntil = null; checkReset(); render(); });
+    assert.deepStrictEqual(await g(() => [S.tasks.length, S.coins]), [1, 49]); await g(() => LUDay.go(addDays(today(), -1))); await p.click('[data-dvt="7"]');
+    assert.deepStrictEqual(await g(() => [S.tasks.length, S.tasks[1].done, S.coins, S.oncePast.length]), [2, false, 47, 0]); await p.click('[data-dvt="8"]'); assert.deepStrictEqual(await g(() => [S.coins, S.streak]), [50, 1]);
+    await g(() => { S.freezeUsedDates = [addDays(today(), -1)]; LUDay.draw(); }); assert(await p.isDisabled('[data-dvt="8"]')); await done(p);
+  },
+  async 'vazifadagi 🍅: Pomodoro shu vazifa bilan boshlanadi, Fokus rejimi yo\'q'() {
+    for (const w of [390, 1366]) {
+      const p = await open({ w, touch: w < 500 }), g = (f) => p.evaluate(f); await g(() => { S.simple = { on: 0 }; render(); });
+      const id = await g(() => +document.querySelector('.tk-pomo-btn').closest('.task-card').dataset.id); await p.click('.tk-pomo-btn >> nth=0'); await p.waitForTimeout(700);
+      assert(await p.isVisible('#pomo-modal-overlay.open')); assert.deepStrictEqual(await p.evaluate((i) => [pomoActiveAct().running, pomoActiveAct().id === S.tasks.find((t) => t.id === i).pomoActId, typeof window.xOpenFocus, document.querySelectorAll('#pmx-tools [data-a=focus]').length], id), [true, true, 'undefined', 0]);
+      await g(() => pomoCloseModal()); await p.waitForTimeout(1200); assert.strictEqual(await p.locator('.tk-pomo-btn.on').count(), 1); await done(p);
+    }
+  },
   async 'birinchi kirish savoli: reja qo\'shiladi, qayta so\'ralmaydi'() {
     const p = await open({ w: 390, ask: 1 }); await p.click('.fr-ov [data-p=sport]'); await p.waitForTimeout(500);
     assert.deepStrictEqual(await p.evaluate(() => [S.tasks.some((t) => t.sample), S.tasks.length, S.goals.length, S.firstAsk === undefined]), [false, await p.evaluate(() => LUPlus.PLANS.find((x) => x.id === 'sport').t.length), 0, true]);
@@ -332,6 +368,7 @@ const TESTS = {
 (async () => {
   await new Promise((r) => srv.listen(0, r)); url = 'http://localhost:' + srv.address().port + '/';
   br = await chromium.launch(); let bad = 0; const only = process.argv[2];
-  for (const k in TESTS) { if (only && !k.includes(only)) continue; try { await TESTS[k](); console.log('ok   ' + k); } catch (e) { bad++; console.log('XATO ' + k + '\n     ' + String(e.message).slice(0, 600)); } }
+  const [part, parts] = (process.env.PART || '0/1').split('/').map(Number); let n = 0; // tez bo'lishi uchun bo'lib yuritish: PART=0/3, 1/3, 2/3
+  for (const k in TESTS) { if (only && !k.includes(only)) continue; if (n++ % parts !== part) continue; try { await TESTS[k](); console.log('ok   ' + k); } catch (e) { bad++; console.log('XATO ' + k + '\n     ' + String(e.message).slice(0, 600)); } }
   await br.close(); srv.close(); process.exit(bad ? 1 : 0);
 })();

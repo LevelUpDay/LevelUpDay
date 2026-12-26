@@ -59,32 +59,6 @@ html.layout-desktop #ds-aside .lub-cp-btn-k { display: inline-flex; padding: 2px
 .lub-k.press { transform: translateY(2px); border-bottom-width: 1px; background: var(--accent); color: #fff; border-color: var(--accent); }
 @media (max-width: 520px) { .lub-cp-foot .lub-cp-sc { display: none; } .lub-cp-ov { padding-top: 64px; } }
 
-/* ---------- 2) Fokus — jonli karta ---------- */
-.lub-fl {
-  width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
-}
-.lub-fl-badge { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.08); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-.lub-fl-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.4); }
-.lub-fl.live .lub-fl-badge { background: rgba(239,68,68,.16); color: #fca5a5; }
-.lub-fl.live .lub-fl-dot { background: #ef4444; animation: lubLive 1.4s ease-in-out infinite; }
-.lub-fl.paused .lub-fl-badge { background: rgba(245,165,36,.16); color: #fcd34d; }
-.lub-fl.paused .lub-fl-dot { background: #f5a524; }
-@keyframes lubLive { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,.6); } 50% { box-shadow: 0 0 0 6px rgba(239,68,68,0); } }
-.lub-fl-stats { display: flex; align-items: center; gap: 14px; }
-.lub-fl-stats b { display: block; font: 800 20px Syne, sans-serif; text-align: right; font-variant-numeric: tabular-nums; }
-.lub-fl-stats span { font-size: 11px; opacity: .6; }
-.lub-fl-week { display: flex; align-items: flex-end; gap: 3px; height: 30px; }
-.lub-fl-week i { width: 6px; border-radius: 3px; background: rgba(167,139,250,.45); }
-.lub-fl-week i.td { background: #a78bfa; }
-/* Pauza tugmasi — yorliqli "pill" */
-.x-focus .x-fc-ctrl .x-fc-play {
-  width: auto; min-width: 150px; height: 60px; padding: 0 26px; border-radius: 999px;
-  display: inline-flex; align-items: center; justify-content: center; gap: 10px; font: 800 16px 'DM Sans', sans-serif;
-  box-shadow: 0 10px 30px rgba(167,139,250,.35); transition: transform .15s, box-shadow .2s;
-}
-.x-focus .x-fc-ctrl .x-fc-play:active { transform: scale(.96); }
-
 /* ---------- 3) Fikr — qayta yozish ---------- */
 .lub-rw-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 2px; }
 .lub-rw-btn, .lub-rw-undo {
@@ -151,7 +125,7 @@ textarea.lub-typing { caret-color: var(--accent); box-shadow: 0 0 0 2px color-mi
 .lub-link { background: none; border: none; padding: 4px 0; color: var(--accent); font: 600 12px 'DM Sans', sans-serif; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .lub-orb-spin, .lub-orb-it i, .lub-fl.live .lub-fl-dot { animation: none; }
+  .lub-orb-spin, .lub-orb-it i { animation: none; }
   .lub-cp, .lub-cp-ov, .lub-k { transition: none; }
 }
 

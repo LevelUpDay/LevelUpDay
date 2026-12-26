@@ -3,7 +3,7 @@
 //   ▦ Eisenhower matritsasi
 //   🔥 Yillik faollik xaritasi · 🐉 Boss janglari · 🛍 Do'kon
 //   🔗 Odatlar bog'liqligi · ⏰ Eng samarali vaqt · 📅 Oylik yakun
-//   🎯 Fokus rejimi · 😴 Uyqu · 👥 Birgalikdagi vazifa
+//   😴 Uyqu · 👥 Birgalikdagi vazifa
 //   📰 Do'stlar lentasi (Supabase: supabase/social.sql)
 // script.js dagi global funksiyalar (S, save, render, toast, _cl ...)
 // ishlatiladi; bu fayl script.js dan KEYIN yuklanadi.
@@ -1174,9 +1174,8 @@
       .filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 3);
     var bosses = (S.bossHistory || []).filter(function (b) { return b.won && b.week && b.week.slice(0, 7) === ym; }).length +
       ((S.xBoss && S.xBoss.history) || []).filter(function (b) { return b.won && b.date && b.date.slice(0, 7) === ym; }).length;
-    var focus = 0; Object.keys(S.focusLog || {}).forEach(function (k) { if (k.slice(0, 7) === ym) focus += S.focusLog[k] || 0; });
     var mood = null; try { var ms = (typeof getMoods === 'function' ? getMoods() : S.moods) || {}; var cnt = {}; Object.keys(ms).forEach(function (k) { if (k.slice(0, 7) === ym) { var m = ms[k] && (ms[k].emoji || ms[k].mood || ms[k]); if (typeof m === 'string' && m.length <= 4) cnt[m] = (cnt[m] || 0) + 1; } }); var mk = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0]; if (mk) mood = mk; } catch (e) {}
-    return { ym: ym, tasks: tasks, active: active, bestDay: bestDay, bestV: bestV, coins: coins, pomoMin: pomoMin, top: top, bosses: bosses, focus: focus, mood: mood };
+    return { ym: ym, tasks: tasks, active: active, bestDay: bestDay, bestV: bestV, coins: coins, pomoMin: pomoMin, top: top, bosses: bosses, mood: mood };
   }
   function ymShift(ym, n) { var d = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
   function ymLabel(ym) { return monthsArr()[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4); }
@@ -1196,7 +1195,6 @@
       '<div><b>' + wrapDur(s.pomoMin) + '</b><span>🍅 Pomodoro</span></div>' +
       '<div><b>' + (s.bestV || 0) + '</b><span>🚀 ' + L('eng zo\'r kun', 'best day', 'лучший день') + (s.bestDay ? ' · ' + parseD(s.bestDay).getDate() : '') + '</span></div>' +
       '<div><b>' + s.bosses + '</b><span>🐉 ' + L('boss yengildi', 'bosses beaten', 'боссов') + '</span></div>' +
-      '<div><b>' + wrapDur(s.focus) + '</b><span>🎯 ' + L('fokus', 'focus', 'фокус') + '</span></div>' +
       '</div>' +
       (s.top.length ? '<div class="x-wrap-top3"><div class="x-wrap-lbl">🏅 ' + L('Eng ko\'p bajarilganlar', 'Top habits', 'Топ привычек') + '</div>' + s.top.map(function (x, i) {
         return '<div><span>' + ['🥇', '🥈', '🥉'][i] + ' ' + (x.t.emoji || '') + ' ' + H(x.t.name) + '</span><b>×' + x.n + '</b></div>';
@@ -1252,113 +1250,6 @@
     S.xWrapShown = prev; save();
     setTimeout(function () { if (!document.querySelector('.modal-overlay.open,.x-ov')) openWrap(prev); }, 3500);
   });
-
-  // =========================================================
-  // 🎯 14. FOKUS REJIMI
-  // =========================================================
-  var FX = null;
-  function focusPickTask() {
-    var open = todaysOpenTasks(), nm = nowMin();
-    var cur = open.find(function (t) { var x = tbTime(t), a = hm2m(x.s), b = x.e ? hm2m(x.e) : a + 60; return a != null && nm >= a && nm < b; });
-    return cur || open.find(function (t) { return t.quad === 1; }) || open.find(function (t) { return t.pinned; }) || open[0] || null;
-  }
-  function openFocus(taskId, autoStart, minutes) {
-    if (FX) return;
-    var open = todaysOpenTasks();
-    var tk = taskId ? S.tasks.find(function (t) { return t.id === taskId; }) : focusPickTask();
-    if (tk && open.indexOf(tk) === -1) open.unshift(tk);
-    var ov = document.createElement('div'); ov.className = 'x-focus';
-    ov.innerHTML = '<div class="x-fc-in"><div class="x-fc-top"><span>🎯 ' + L('Fokus rejimi', 'Focus mode', 'Режим фокуса') + '</span><button class="x-fc-x" title="Esc">✕</button></div>' +
-      '<select class="x-fc-sel">' + '<option value="">— ' + L('Vazifasiz', 'No task', 'Без задачи') + ' —</option>' + open.map(function (t) { return '<option value="' + t.id + '"' + (tk && tk.id === t.id ? ' selected' : '') + '>' + H((t.emoji ? t.emoji + ' ' : '') + t.name + (t.startTime ? ' · ' + t.startTime : '')) + '</option>'; }).join('') + '</select>' +
-      '<div class="x-fc-task"></div>' +
-      '<div class="x-fc-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" class="bg"/><circle cx="60" cy="60" r="54" class="fg"/></svg><div class="x-fc-time">25:00</div><div class="x-fc-ph"></div></div>' +
-      (window.LUBlocks ? window.LUBlocks.focusLiveHtml() : '') +
-      '<div class="x-fc-presets"><button data-m="25">25m</button><button data-m="50">50m</button><button data-m="90">90m</button><button data-m="block" class="blk">' + L('Blok oxirigacha', 'Until block end', 'До конца блока') + '</button></div>' +
-      '<div class="x-fc-ctrl"><button class="x-fc-play">▶</button><button class="x-fc-reset">↺</button></div>' +
-      '<div class="x-fc-act"><button class="x-fc-done">✅ ' + L('Bajarildi', 'Done', 'Готово') + '</button><button class="x-fc-snd">🎵 ' + L('Tovushlar', 'Sounds', 'Звуки') + '</button></div>' +
-      '<div class="x-fc-quote"></div></div>';
-    document.body.appendChild(ov);
-    document.documentElement.classList.add('x-focus-on');
-    FX = { ov: ov, tk: tk, total: 25 * 60000, left: 25 * 60000, running: false, endAt: 0, timer: null, wake: null, started: 0 };
-    var Q = [L('Bitta ish. Hozir. To\'liq.', 'One thing. Now. Fully.', 'Одно дело. Сейчас. Полностью.'), L('Telefonni chetga qo\'ying 📵', 'Put your phone away 📵', 'Отложите телефон 📵'),
-      L('Kichik qadamlar katta natija beradi', 'Small steps, big results', 'Маленькие шаги — большой результат'), L('Boshlash — eng qiyin qismi. Siz allaqachon boshladingiz!', 'Starting is the hardest part — you already did!', 'Начать — самое трудное. Вы уже начали!')];
-    ov.querySelector('.x-fc-quote').textContent = Q[Math.floor(Math.random() * Q.length)];
-    var setTask = function (t) {
-      FX.tk = t;
-      ov.querySelector('.x-fc-task').innerHTML = t ? '<b>' + H((t.emoji ? t.emoji + ' ' : '') + t.name) + '</b>' + (tbTime(t).s ? '<span>' + tbTime(t).s + (tbTime(t).e ? '–' + tbTime(t).e : '') + '</span>' : '') : '';
-      ov.querySelector('.x-fc-done').style.display = t ? '' : 'none';
-      var bl = ov.querySelector('[data-m="block"]'); bl.style.display = (t && tbTime(t).s) ? '' : 'none';
-    };
-    setTask(tk);
-    var draw = function () {
-      var left = FX.running ? Math.max(0, FX.endAt - Date.now()) : FX.left;
-      var m = Math.floor(left / 60000), s = Math.floor(left % 60000 / 1000);
-      ov.querySelector('.x-fc-time').textContent = pad2(m) + ':' + pad2(s);
-      var fg = ov.querySelector('.fg'), C = 2 * Math.PI * 54;
-      fg.style.strokeDasharray = C; fg.style.strokeDashoffset = C * (1 - left / FX.total);
-      if (!window.LUBlocks) ov.querySelector('.x-fc-play').textContent = FX.running ? '⏸' : '▶'; // aks holda blocks.js yorliqli tugma chizadi
-      ov.querySelector('.x-fc-ph').textContent = FX.running ? L('diqqat...', 'focusing...', 'фокус...') : (left < FX.total ? L('pauza', 'paused', 'пауза') : '');
-      try { document.title = (FX.running ? '🎯 ' + pad2(m) + ':' + pad2(s) + ' · ' : '') + 'LevelUpDay'; } catch (e) {}
-      try { if (window.LUBlocks) window.LUBlocks.focusLiveUpdate(ov, { running: FX.running, left: left, total: FX.total, started: FX.started }); } catch (e) {}
-      try { if (window.LUFocusBus) { window.LUFocusBus.sync('focusmode', FX.running ? FX.endAt : 0, FX.tk ? FX.tk.name : ''); window.LUFocusBus.badge(ov.querySelector('.x-fc-in'), FX.running, 'focusmode'); } } catch (e) {}
-      if (FX.running && left <= 0) finish();
-    };
-    // 🔗 Focusgate: fokus ishlayotganda dasturlar bloklanadi
-    var fgSync = function () { try { if (window.LUFocusBus) window.LUFocusBus.sync('focusmode', FX && FX.running ? FX.endAt : 0, FX && FX.tk ? FX.tk.name : ''); } catch (e) {} };
-    var credit = function () {
-      fgSync();
-      if (!FX.started) return;
-      var mins = Math.round((Date.now() - FX.started) / 60000); FX.started = 0;
-      if (mins < 1) return;
-      S.focusLog = S.focusLog || {}; S.focusLog[today()] = (S.focusLog[today()] || 0) + mins; save();
-    };
-    var finish = function () {
-      FX.running = false; FX.left = 0; credit(); clearInterval(FX.timer);
-      try { SFX.firework(); } catch (e) {}
-      try { if (typeof window.pomoPlaySound === 'function') window.pomoPlaySound(); } catch (e) {}
-      var msg = '🎯 ' + L('Fokus sessiyasi tugadi!', 'Focus session complete!', 'Сессия фокуса завершена!');
-      toast(msg); try { tkShowNotification(msg, FX.tk ? FX.tk.name : ''); } catch (e) {}
-      if (Math.round(FX.total / 60000) >= 25 && S.xFocusBonus !== today()) { S.xFocusBonus = today(); addCoins(1, '🎯 ' + L('Fokus sessiyasi', 'Focus session', 'Сессия фокуса')); toast('🎯 +1 🪙'); save(); }
-      draw();
-    };
-    var setDur = function (min) { if (FX.running) { credit(); } FX.running = false; FX.total = FX.left = Math.max(1, min) * 60000; draw(); };
-    ov.querySelectorAll('.x-fc-presets button').forEach(function (b) {
-      b.onclick = function () {
-        ov.querySelectorAll('.x-fc-presets button').forEach(function (z) { z.classList.toggle('on', z === b); });
-        if (b.dataset.m === 'block') { var _x = tbTime(FX.tk), e = _x.e ? hm2m(_x.e) : hm2m(_x.s) + 60; setDur(Math.max(1, e - nowMin())); }
-        else setDur(+b.dataset.m);
-      };
-    });
-    ov.querySelector('[data-m="25"]').classList.add('on');
-    ov.querySelector('.x-fc-play').onclick = function () {
-      if (FX.running) { FX.left = Math.max(0, FX.endAt - Date.now()); FX.running = false; credit(); }
-      else { if (FX.left <= 0) FX.left = FX.total; FX.endAt = Date.now() + FX.left; FX.running = true; FX.started = Date.now(); }
-      fgSync();
-      draw();
-    };
-    ov.querySelector('.x-fc-reset').onclick = function () { if (FX.running) credit(); FX.running = false; FX.left = FX.total; draw(); };
-    ov.querySelector('.x-fc-sel').onchange = function () { var id = +this.value; setTask(id ? S.tasks.find(function (t) { return t.id === id; }) : null); };
-    ov.querySelector('.x-fc-done').onclick = function () { if (FX.tk && !FX.tk.done) { toggleTask(FX.tk.id); } closeFocus(); try { showTab('tasks'); window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} };
-    ov.querySelector('.x-fc-snd').onclick = function () { try { openFocusPlayer(); } catch (e) { toast('🎵 —'); } };
-    ov.querySelector('.x-fc-x').onclick = closeFocus;
-    FX.onKey = function (e) { if (e.key === 'Escape' && !document.querySelector('.modal-overlay.open')) { e.stopPropagation(); closeFocus(); } else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); ov.querySelector('.x-fc-play').click(); } };
-    document.addEventListener('keydown', FX.onKey, true);
-    FX.timer = setInterval(draw, 250); draw();
-    if (minutes > 0) { ov.querySelectorAll('.x-fc-presets button').forEach(function (z) { z.classList.remove('on'); }); setDur(minutes); }
-    if (autoStart) ov.querySelector('.x-fc-play').click();
-    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { if (FX) FX.wake = w; }).catch(function () {}); } catch (e) {}
-    requestAnimationFrame(function () { ov.classList.add('open'); });
-  }
-  function closeFocus() {
-    if (!FX) return;
-    try { if (window.LUFocusBus) window.LUFocusBus.sync('focusmode', 0); } catch (e) {}
-    if (FX.running && FX.started) { var mins = Math.round((Date.now() - FX.started) / 60000); if (mins >= 1) { S.focusLog = S.focusLog || {}; S.focusLog[today()] = (S.focusLog[today()] || 0) + mins; save(); } }
-    clearInterval(FX.timer); document.removeEventListener('keydown', FX.onKey, true);
-    try { FX.wake && FX.wake.release(); } catch (e) {}
-    var ov = FX.ov; FX = null; ov.classList.remove('open'); setTimeout(function () { ov.remove(); }, 200);
-    document.documentElement.classList.remove('x-focus-on');
-    try { document.title = 'LevelUpDay'; } catch (e) {}
-  }
 
   // =========================================================
   // 😴 15. UYQU — necha soat uxlagani (yagona manba: S.health[YYYY-MM-DD].sleep)
@@ -2943,7 +2834,6 @@
   };
   window.xOpenMatrix = safe(openMatrix);
   window.xOpenWrap = safe(function (ym) { openWrap(ym); });
-  window.xOpenFocus = safe(function (id, autoStart, minutes) { openFocus(id, autoStart, minutes); });
   window.xSleepSet = safe(sleepSet);
   window.xOpenHub = function (sec) { if (sec) S.xHubSec = sec; showTab('hub'); };
   // 🛍 Do'konni ochib, kerakli mahsulotga aylantirish (Sozlamalardagi qulflangan dizayn/effektdan)
@@ -4827,15 +4717,15 @@
   }
 
   // ---------- 🔗 Vazifa bajarilsa — odat belgilanadi ----------
-  window.xGoalLinkedTask = function (task) {
+  window.xGoalLinkedTask = function (task, ds, dn) { // ds, dn — o'tgan kun belgilanganda (sana, bajarildimi)
     if (!task) return;
-    var d = today(), changed = false; // vazifa bugun bajarildi — odat ham bugunga belgilanadi
+    var d = ds || today(), changed = false, done = ds ? dn : task.done; // vazifa qaysi kunga bajarilsa — odat ham o'sha kunga belgilanadi
     (S.goals || []).forEach(function (g) {
       if (g.linkTask == null || String(g.linkTask) !== String(task.id) || g.archived) return;
       var chk = !!(g.daysChecked && g.daysChecked[d]);
       if (!g.autoLinked) g.autoLinked = {};
-      if (task.done && !chk && isGoalDueOnDate(g, d) && !goalIsPaused(g)) { _goalToggleDateCore(g, d); g.autoLinked[d] = 1; changed = true; toast('🔗 ' + (g.emoji || '🎯') + ' ' + g.name + ' ✓'); }
-      else if (!task.done && chk && g.autoLinked[d]) { _goalToggleDateCore(g, d); delete g.autoLinked[d]; changed = true; }
+      if (done && !chk && isGoalDueOnDate(g, d) && !goalIsPaused(g)) { _goalToggleDateCore(g, d); g.autoLinked[d] = 1; changed = true; toast('🔗 ' + (g.emoji || '🎯') + ' ' + g.name + ' ✓'); }
+      else if (!done && chk && g.autoLinked[d]) { _goalToggleDateCore(g, d); delete g.autoLinked[d]; changed = true; }
     });
     if (changed) { try { save(); renderGoals(); } catch (e) {} }
   };
@@ -4999,7 +4889,7 @@
     if (bar._last !== h) { bar.innerHTML = h; bar._last = h; }
     var tl = document.getElementById('pmx-tools');
     if (!tl) { tl = document.createElement('div'); tl.id = 'pmx-tools'; tl.className = 'pmx-tools'; panel.insertBefore(tl, bar.nextSibling); tl.addEventListener('click', onBarClick); }
-    var th = [['cal', '📊', L('Statistika', 'Stats', 'Статистика')], ['stats', '📈', L('Tahlil', 'Insights', 'Анализ')], ['live', '👥', L('Do\'stlar', 'Friends', 'Друзья')], ['noise', '🎚', L('Shovqin', 'Noise', 'Шум')], ['ach', '🏅', L('Yutuqlar', 'Badges', 'Награды')], ['focus', '🧘', L('Fokus', 'Focus', 'Фокус')]]
+    var th = [['cal', '📊', L('Statistika', 'Stats', 'Статистика')], ['stats', '📈', L('Tahlil', 'Insights', 'Анализ')], ['live', '👥', L('Do\'stlar', 'Friends', 'Друзья')], ['noise', '🎚', L('Shovqin', 'Noise', 'Шум')], ['ach', '🏅', L('Yutuqlar', 'Badges', 'Награды')]]
       .map(function (x) { return '<button type="button" data-a="' + x[0] + '"' + (x[0] === 'noise' && NZ.on ? ' class="on"' : '') + '><span>' + x[1] + '</span>' + x[2] + (x[0] === 'live' ? '<em id="pmx-live-n">' + (LIVE.list.length || '') + '</em>' : '') + '</button>'; }).join('');
     if (tl._last !== th) { tl.innerHTML = th; tl._last = th; }
   }
@@ -5008,7 +4898,6 @@
     var a = el.getAttribute('data-a');
     if (a === 'goal') askGoal();
     else if (a === 'cal') window.pomoNavStats();
-    else if (a === 'focus') { window.pomoCloseModal(); window.xOpenFocus(); }
     else if (a === 'plan') askPlan();
     else if (a === 'stats') openStats();
     else if (a === 'live') openLive();
@@ -5969,7 +5858,7 @@
     try {
       rows.forEach(function (r) {
         var t = T(r.t.id); if (!t || t.isFrozen || doneOn(t, r.d) === want) return;
-        if (r.d < td() && (isDateFrozen(r.d) || isDateOffline(r.d))) return;
+        if (r.d < td() && isDateFrozen(r.d)) return;
         if (want && r.d === td() && t.skipped) unskipTask(t.id);
         if (want) { _suppressAutoParentComplete = true; try { subs(t, r.d).forEach(function (s) { if (!subtaskDoneOnDate(t.id, s.id, r.d) && !s.skipped) toggleSubtask(t.id, s.id, r.d, true); }); } finally { _suppressAutoParentComplete = false; } }
         if (r.d === td() || (r.d > td() && single(t))) toggleTaskInternal(t.id); else calToggleTaskDoneInternal(t.id, r.d);

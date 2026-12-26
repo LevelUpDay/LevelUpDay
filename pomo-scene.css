@@ -140,7 +140,7 @@ html #pomo-modal-box #pomo-manage-panel { background: none !important; border: 0
 #pomo-modal-box #pmx-bar .pmx-goal, #pomo-modal-box #pmx-bar .pmx-plan { background: var(--surface); border-radius: 16px; min-height: 62px; }
 #pomo-modal-box #pmx-bar .pmx-plan { justify-content: center; } #pomo-modal-box #pmx-bar .pmx-goal { flex: 1.35; }
 #pomo-modal-box #pmx-bar small { font-size: 12px; }
-#pomo-modal-box .pmx-tools { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; overflow: visible; }
+#pomo-modal-box .pmx-tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; overflow: visible; }
 #pomo-modal-box .pmx-tools button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 2px 8px; border-radius: 14px; background: var(--surface); font: 600 11px 'DM Sans', sans-serif; min-width: 0; }
 #pomo-modal-box .pmx-tools button span { font-size: 17px; line-height: 1; } #pomo-modal-box .pmx-tools button.on { border-color: var(--accent); }
 #pmx-live-n { position: absolute; top: 5px; right: 6px; min-width: 15px; padding: 0 4px; border-radius: 9px; background: var(--accent); color: #fff; font: 700 10px/15px 'DM Sans', sans-serif; } #pmx-live-n:empty { display: none; }
@@ -180,7 +180,7 @@ html.layout-mobile #pomo-modal-box #pomo-manage-panel { overflow: visible; paddi
 html.layout-mobile #pomo-modal-box:not(.pomo-immersive) #pv-ring { width: min(64vw, 260px); }
 html.layout-mobile #pomo-modal-box:not(.pomo-immersive) #pomo-hero #pomo-hero-clock { font-size: min(17vw, 70px); } html.layout-mobile #pomo-modal-box:not(.pomo-immersive) #pomo-hero #pomo-hero-clock.long { font-size: min(13vw, 54px); }
 html.layout-mobile #pomo-modal-box #pomo-ambient-bubble { left: 12px; max-width: calc(100% - 126px); }
-@media (max-width: 1000px) { html.layout-desktop .pv-body { grid-template-columns: minmax(0, 1fr) 330px; } .pv-keys { display: none; } #pomo-modal-box .pmx-tools { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 1000px) { html.layout-desktop .pv-body { grid-template-columns: minmax(0, 1fr) 330px; } .pv-keys { display: none; } }
 @media (max-width: 720px) { html.layout-desktop .pv-body { display: block; overflow-y: auto; } html.layout-desktop #pomo-modal-box #pomo-manage-panel { overflow: visible; margin-top: 14px; } }
 @media (max-height: 620px) { #pomo-modal-box #pomo-tree { display: none; } }
 @media (prefers-reduced-motion: reduce) { #pv-ring .pv-fl { transition: none; } #pomo-activity-list.pv-hint { animation: none; outline: 3px solid var(--accent); } }

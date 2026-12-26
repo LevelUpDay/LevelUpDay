@@ -72,7 +72,7 @@
   }
 
   // ---------- Surish ----------
-  var g = null, swiped = 0, SKIP = 'input, textarea, select, a, .subtask-wrap, .bulk-mode, .future-readonly';
+  var g = null, swiped = 0, SKIP = 'input, textarea, select, a, .subtask-wrap, .bulk-mode, .future-readonly, .dv-card';
   function start(e) {
     g = null; if (!on() || e.touches.length !== 1) return;
     var c = e.target.closest && e.target.closest('#view-tasks .task-card'), t = e.touches[0];
@@ -109,7 +109,7 @@
     if (!on() || !e.target.closest) return;
     var c = e.target.closest('#view-tasks .task-card'); if (!c) return;
     if (Date.now() - swiped < 350) { e.preventDefault(); e.stopPropagation(); return; }
-    if (c.classList.contains('bulk-mode') || !e.target.closest('.task-info') || e.target.closest('button, a, input, label, img, [onclick]')) return;
+    if (c.classList.contains('bulk-mode') || c.classList.contains('dv-card') || !e.target.closest('.task-info') || e.target.closest('button, a, input, label, img, [onclick]')) return;
     var b = c.querySelector('.tk-more'); if (b) b.click(); // kartaning istalgan joyi — amallar
   }, true);
 

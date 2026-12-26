@@ -2,7 +2,6 @@
    🧱 BLOCKS — React Bits Pro bloklaridan ilhomlangan vanilla-JS qismlar:
      Bento 21 — Command palette: butun ilova bo'yicha qidiruv (Ctrl+K, "/")
                 va "o'zi bosiladigan" klaviatura tugmalari
-     Bento 14 — Fokus rejimi: jonli taymer kartasi (extras.js openFocus bilan)
      Bento 10 — Fikr-mulohaza: qoralamani tartiblab ustidan yozib chiqish
      Bento 2  — Admin: analitika grafigi + sanab chiquvchi KPI
      Stats 14 — Statistika: sparkline va o'zgarish (delta) kartalari
@@ -67,7 +66,6 @@
       ['voice', '🎤', [L('Ovoz bilan vazifa qo\'shish', 'Add a task by voice', 'Добавить задачу голосом')], A, 'voice ovoz mikrofon gapirish speech голос микрофон', function () { if (LUPlus.hasVoice) LUPlus.voice(); else openModal(); }],
       ['add-goal', '🎯', [L('Yangi maqsad qo\'shish', 'Add new goal', 'Добавить цель')], A, 'add goal maqsad yangi цель добавить', go('goals', function () { openGoalModal(); })],
       ['add-reward', '🎁', [L('Yangi mukofot qo\'shish', 'Add new reward', 'Добавить награду')], A, 'add reward mukofot sovga награда', go('rewards', function () { toggleAddReward(); })],
-      ['focus', '⏱', [L('Fokus rejimini boshlash', 'Start focus mode', 'Режим фокуса')], A, 'focus fokus timer taymer diqqat фокус таймер', function () { window.xOpenFocus && window.xOpenFocus(); }],
       ['pomo', '🍅', ['Pomodoro'], A, 'pomodoro pomo tomato timer taymer помидор', function () { pomoOpenModal(); }],
       ['sounds', '🎶', [L('Fokus tovushlari', 'Focus sounds', 'Звуки фокуса')], A, 'music sound musiqa tovush rain yomgir звук музыка', function () { openFocusPlayer(); }],
       ['wheel', '🎡', [L('Nimadan boshlay? (vazifa g\'ildiragi)', 'What first? (task wheel)', 'С чего начать? (колесо задач)')], A, 'wheel spin random task tasodifiy vazifa gildirak aylantirish tanlash колесо случайная задача', function () { window.LUWheel.open(); }],
@@ -360,7 +358,7 @@
     if (k === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !CP) {
       var t = e.target, tag = t && t.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
-      if (document.querySelector('.modal-overlay.open, .x-ov, .x-focus, #welcome-survey-modal')) return;
+      if (document.querySelector('.modal-overlay.open, .x-ov, #welcome-survey-modal')) return;
       e.preventDefault(); openPalette();
     }
   }, true);
@@ -387,39 +385,6 @@
     // Spin tugmasidan keyin (kompyuterda o'ng panelda — Spin ostida to'rtburchak quti)
     var spin = $('header-spin-btn');
     if (spin && spin.parentNode === host) host.insertBefore(b, spin.nextSibling); else host.appendChild(b);
-  }
-
-  /* ============================================================
-     2) BENTO 14 — Fokus rejimi jonli kartasi (extras.js chaqiradi)
-     ============================================================ */
-  function focusTodayMin() { try { return (S.focusLog || {})[today()] || 0; } catch (e) { return 0; } }
-  function focusWeek() { var log = {}; try { log = S.focusLog || {}; } catch (e) {} return daysBack(7).map(function (d) { return log[d] || 0; }); }
-  function focusLiveHtml() {
-    var w = focusWeek(), mx = Math.max.apply(null, w.concat([25]));
-    return '<div class="lub-fl">' +
-      '<div class="lub-fl-badge"><i class="lub-fl-dot"></i><span class="lub-fl-st">' + H(L('Tayyor', 'Ready', 'Готов')) + '</span></div>' +
-      '<div class="lub-fl-stats"><div><b class="lub-fl-today">' + focusTodayMin() + '</b><span>' + H(L('daqiqa bugun', 'min today', 'мин сегодня')) + '</span></div>' +
-      '<div class="lub-fl-week" aria-hidden="true">' + w.map(function (v, i) { return '<i style="height:' + Math.max(8, v / mx * 100) + '%"' + (i === 6 ? ' class="td"' : '') + '></i>'; }).join('') + '</div></div>' +
-      '</div>';
-  }
-  // har kadrda: holat (live/pauza), progress, bugungi daqiqa
-  function focusLiveUpdate(ov, st) {
-    if (!ov) return;
-    var box = ov.querySelector('.lub-fl'); if (!box) return;
-    box.classList.toggle('live', !!st.running);
-    box.classList.toggle('paused', !st.running && st.left < st.total && st.left > 0);
-    var s = box.querySelector('.lub-fl-st');
-    s.textContent = st.running ? L('Jonli', 'Live', 'В эфире') : (st.left <= 0 ? L('Tugadi', 'Done', 'Готово') : st.left < st.total ? L('Pauza', 'Paused', 'Пауза') : L('Tayyor', 'Ready', 'Готов'));
-    var extra = st.running && st.started ? Math.floor((Date.now() - st.started) / 60000) : 0;
-    box.querySelector('.lub-fl-today').textContent = focusTodayMin() + extra;
-    var play = ov.querySelector('.x-fc-play');
-    if (play) {
-      var lbl = st.running ? L('Pauza', 'Pause', 'Пауза') : (st.left < st.total && st.left > 0 ? L('Davom etish', 'Resume', 'Продолжить') : L('Boshlash', 'Start', 'Старт'));
-      var ic = st.running ? '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>'
-        : '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>';
-      var key = st.running ? 'p' : 's';
-      if (play._k !== key + lbl) { play._k = key + lbl; play.innerHTML = ic + '<span>' + H(lbl) + '</span>'; play.setAttribute('aria-label', lbl); }
-    }
   }
 
   /* ============================================================
@@ -564,7 +529,7 @@
     days.forEach(function (d, i) { idx[d] = i; });
     try { var dl = S.taskDoneLog || {}; Object.keys(dl).forEach(function (id) { (dl[id] || []).forEach(function (d) { if (idx[d] != null) tasks[idx[d]]++; }); }); } catch (e) {}
     try { (S.tarix || []).forEach(function (it) { if (it && it.amount > 0 && idx[it.date] != null) coins[idx[it.date]] += it.amount; }); } catch (e) {}
-    try { var fl = S.focusLog || {}; days.forEach(function (d, i) { focus[i] = fl[d] || 0; }); } catch (e) {}
+    try { (window.pomoGetLogs ? window.pomoGetLogs() : []).forEach(function (l) { if (l && idx[l.date] != null) focus[idx[l.date]] += (l.durationMs || 0) / 60000; }); } catch (e) {}
     try { var hs = S.health || {}; days.forEach(function (d, i) { var v = hs[d] && hs[d].sleep; sleep[i] = v ? +v : 0; }); } catch (e) {}
     return { tasks: tasks, coins: coins, focus: focus, sleep: sleep };
   }
@@ -599,7 +564,7 @@
     box.innerHTML =
       statCard('✅', L('Bajarilgan vazifalar', 'Tasks done', 'Выполнено задач'), s.tasks, function (v) { return String(Math.round(v)); }, '#34D399') +
       statCard('🪙', L('Topilgan tanga', 'Coins earned', 'Заработано монет'), s.coins, function (v) { return String(Math.round(v)); }, '#F5A623') +
-      statCard('⏱', L('Fokus vaqti', 'Focus time', 'Время фокуса'), s.focus, function (v) { var m = Math.round(v); return m >= 60 ? Math.floor(m / 60) + L(' soat ', 'h ', ' ч ') + (m % 60) + L(' daq', 'm', ' мин') : m + L(' daq', ' min', ' мин'); }, '#A78BFA') +
+      statCard('🍅', 'Pomodoro', s.focus, function (v) { var m = Math.round(v); return m >= 60 ? Math.floor(m / 60) + L(' soat ', 'h ', ' ч ') + (m % 60) + L(' daq', 'm', ' мин') : m + L(' daq', ' min', ' мин'); }, '#A78BFA') +
       statCard('😴', L('O\'rtacha uyqu', 'Avg sleep', 'Средний сон'), s.sleep, function (v) { return v ? (Math.round(v * 10) / 10) + L(' soat', ' h', ' ч') : '—'; }, '#60A5FA', true);
   }
 
@@ -726,7 +691,6 @@
 
   window.LUBlocks = {
     openPalette: openPalette, closePalette: closePalette,
-    focusLiveHtml: focusLiveHtml, focusLiveUpdate: focusLiveUpdate,
     polishText: polishText, mountFeedbackRewrite: mountFeedbackRewrite,
     adminHeroHtml: adminHeroHtml, bindAdminHero: bindAdminHero,
     renderStatCards: renderStatCards, orbitHtml: orbitHtml,
