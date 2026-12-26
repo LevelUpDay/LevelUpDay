@@ -22,6 +22,25 @@ async function open(o) {
 }
 const done = async (p) => { assert.deepStrictEqual(p.errs, []); await p.context().close(); };
 const TESTS = {
+  async 'profil: kalendar yo\'q, bo\'limlar almashadi, tungi/yorug\' tugmasi, hech narsa yo\'qolmagan, 3 dizayn/3 til'() {
+    for (const o of [{ w: 360, touch: 1 }, { w: 390, touch: 1 }, { w: 1110 }, { w: 1366 }]) {
+      const p = await open(o), g = (f, a) => p.evaluate(f, a);
+      await g(() => { S.simple = { on: 0 }; S.coins = 1234567; S.xp = 45000; S.profile.targetSubjects = ['ielts', 'sat', 'cefr']; LUSimple.tick(); save(); });
+      for (const lay of [2, 3, 4]) for (const lang of ['uz', 'en', 'ru']) {
+        await g(([l, x]) => { S.profile.language = x; LULayout2.set(l); applyLanguage(); render(); showTab('profile'); }, [lay, lang]); await p.waitForFunction((x) => LU_LANG === x, lang); await p.waitForTimeout(200);
+        for (const t of ['overview', 'stats', 'badges', 'settings']) {
+          await p.click('.profile-subtab-btn[data-subtab=' + t + ']'); await p.waitForTimeout(60);
+          assert.deepStrictEqual(await g((t) => [[...document.querySelectorAll('.profile-subtab-panel')].filter((e) => e.offsetParent).map((e) => e.id).join(), document.documentElement.scrollWidth <= innerWidth, [...document.querySelectorAll('.profile-subtab-btn b, .pf-btn')].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent).join()], t), ['profile-subtab-' + t, true, ''], o.w + '/' + lay + lang + t);
+        }
+      }
+      await p.click('.profile-subtab-btn[data-subtab=overview]');
+      assert.deepStrictEqual(await g(() => ['calendar-section', 'goals-calendar-section', 'cal-grid', 'gcal-grid'].filter((i) => document.getElementById(i))), []);
+      assert.deepStrictEqual(await g(() => ['#profile-subtab-overview :is(#level-panel)', '#profile-subtab-overview #x-achwall', '#profile-subtab-overview #mood-tracker-btn', '#profile-subtab-overview #freeze-card', '#profile-subtab-overview #ielts-countdown-card-cefr', '#profile-subtab-stats #pomo-stats-card', '#profile-subtab-settings #pf-danger', '.pf-sync'].filter((q) => !document.querySelector(q))), []);
+      const was = await g(() => [document.body.classList.contains('light'), document.getElementById('pf-theme').textContent]); await p.click('#pf-theme'); const now = await g(() => [document.body.classList.contains('light'), document.getElementById('pf-theme').textContent]); assert(was[0] !== now[0] && was[1] !== now[1]);
+      const n = await g(() => S.freezeCount || 0); await g(() => { S.freezeCount = 1; renderProfile(); }); await p.click('#freeze-use-btn'); assert(await g(() => isDateFrozen(today())));
+      await g(() => { openGoalCalendar && 1; showTab('goals'); showTab('calendar'); }); assert.strictEqual(await g(() => document.documentElement.dataset.tab), 'tasks'); await done(p);
+    }
+  },
   async 'kun qatori: yonidagi joy bo\'sh turmaydi (2/4 — tezkor tugmalar, 3 — qidiruv), tor ekranda chiqib ketmaydi'() {
     for (const lay of [2, 3, 4]) {
       const p = await open({ w: 1366 }), g = (f, a) => p.evaluate(f, a);

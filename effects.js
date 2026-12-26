@@ -472,7 +472,7 @@
   // =========================================================
   // 8) Spotlight — hover qilingan karta ustiga bitta fixed qatlam: radial yorug'lik + chegara nuri
   // =========================================================
-  var SPOT_SEL = '.task-card, .settings-sub-card, .settings-info-card, .pc-card, .xst-card, .x-card, .quests-card, #calendar-section, #goals-calendar-section, .lu-card, .x-sec, .sh-it, .stat, .th-it, .fd-card, [data-spot]';
+  var SPOT_SEL = '.task-card, .settings-sub-card, .settings-info-card, .pc-card, .xst-card, .x-card, .quests-card, .lu-card, .x-sec, .sh-it, .stat, .th-it, .fd-card, [data-spot]';
   var SL = { on: false, el: null, card: null, x: 0, y: 0, raf: 0 };
   function slBuild() {
     if (SL.el) return SL.el;

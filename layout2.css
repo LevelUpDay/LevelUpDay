@@ -101,18 +101,6 @@ html[data-lay="2"] .task-list > :not(.task-card) { grid-column: 1 / -1; }
 html[data-lay="2"] .task-list > .task-card { margin: 0; min-width: 0; padding: 16px 18px; }
 
 /* ---------- Profil ---------- */
-html:is([data-lay="2"], [data-lay="4"]).layout-desktop #view-profile:not([style*="none"]) { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--l2-gap); }
-html:is([data-lay="2"], [data-lay="4"]).layout-desktop #view-profile > * { grid-column: 1 / -1; margin-top: 0 !important; margin-bottom: 0 !important; min-width: 0; }
-html:is([data-lay="2"], [data-lay="4"]).layout-desktop #view-profile > #profile-header-row { grid-column: span 7; padding: 22px 24px !important; }
-html:is([data-lay="2"], [data-lay="4"]).layout-desktop #view-profile > #pf-quick { grid-column: span 5; grid-template-columns: 1fr 1fr; gap: var(--l2-gap); }
-html:is([data-lay="2"], [data-lay="4"]).layout-desktop #view-profile > #profile-subtabs { padding: 5px !important; }
-html:is([data-lay="2"], [data-lay="4"]).layout-desktop .profile-subtab-btn { padding: 10px 12px !important; font-size: 13px !important; }
-html:is([data-lay="2"], [data-lay="4"]).layout-desktop #profile-subtab-overview:not([style*="none"]) { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--l2-gap); align-items: stretch; }
-html:is([data-lay="2"], [data-lay="4"]).layout-desktop #profile-subtab-overview > * { grid-column: 1 / -1; margin: 0 !important; min-width: 0; box-sizing: border-box; }
-html:is([data-lay="2"], [data-lay="4"]).layout-desktop #profile-subtab-overview > #x-achwall { grid-column: span 8; }
-html:is([data-lay="2"], [data-lay="4"]).layout-desktop #profile-subtab-overview > #mood-tracker-btn { grid-column: span 4; border-radius: var(--l2-r) !important; }
-html:is([data-lay="2"], [data-lay="4"]).layout-desktop #profile-subtab-overview > :is(#calendar-section, #goals-calendar-section) { grid-column: span 6; }
-html:is([data-lay="2"], [data-lay="4"]).layout-desktop #profile-subtab-overview > [id^="ielts-countdown-card"] { grid-column: span 4; }
 html:is([data-lay="2"], [data-lay="4"]).layout-desktop #profile-subtab-settings:not([style*="none"]) { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: var(--l2-gap); }
 html:is([data-lay="2"], [data-lay="4"]).layout-desktop #profile-subtab-settings > * { margin: 0 !important; min-width: 0; }
 html:is([data-lay="2"], [data-lay="4"]).layout-desktop #profile-subtab-settings > :is(#xst-bar, #settings-panel) { grid-column: 1 / -1; }
@@ -150,7 +138,6 @@ html:is([data-lay="2"], [data-lay="4"]).layout-desktop .x-bossr-grid { grid-temp
 /* ---------- Telefon: 2 ustunli kartalar (qolgani phone.css da) ---------- */
 @media (max-width: 640px) {
   html:is([data-lay="2"], [data-lay="4"]).layout-mobile { --l2-gap: 10px; }
-  html:is([data-lay="2"], [data-lay="4"]).layout-mobile .pf-quick { grid-template-columns: 1fr 1fr; gap: 10px; }
   html:is([data-lay="2"], [data-lay="4"]).layout-mobile #rewards-grid.rw-list { grid-template-columns: 1fr 1fr; }
   html:is([data-lay="2"], [data-lay="4"]).layout-mobile #rewards-grid > .rw-card { padding: 12px; }
   html:is([data-lay="2"], [data-lay="4"]).layout-mobile #rewards-grid .rw-actions { flex-direction: column; display: flex; align-items: stretch; }

@@ -164,21 +164,6 @@ html[data-lay="3"] .x-hub-tools { grid-template-columns: repeat(3, minmax(0, 1fr
 /* Maqsadlar, sandiq */
 html[data-lay="3"] .chest-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; } html[data-lay="3"] .chest-list > :not(.chest-item) { grid-column: 1 / -1; }
 
-/* Profil: chapda men, o'ngda bo'limlar */
-@media (min-width: 1240px) {
-  html[data-lay="3"].layout-desktop #view-profile:not([style*="none"]) { display: grid !important; grid-template-columns: 290px minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: var(--l3-g) 22px; align-items: start; }
-  html[data-lay="3"].layout-desktop #view-profile > * { grid-column: 2; margin: 0 !important; min-width: 0; }
-  html[data-lay="3"].layout-desktop #view-profile > :is(#profile-header-row, #pf-quick, #level-panel) { grid-column: 1; }
-  html[data-lay="3"].layout-desktop #view-profile > #profile-header-row { grid-row: 1; } html[data-lay="3"].layout-desktop #view-profile > #pf-quick { grid-row: 2; grid-template-columns: 1fr 1fr; } html[data-lay="3"].layout-desktop #view-profile > #level-panel { grid-row: 3 / span 2; }
-  html[data-lay="3"].layout-desktop #profile-header-row { flex-direction: column !important; align-items: stretch !important; gap: 14px !important; }
-  html[data-lay="3"].layout-desktop #profile-header-info { flex-direction: column !important; gap: 10px !important; text-align: center !important; width: 100%; }
-  html[data-lay="3"].layout-desktop :is(#profile-name-big, #profile-country-big) { text-align: center; justify-content: center; }
-  html[data-lay="3"].layout-desktop #profile-header-goal-widget { flex: none !important; justify-content: center !important; margin: 0 !important; } html[data-lay="3"].layout-desktop #profile-header-goal-widget:empty { display: none !important; } html[data-lay="3"].layout-desktop #profile-header-goal-widget > div { flex: 1 1 100%; max-width: none !important; box-sizing: border-box; }
-  html[data-lay="3"].layout-desktop #profile-header-text { width: 100%; min-width: 0; } html[data-lay="3"].layout-desktop #profile-header-row :is(#profile-subjects-badges, #profile-edit-row) { justify-content: center !important; }
-  html[data-lay="3"].layout-desktop #view-profile > #profile-subtabs { grid-row: 1; align-self: start; }
-  html[data-lay="3"].layout-desktop #view-profile > .profile-subtab-panel { grid-row: 1 / span 4; margin-top: 60px !important; }
-}
-
 /* ---------- Telefon (tuzilishi phone.css da) ---------- */
 @media (max-width: 640px) {
   html[data-lay="3"] { --l3-g: 12px; }

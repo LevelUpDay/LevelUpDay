@@ -4481,7 +4481,7 @@
   var COLORS = ['', '#7C5CFC', '#34D399', '#F5A623', '#F87171', '#60A5FA', '#EC4899', '#22D3EE'];
   function G(id) { return (S.goals || []).find(function (x) { return String(x.id) === String(id); }); }
   function tk() { return goalDay(); }
-  function rerender() { try { save(); } catch (e) {} try { renderGoals(); } catch (e) {} try { renderGoalsCalendar(); } catch (e) {} try { render(); } catch (e) {} }
+  function rerender() { try { save(); } catch (e) {} try { renderGoals(); } catch (e) {} try { render(); } catch (e) {} }
   function modal(html, cls) {
     var ov = document.createElement('div'); ov.className = 'x-ov gx-ov';
     ov.innerHTML = '<div class="x-box ' + (cls || '') + '" role="dialog" aria-modal="true"><button class="x-close" aria-label="close">✕</button>' + html + '</div>';
@@ -5853,7 +5853,7 @@
   }
   // Ko'p vazifa: har biri uchun alohida oyna, toast va chizish bo'lmaydi
   function bulkSet(rows, want) {
-    var n = 0, W = ['render', 'save', 'toast', 'confetti', 'renderStats', 'renderBadges', 'renderCalendar', 'showDayDetail', 'showUndoToast'], keep = {}, done = [];
+    var n = 0, W = ['render', 'save', 'toast', 'confetti', 'renderStats', 'renderBadges', 'showUndoToast'], keep = {}, done = [];
     W.forEach(function (k) { keep[k] = window[k]; window[k] = function () {}; });
     try {
       rows.forEach(function (r) {
@@ -6073,7 +6073,7 @@
     'x-push-card': 'notif', 'x-tg-card': 'notif', 'x-ci-card': 'notif',
     'interface-settings-card': 'look', 'layout-settings-card': 'look', 'sound-audio-settings-card': 'look',
     'subtask-settings-card': 'tasks', 'gamification-rules-card': 'tasks', 'kb-settings-card': 'tasks',
-    'data-backup-section': 'data', 'frozen-tasks-panel': 'data',
+    'data-backup-section': 'data', 'frozen-tasks-panel': 'data', 'pf-danger': 'data',
     'friends-settings-card': 'more', 'exam-results-settings-card': 'more', 'ops-promo-card': 'more',
     'feedback-settings-card': 'more', 'x-install-settings': 'more'
   };

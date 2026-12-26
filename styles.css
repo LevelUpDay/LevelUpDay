@@ -72,7 +72,6 @@
   body.light .empty      { color:var(--text-dim); }
   body.light .r-btn      { color:var(--text-muted); }
   body.light .r-name     { color:var(--text); }
-  body.light .cal-day    { color:var(--text); }
 
   /* MOOD TRACKER */
   .mood-pick-btn { width:44px;height:44px;border-radius:var(--radius-md);border:2px solid var(--border);background:var(--surface);font-size:var(--fs-2xl);cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center; }
@@ -1160,7 +1159,6 @@
     .progress-wrap { padding: 12px 14px; margin-bottom: 16px; }
     .tabs { flex-wrap: nowrap !important; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); }
     .tabs::-webkit-scrollbar { display: none; }
-    #profile-subtabs::-webkit-scrollbar { display: none; }
     .tab { padding: 8px 14px; font-size:var(--fs-xs); white-space: nowrap; flex-shrink: 0; }
     /* Compact mobile task card */
     .task-card { padding: 11px 12px; border-radius:var(--radius-md); }
@@ -1595,30 +1593,6 @@
      Endi: katta avatar chapda, ism/davlat/fanlar/Tahrirlash o'ng tomonda,
      gorizontal qatorda joylashadi — shu bilan avatar ham kattaroq bo'ladi,
      ham joy tejaladi. */
-  html.layout-desktop #profile-header-row {
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    padding: 18px 16px !important;
-    text-align: left !important;
-  }
-  html.layout-desktop #profile-header-info {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    gap: 16px !important;
-    text-align: left !important;
-    flex: 0 0 auto !important;
-    min-width: 0 !important;
-  }
-  html.layout-desktop #profile-header-goal-widget { display: flex !important; flex: 1 !important; justify-content: flex-end !important; min-width: 0 !important; margin-left: 16px !important; }
-  html.layout-desktop #profile-header-text { min-width: 0 !important; }
-  html.layout-desktop #profile-avatar { width: 76px !important; height: 76px !important; font-size:var(--fs-3xl) !important; margin: 0 !important; border-width: 3px !important; flex-shrink: 0 !important; }
-  html.layout-desktop #profile-name-big { font-size:var(--fs-lg) !important; margin-bottom: 3px !important; }
-  html.layout-desktop #profile-country-big { font-size:var(--fs-xs) !important; margin-top: 0 !important; }
-  html.layout-desktop #profile-subjects-badges { justify-content: flex-start !important; margin-top: 6px !important; }
-  html.layout-desktop #profile-edit-row { justify-content: flex-start !important; margin-top: 8px !important; }
-  html.layout-desktop .profile-subtab-btn { padding: 5px 10px !important; font-size:var(--fs-2xs) !important; }
   html.layout-desktop #settings-accordion-btn { padding: 8px 10px !important; font-size:var(--fs-xs) !important; }
 
   /* -- Kenglik 1100px+ bo'lsa: haqiqiy 3-ustunli, doimiy (fixed) sidebar/aside -- */
@@ -2727,48 +2701,6 @@ html.layout-desktop #ds-aside .gems-text { font-size: var(--fs-xs) !important; }
 /* ============================================================
    👤 PROFIL — tartiblangan va chiroyli ko'rinish
    ============================================================ */
-#profile-header-row {
-  flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; gap: 16px !important;
-  padding: 18px !important; border-radius: var(--radius-lg) !important; margin-bottom: 12px !important;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, transparent), rgba(56,189,248,0.06)) !important;
-  border: 1px solid var(--border) !important; min-height: 0 !important;
-}
-#profile-header-info { display: flex !important; align-items: center; gap: 16px; text-align: left !important; flex: 1; min-width: 0; }
-#profile-header-info #profile-avatar { width: 76px !important; height: 76px !important; flex-shrink: 0; margin: 0 !important; }
-#profile-header-text { min-width: 0; }
-#profile-name-big { margin: 0 !important; text-align: left; overflow-wrap: anywhere; }
-#profile-country-big { text-align: left; }
-#profile-subjects-badges, #profile-edit-row { justify-content: flex-start !important; }
-#profile-edit-row { margin-top: 8px !important; }
-
-.pf-sync { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 48px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
-.pf-sync:hover { border-color: var(--accent); } .pf-sync b { flex: 1; font-weight: 700; } .pf-sync small { font-size: 12px; color: var(--text-muted); }
-.pf-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
-.pf-q {
-  padding: 10px 8px; border-radius: var(--radius-md); text-align: center; min-width: 0;
-  background: var(--surface); border: 1px solid var(--border);
-}
-.pf-q-icon { font-size: 18px; line-height: 1; }
-.pf-q-val { font-family: 'Syne', sans-serif; font-weight: 800; font-size: var(--fs-md); color: var(--text); margin-top: 4px; white-space: nowrap; }
-.pf-q-val small { font-size: var(--fs-2xs); color: var(--text-muted); font-weight: 600; }
-.pf-q-label { font-size: var(--fs-3xs, 10px); color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pf-q-coins .pf-q-val { color: var(--gold); }
-.pf-q-gems .pf-q-val { color: #38BDF8; }
-.pf-q-streak .pf-q-val { color: #FB923C; }
-.pf-q-level .pf-q-val { color: var(--accent); }
-.pf-q-bar { height: 4px; border-radius: 99px; background: var(--surface2); overflow: hidden; margin: 5px 4px 0; }
-.pf-q-bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), #38BDF8); border-radius: 99px; }
-@media (max-width: 380px) { .pf-quick { grid-template-columns: repeat(2, 1fr); } }
-
-/* Ichki tablar — segment ko'rinishi */
-#profile-subtabs {
-  padding: 4px; gap: 4px !important; border-radius: var(--radius-full); background: var(--surface2);
-  border: 1px solid var(--border); scrollbar-width: none; position: sticky; top: 6px; z-index: 6;
-}
-#profile-subtabs::-webkit-scrollbar { display: none; }
-#profile-subtabs .profile-subtab-btn { flex: 1 0 auto !important; border: none !important; background: transparent; padding: 8px 12px; font-size: var(--fs-sm); }
-#profile-subtabs .profile-subtab-btn.active { background: var(--accent) !important; color: #fff !important; box-shadow: 0 4px 12px var(--accent-glow); }
-
 /* Statistika: KPI + bir xil kartalar, kompyuterda 2 ustun */
 .pf-kpis { grid-template-columns: repeat(2, 1fr) !important; }
 .pf-kpis > div { border-radius: var(--radius-md) !important; }
@@ -3135,37 +3067,7 @@ body.light .undo-toast { background: #fff; }
 .dm-tasks-lbl { font-size: var(--fs-xs); color: var(--text-muted); font-weight: 600; }
 .dm-tasks textarea { width: 100%; box-sizing: border-box; padding: 10px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface2); color: var(--text); font: inherit; font-size: var(--fs-sm); resize: vertical; }
 
-/* 📅 Kalendar — yumshoq katakchalar */
-#cal-grid { gap: 5px !important; }
-.calx-day { --cc: transparent; position: relative; box-sizing: border-box; width: 100%; height: 52px !important; max-height: none !important; min-height: 0 !important; aspect-ratio: auto !important; padding: 0 !important; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; overflow: hidden;
-  background: color-mix(in srgb, var(--cc) 18%, var(--surface2)); border: 1.5px solid color-mix(in srgb, var(--cc) 55%, transparent); transition: transform .12s; }
-.calx-day:not(.future):hover { transform: translateY(-1px); }
-.calx-day.future { background: var(--surface2); border-color: transparent; opacity: .45; }
-#cal-grid > .calx-pad { height: 52px; }
-/* Maqsadlar kalendarlari — barcha kataklar bir xil balandlikda */
-#gcal-grid > *, #goal-cal-grid > * { aspect-ratio: auto !important; max-height: none !important; height: 46px; box-sizing: border-box; }
-.calx-day.empty { background: var(--surface2); border-color: transparent; opacity: .55; }
-.calx-day.today { box-shadow: 0 0 0 2px var(--accent); }
-.calx-day.perfect { background: color-mix(in srgb, var(--cc) 30%, var(--surface2)); }
-.calx-day.in-range { box-shadow: 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--surface2)); }
-
-/* 📆 Yillik heatmap (GitHub-uslubidagi) — renderCalYearView() */
-.caly-mrow { display: grid; grid-auto-flow: column; grid-template-rows: 12px; gap: 2px; margin-bottom: 3px; width: max-content; }
-.caly-mlabel { font-size: 9px; color: var(--text-dim); line-height: 12px; white-space: nowrap; }
-.caly-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 10px); gap: 2px; width: max-content; }
-.caly-cell { width: 10px; height: 10px; border-radius: 2px; cursor: pointer; }
-.caly-cell.caly-empty { background: transparent !important; cursor: default; }
-.caly-cell:hover:not(.caly-empty) { outline: 1.5px solid var(--text); outline-offset: 1px; }
-.calx-num { font-size: var(--fs-xs); font-weight: 700; color: var(--text); line-height: 1; }
-.calx-day.future .calx-num, .calx-day.empty .calx-num { color: var(--text-dim); font-weight: 500; }
-.calx-coin { font-size: 8.5px; line-height: 1; font-weight: 700; color: var(--green, #34D399); }
-.calx-coin.neg { color: var(--red, #F87171); }
-.calx-bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--cc); border-radius: 0 3px 0 0; }
-.calx-mood { position: absolute; top: 1px; right: 2px; font-size: 12px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.5)); }
-.calx-sum { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 6px; background: none !important; padding: 0 !important; }
-.calx-sum > div { background: var(--surface2); border-radius: 12px; padding: 8px 4px; text-align: center; }
-.calx-sum b { display: block; font-family: Syne, sans-serif; font-size: var(--fs-base); color: var(--text); }
-.calx-sum span { font-size: 10px; color: var(--text-muted); font-weight: 500; }
+#goal-cal-grid > * { aspect-ratio: auto !important; max-height: none !important; height: 46px; box-sizing: border-box; }
 
 /* ✨ Kayfiyat kundaligi — yangi ko'rinish */
 #mood-cal-grid { gap: 5px !important; }

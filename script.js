@@ -2406,11 +2406,7 @@ function applyLanguage() {
   try { if (typeof updateOnceTaskExpiryUI === 'function') updateOnceTaskExpiryUI(); } catch (e) {}
   // 🍅 Pomodoro Tarix bo'limi ochiq bo'lsa, uning matnlari ham yangi tilda qayta chizilsin
   try { if (typeof window.pomoRenderHistoryIfOpen === 'function') window.pomoRenderHistoryIfOpen(); } catch(e) {}
-  // Kalendar hafta-kunlari sarlavhasi va oy xulosasi ham til o'zgarganda
-  // darhol yangi tilda qayta chizilsin (ilgari bular hardcoded edi).
-  try { if (typeof renderCalendar === 'function' && document.getElementById('cal-grid')) renderCalendar(); } catch(e) {}
-  // Maqsadlar kalendari ham til o'zgarganda qayta chizilsin
-  try { if (typeof renderGoalsCalendar === 'function' && document.getElementById('gcal-grid')) renderGoalsCalendar(); } catch(e) {}
+  try { updateThemeToggleUI(); } catch (e) {}
   // 👥 Do'stlar modali ochiq bo'lsa, uning matnlari ham yangi tilda qayta chizilsin
   try {
     var frOverlay = document.getElementById('friends-modal-overlay');
@@ -3397,7 +3393,7 @@ function useFreezeToday() {
     S.freezeUsedDates.splice(idx, 1);
     S.freezeCount = (S.freezeCount || 0) + 1;
     recalcStreakFromLog();
-    save(); render(); renderProfile(); renderCalendar();
+    save(); render(); renderProfile();
     toast('↩️ ' + t('freeze_cancel_toast'));
     try { SFX.click(); } catch (e) {}
     return;
@@ -3406,7 +3402,7 @@ function useFreezeToday() {
   S.freezeCount--;
   S.freezeUsedDates.push(td);
   recalcStreakFromLog();
-  save(); render(); renderProfile(); renderCalendar();
+  save(); render(); renderProfile();
   toast('❄️ ' + t('freeze_used_toast'));
   try { SFX.click(); } catch (e) {}
 }
@@ -5344,7 +5340,6 @@ function _ludClaimRollover(day, pen, logs, tries) {
 var _editingTaskId = null;
 // Kalendar orqali tahrirlash boshlanganda shu yerga sana yoziladi — tahrirlash
 // oynasi saqlangach (yoki bekor qilingach) o'sha kun detaliga qaytish uchun.
-var _calReopenDate = null;
 
 function openModal(e) {
   if (e) { e.preventDefault(); e.stopPropagation(); }
@@ -5409,7 +5404,7 @@ function editTask(id) {
   document.getElementById('modal-overlay').classList.add('open');
   setTimeout(()=>document.getElementById('m-name').focus(),150);
 }
-function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); _editingTaskId = null; _calReopenDate = null; }
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); _editingTaskId = null; }
 
 // Close on overlay click (only if clicking the overlay itself, not modal)
 document.addEventListener('DOMContentLoaded', function() {
@@ -5657,14 +5652,8 @@ function saveTask() {
       try { refreshStalePenaltyAmts(S.taskDayFlags && S.taskDayFlags[tk.id], tk); } catch (e) {}
     }
     _editingTaskId = null;
-    var _reDate = _calReopenDate;
     save(); render(); closeModal();
     toast(t('task_updated_toast'));
-    if (_reDate) {
-      showTab('profile');
-      renderCalendar();
-      showDayDetail(_reDate);
-    }
     return;
   }
 
@@ -6834,15 +6823,14 @@ function renderProfileQuick() {
   var lv = getLevel(S.xp || 0);
   var span = Math.max(1, (lv.max || 1) - (lv.min || 0) + 1);
   var pct = Math.max(0, Math.min(100, Math.round(((S.xp || 0) - (lv.min || 0)) / span * 100)));
-  var tile = function (cls, icon, val, label) {
-    return '<div class="pf-q ' + cls + '"><div class="pf-q-icon">' + icon + '</div><div class="pf-q-val">' + val + '</div><div class="pf-q-label">' + label + '</div></div>';
+  var tile = function (icon, val, label, tip) {
+    return '<div class="pf-q"' + (tip ? ' title="' + tip + '"' : '') + '><b>' + icon + ' ' + val + '</b><span>' + label + '</span></div>';
   };
   box.innerHTML =
-    tile('pf-q-coins', '🪙', S.coins || 0, _cl('Tanga', 'Coins', 'Монеты')) +
-    tile('pf-q-gems', '💎', S.gems || 0, _cl('Olmos', 'Gems', 'Алмазы')) +
-    tile('pf-q-streak', '🔥', (S.streak || 0) + '<small> / ' + (S.bestStreak || S.streak || 0) + '</small>', _cl('Streak / rekord', 'Streak / best', 'Серия / рекорд')) +
-    '<div class="pf-q pf-q-level"><div class="pf-q-icon">' + lv.icon + '</div><div class="pf-q-val">Lv ' + lv.level + '</div>' +
-      '<div class="pf-q-bar"><div style="width:' + pct + '%"></div></div><div class="pf-q-label">' + (S.xp || 0) + ' XP</div></div>' +
+    '<div class="pf-lv"><span><b>' + lv.icon + ' ' + esc(levelName(lv)) + '</b><small>Lv ' + lv.level + ' · ' + (S.xp || 0) + ' XP</small></span><div class="pf-q-bar"><div style="width:' + pct + '%"></div></div></div>' +
+    tile('🪙', S.coins || 0, _cl('Tanga', 'Coins', 'Монеты')) +
+    tile('💎', S.gems || 0, _cl('Olmos', 'Gems', 'Алмазы')) +
+    tile('🔥', (S.streak || 0) + '<small> / ' + (S.bestStreak || S.streak || 0) + '</small>', _cl('Streak', 'Streak', 'Серия'), _cl('Hozirgi / rekord', 'Current / best', 'Текущая / рекорд')) +
     '<button type="button" class="pf-sync" onclick="LUAccount.open(\'status\')"><span aria-hidden="true">☁️</span><b>' + _cl('Sinxronlash va akkaunt', 'Sync & account', 'Синхронизация и аккаунт') + '</b><small id="pf-sync-st"></small></button>';
   renderSyncPill();
   var g = document.getElementById('stats-gems'); if (g) g.textContent = (S.gems || 0) + ' 💎';
@@ -6855,8 +6843,10 @@ function showProfileSubtab(name) {
     var panel = document.getElementById('profile-subtab-'+n);
     if (panel) panel.style.display = (n===name) ? '' : 'none';
     var btn = document.querySelector('.profile-subtab-btn[data-subtab="'+n+'"]');
-    if (btn) btn.className = 'tab profile-subtab-btn'+(n===name?' active':'');
+    if (btn) { btn.className = 'tab profile-subtab-btn'+(n===name?' active':''); btn.setAttribute('aria-current', n===name ? 'page' : 'false'); }
   });
+  var pv = document.getElementById('view-profile');
+  if (pv) { pv.setAttribute('data-sub', name); if (pv.getBoundingClientRect().top < 0) window.scrollTo(0, 0); }
   // Statistika bo'limiga o'tilganda Pomodoro grafigini qayta chizamiz —
   // panel avval display:none bo'lgani uchun canvas kengligi 0 bo'lishi mumkin edi.
   if (name === 'stats' && typeof pomoStatsRender === 'function') pomoStatsRender();
@@ -6885,10 +6875,10 @@ function showTab(tab) {
   if (tab !== 'reyting') { stopReytingCountdown(); stopReytingAutoRefresh(); }
   if(tab==='rewards') renderRewards();
   if(tab==='spin') renderSpin();
-  if(tab==='profile') { renderProfile(); renderStats(); renderCalendar(); try{renderGoalsCalendar();}catch(e){} renderIeltsCountdown(); }
+  if(tab==='profile') { renderProfile(); renderStats(); renderIeltsCountdown(); }
   if(tab==='tarix') renderTarix();
   if(tab==='secret') openSecretTab();
-  if(tab==='goals') { checkNotifBar(); renderGoals(); renderGoalsCalendar(); }
+  if(tab==='goals') { checkNotifBar(); renderGoals(); }
   if(tab==='reyting') renderReyting();
   if(tab==='chest') renderChest();
   // Fonda yuklanadigan qismga (luNeed) yuklanmasidan oldin kirildi — kelgach chizamiz
@@ -6905,7 +6895,7 @@ function showTab(tab) {
   if(tab==='hub' && typeof window.xRenderHub==='function') window.xRenderHub();
   if(tab==='blocker' && typeof window.xRenderBlocker==='function') window.xRenderBlocker();
   if(tab==='stats') { showTab('profile'); return; }
-  if(tab==='calendar') { showTab('profile'); return; }
+  if(tab==='calendar') { showTab('tasks'); return; }
   try { if (typeof window._ludRoute === 'function') window._ludRoute(tab); } catch (e) {} // 🧭 manzil: /LevelUpDay/<bo'lim>
 }
 
@@ -7449,14 +7439,6 @@ function closeAllSubtaskDropdowns() {
   document.querySelectorAll('.subtask-dots-btn.active').forEach(function(b){ b.classList.remove('active'); });
 }
 
-function refreshCalDetailIfOpen() {
-  var detail = document.getElementById('cal-detail');
-  if (!detail || detail.style.display === 'none') return;
-  var ds = detail.dataset.openDate;
-  if (!ds) return;
-  renderDayDetailContent(ds);
-}
-
 function toggleSubtaskDropdown(taskId, subId, btnEl, ev, ctx) {
   if (ev) { ev.stopPropagation(); ev.preventDefault(); }
   var menu = document.getElementById('subtask-dd-' + (ctx||'') + taskId + '-' + subId);
@@ -7687,7 +7669,6 @@ function saveSubtaskModal() {
     sub.dueDate = stDueDate;
     try { refreshStalePenaltyAmts(S.subtaskDayFlags && S.subtaskDayFlags[sub.id], sub); } catch (e) {}
     save(); render();
-    refreshCalDetailIfOpen();
     closeSubtaskModal();
     toast(t('subtask_updated_toast'));
     return;
@@ -7770,7 +7751,6 @@ function extractSubtaskToTask(taskId, subId) {
   subs.splice(idx, 1);
   ensureFullTaskOrder();
   save(); render();
-  refreshCalDetailIfOpen();
   toast(t('subtask_extracted_toast'));
 }
 
@@ -7870,7 +7850,6 @@ function toggleSubtask(taskId, subId, dateStr, silent) {
 
   if (!silent) {
     save(); render();
-    refreshCalDetailIfOpen();
   }
 }
 
@@ -7882,7 +7861,6 @@ function skipSubtask(taskId, subId) {
   sub.skipped = true; sub.skippedDate = today();
   if (sub.repeat === 'interval') { sub.nextDate = addDays(today(), Number(sub.interval)||1); }
   save(); render();
-  refreshCalDetailIfOpen();
   toast(t('subtask_skipped_toast'));
 }
 
@@ -7894,7 +7872,6 @@ function unskipSubtask(taskId, subId) {
   sub.skipped = false; sub.skippedDate = null;
   if (sub.repeat === 'interval') { sub.nextDate = today(); }
   save(); render();
-  refreshCalDetailIfOpen();
   toast(t('subtask_unskipped_toast'));
 }
 
@@ -7952,7 +7929,6 @@ function moveSubtaskToTrash(taskId, subId) {
   });
   subs.splice(idx, 1);
   save(); render();
-  refreshCalDetailIfOpen();
   renderTrashList();
 }
 
@@ -12543,7 +12519,6 @@ function showProfileEdit() {
     updateIeltsTabVisibility();
     renderProfile();
     renderStats();
-    renderCalendar();
     renderIeltsCountdown();
     renderIeltsTab();
     var _reytingViewEl = document.getElementById('view-reyting');
@@ -14029,7 +14004,6 @@ function _rstPerform(doCoins, doStats, doTasks, examTypes, doDiary) {
   if (typeof renderTaskList === 'function') renderTaskList();
   if (typeof renderRewards === 'function') renderRewards();
   if (typeof renderGoals === 'function') renderGoals();
-  if (typeof renderGoalsCalendar === 'function' && document.getElementById('gcal-grid')) renderGoalsCalendar();
   if (typeof renderChest === 'function') renderChest();
   if (typeof renderSecretContent === 'function' && typeof _secretUnlocked !== 'undefined' && _secretUnlocked) renderSecretContent();
   if (examTypes && examTypes.length) {
@@ -15361,7 +15335,7 @@ function saveGoal() {
     S.goals.push(_ng);
     toast(emoji + t('gm_added_toast'));
   }
-  save(); closeGoalModal(); renderGoals(); renderGoalsCalendar();
+  save(); closeGoalModal(); renderGoals();
   try { scheduleGoalReminders(); } catch (e) {}
 }
 
@@ -15443,7 +15417,7 @@ function goalCheckToday(id) {
   }
   if (result.justCompleted) toast('🏆 ' + g.emoji + ' ' + t('goal_completed'));
 
-  save(); renderGoals(); renderGoalsCalendar(); render();
+  save(); renderGoals(); render();
 }
 
 var _goalCalId = null, _goalCalYear = null, _goalCalMonth = null;
@@ -15602,254 +15576,6 @@ function renderGoalCalendar() {
   }
 }
 
-var _gCalYear = new Date().getFullYear();
-var _gCalMonth = new Date().getMonth();
-
-function goalsCalPrevMonth() {
-  _gCalMonth--;
-  if (_gCalMonth < 0) { _gCalMonth = 11; _gCalYear--; }
-  renderGoalsCalendar();
-  if (typeof _calSyncMonths === 'function') _calSyncMonths(_gCalYear, _gCalMonth, 'goals');
-}
-function goalsCalNextMonth() {
-  _gCalMonth++;
-  if (_gCalMonth > 11) { _gCalMonth = 0; _gCalYear++; }
-  renderGoalsCalendar();
-  if (typeof _calSyncMonths === 'function') _calSyncMonths(_gCalYear, _gCalMonth, 'goals');
-}
-function goalsCalGoToday() {
-  var d = new Date();
-  _gCalYear = d.getFullYear();
-  _gCalMonth = d.getMonth();
-  renderGoalsCalendar();
-  if (typeof _calSyncMonths === 'function') _calSyncMonths(_gCalYear, _gCalMonth, 'goals');
-}
-
-function renderGoalsCalDayHeaders() {
-  var el = document.getElementById('gcal-day-headers');
-  if (!el) return;
-  var shortDays = getShortDaysArr();
-  var mondayFirstOrder = [1,2,3,4,5,6,0];
-  var html = '';
-  for (var i = 0; i < mondayFirstOrder.length; i++) {
-    var dow = mondayFirstOrder[i];
-    var isSunday = dow === 0;
-    html += '<div style="text-align:center;font-size:var(--fs-3xs);color:' +
-      (isSunday ? 'var(--accent)' : 'var(--text-dim)') + ';padding:3px 0">' + esc(shortDays[dow]) + '</div>';
-  }
-  el.innerHTML = html;
-}
-
-function getGoalsDayStats(dateStr) {
-  var due = 0, done = 0;
-  (S.goals || []).forEach(function(g) {
-    if (g.startDate && dateStr < g.startDate) return;
-    if (!isGoalDueOnDate(g, dateStr)) return;
-    due++;
-    if (g.daysChecked && g.daysChecked[dateStr]) done++;
-  });
-  return { due: due, done: done };
-}
-
-function renderGoalsCalendar() {
-  if (!document.getElementById("gcal-grid")) return;
-  var label = document.getElementById('gcal-month-label');
-  if (label) label.textContent = getMonthsFullArr()[_gCalMonth] + ' ' + _gCalYear;
-
-  renderGoalsCalDayHeaders();
-
-  var grid = document.getElementById('gcal-grid');
-  if (!grid) return;
-  grid.innerHTML = '';
-
-  var detail = document.getElementById('gcal-detail');
-  if (detail) detail.style.display = 'none';
-
-  var firstDay = new Date(_gCalYear, _gCalMonth, 1).getDay();
-  var startOffset = (firstDay === 0) ? 6 : firstDay - 1;
-  var daysInMonth = new Date(_gCalYear, _gCalMonth + 1, 0).getDate();
-  var todayStr = today();
-
-  for (var i = 0; i < startOffset; i++) {
-    var empty = document.createElement('div');
-    empty.style.cssText = 'aspect-ratio:1;max-height:48px;';
-    grid.appendChild(empty);
-  }
-
-  for (var day = 1; day <= daysInMonth; day++) {
-    var dateStr = getDateStr(_gCalYear, _gCalMonth, day);
-    var isFuture = dateStr > todayStr;
-    var isToday = dateStr === todayStr;
-
-    var stats = isFuture ? { due: 0, done: 0 } : getGoalsDayStats(dateStr);
-
-    var bg, opacity = '1';
-    if (isFuture) {
-      bg = 'transparent'; opacity = '0.35';
-    } else if (stats.due === 0) {
-      bg = 'var(--surface2)'; opacity = '0.5';
-    } else {
-      var pct = stats.done / stats.due;
-      if (pct >= 1)      bg = '#34D399';
-      else if (pct > 0)  bg = '#F5A623';
-      else               bg = '#F87171';
-    }
-
-    var cell = document.createElement('div');
-    cell.dataset.date = dateStr;
-    cell.style.cssText =
-      'aspect-ratio:1;max-height:48px;border-radius:var(--radius-sm);background:' + bg +
-      ';opacity:' + opacity +
-      ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:var(--fs-2xs);font-weight:600' +
-      ';color:' + (bg === 'transparent' || bg === 'var(--surface2)' ? 'var(--text-dim)' : 'rgba(0,0,0,0.75)') +
-      ';cursor:' + (isFuture ? 'default' : 'pointer') +
-      ';transition:transform 0.15s;position:relative;' +
-      (isToday ? 'box-shadow:0 0 0 2px var(--accent);' : '');
-
-    var dayNumEl = document.createElement('span');
-    dayNumEl.style.cssText = 'line-height:1';
-    dayNumEl.textContent = day;
-    cell.appendChild(dayNumEl);
-
-    if (!isFuture && stats.due > 0) {
-      var miniEl = document.createElement('span');
-      miniEl.style.cssText = 'font-size:7px;line-height:1;font-weight:700;opacity:0.85';
-      miniEl.textContent = stats.done + '/' + stats.due;
-      cell.appendChild(miniEl);
-      cell.title = stats.done + '/' + stats.due;
-    }
-
-    if (!isFuture) {
-      cell.tabIndex = 0;
-      cell.setAttribute('role', 'button');
-      cell.setAttribute('aria-label', dateStr + (stats.due > 0 ? ', ' + stats.done + '/' + stats.due : ''));
-
-      cell.addEventListener('click', function(e) {
-        var ds = e.currentTarget.dataset.date;
-        showGoalsDayDetail(ds);
-        grid.querySelectorAll('[data-date]').forEach(function(c) { c.style.outline = ''; });
-        e.currentTarget.style.outline = '2px solid var(--accent)';
-        e.currentTarget.style.outlineOffset = '2px';
-      });
-      cell.addEventListener('mouseenter', function(e) { if(!e.currentTarget.style.outline) e.currentTarget.style.transform='scale(1.12)'; });
-      cell.addEventListener('mouseleave', function(e) { e.currentTarget.style.transform=''; });
-      cell.addEventListener('keydown', function(e) {
-        var dayCells = Array.prototype.slice.call(grid.querySelectorAll('[data-date]'));
-        var idx = dayCells.indexOf(e.currentTarget);
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); }
-        else if (e.key === 'ArrowRight') { e.preventDefault(); if (dayCells[idx+1]) dayCells[idx+1].focus(); }
-        else if (e.key === 'ArrowLeft')  { e.preventDefault(); if (dayCells[idx-1]) dayCells[idx-1].focus(); }
-        else if (e.key === 'ArrowDown')  { e.preventDefault(); if (dayCells[idx+7]) dayCells[idx+7].focus(); }
-        else if (e.key === 'ArrowUp')    { e.preventDefault(); if (dayCells[idx-7]) dayCells[idx-7].focus(); }
-      });
-    }
-
-    grid.appendChild(cell);
-  }
-}
-
-function toggleGoalsCalDetail() {
-  var body  = document.getElementById('gcal-detail-body');
-  var arrow = document.getElementById('gcal-detail-arrow');
-  if (!body) return;
-  var isOpen = body.style.display !== 'none';
-  body.style.display  = isOpen ? 'none' : '';
-  if (arrow) arrow.style.transform = isOpen ? '' : 'rotate(90deg)';
-}
-
-function renderGoalsDayDetailContent(dateStr) {
-  var detail = document.getElementById('gcal-detail');
-  var title  = document.getElementById('gcal-detail-title');
-  var list   = document.getElementById('gcal-detail-list');
-  if (!detail || !title || !list) return;
-
-  var d = new Date(dateStr + 'T00:00:00');
-  var dayName = getDaysArr()[d.getDay()];
-  title.textContent = dayName + ', ' + d.getDate() + ' ' + getMonthsArr()[d.getMonth()] + ' ' + d.getFullYear();
-
-  var html = '';
-  var anyGoal = false, totalCount = 0, doneCount = 0;
-
-  (S.goals || []).forEach(function(g) {
-    if (g.startDate && dateStr < g.startDate) return;
-    if (!isGoalDueOnDate(g, dateStr)) return;
-    anyGoal = true;
-
-    var checked = !!(g.daysChecked && g.daysChecked[dateStr]);
-    totalCount++;
-    if (checked) doneCount++;
-
-    var icon  = checked ? '✅' : '⬜';
-    var coins = checked ? ('+' + g.coins + ' 🪙') : '';
-
-    html +=
-      '<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;background:color-mix(in srgb, var(--accent) 8%, transparent);border:1px solid color-mix(in srgb, var(--accent) 25%, transparent);border-radius:var(--radius-sm)">' +
-        '<button onclick="gcalToggleGoal(' + g.id + ',\'' + dateStr + '\')" title="' + esc(t('goal_check_done_today')) + '" ' +
-          'style="background:none;border:none;padding:0;margin:0;cursor:pointer;font-size:var(--fs-md);flex-shrink:0;line-height:1">' + icon + '</button>' +
-        '<span style="flex:1;font-size:var(--fs-sm);color:var(--text)">' + esc(g.emoji||'🎯') + ' ' + esc(g.name) + '</span>' +
-        '<span style="font-size:var(--fs-xs);color:#F5A623;font-weight:600">' + coins + '</span>' +
-      '</div>';
-  });
-
-  if (!anyGoal) {
-    html = '<div style="color:var(--text-dim);font-size:var(--fs-sm);text-align:center;padding:12px">' + esc(t('goals_cal_day_empty')) + '</div>';
-  }
-
-  list.innerHTML = html;
-
-  var progressEl = document.getElementById('gcal-detail-progress');
-  if (progressEl) {
-    if (anyGoal) {
-      progressEl.textContent = doneCount + '/' + totalCount;
-      progressEl.style.color = doneCount === totalCount ? '#34D399' : 'var(--text-dim)';
-    } else {
-      progressEl.textContent = '';
-    }
-  }
-}
-
-function showGoalsDayDetail(dateStr) {
-  var detail = document.getElementById('gcal-detail');
-  if (!detail) return;
-
-  renderGoalsDayDetailContent(dateStr);
-
-  var arrow = document.getElementById('gcal-detail-arrow');
-  var body  = document.getElementById('gcal-detail-body');
-  var alreadyOpen = detail.dataset.openDate === dateStr && body && body.style.display !== 'none';
-  detail.style.display = '';
-  detail.dataset.openDate = dateStr;
-  if (body) body.style.display = alreadyOpen ? 'none' : '';
-  if (arrow) arrow.style.transform = alreadyOpen ? '' : 'rotate(90deg)';
-
-  if (!alreadyOpen) {
-    setTimeout(function () {
-      try { detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
-    }, 50);
-  }
-}
-
-function gcalToggleGoal(id, dateStr) {
-  var g = (S.goals || []).find(function(x){ return x.id === id; });
-  if (!g) return;
-  var td = today();
-  if (dateStr > td) return;
-  if (!goalRetroOk(g, dateStr)) return;
-  if (!isGoalDueOnDate(g, dateStr)) { toast(t('goal_not_today')); return; }
-
-  var result = _goalToggleDateCore(g, dateStr);
-  if (result.nowChecked) {
-    toast(g.emoji + ' ' + dateStr + ' — +' + result.coinAward + ' 🪙');
-    if (dateStr === td) { confetti(); SFX.coin(); }
-  } else {
-    toast(t('goal_mark_removed_toast'));
-  }
-  if (result.justCompleted) toast('🏆 ' + g.emoji + ' ' + t('goal_completed'));
-
-  save(); renderGoalsCalendar(); showGoalsDayDetail(dateStr); renderGoals(); render();
-}
-
-
 function deleteGoal(id) {
   var g = (S.goals||[]).find(function(x){return x.id===id;});
   if (!g) return;
@@ -15859,8 +15585,8 @@ function deleteGoal(id) {
     try{SFX.delete();}catch(e){}
     var _idx = (S.goals||[]).indexOf(g);
     S.goals = (S.goals||[]).filter(function(x){return x.id!==id;});
-    save(); renderGoals(); renderGoalsCalendar();
-    try { showUndoToast(t('goal_deleted_toast'), function () { if (!S.goals) S.goals = []; if (S.goals.some(function (x) { return x.id === g.id; })) return; S.goals.splice(Math.max(0, Math.min(_idx, S.goals.length)), 0, g); save(); renderGoals(); try { renderGoalsCalendar(); } catch (e) {} }); }
+    save(); renderGoals();
+    try { showUndoToast(t('goal_deleted_toast'), function () { if (!S.goals) S.goals = []; if (S.goals.some(function (x) { return x.id === g.id; })) return; S.goals.splice(Math.max(0, Math.min(_idx, S.goals.length)), 0, g); save(); renderGoals(); }); }
     catch (e) { toast(t('goal_deleted_toast')); }
   }, { icon: '🗑️', title: _cl("Maqsadni o'chirish", 'Delete goal', 'Удалить цель') });
 }
@@ -15890,7 +15616,7 @@ function goalTogglePause(id) {
     g.pauses.push({ from: d, to: null });
     toast('⏸ ' + _cl('Odat pauzada: jarima va talab yo\'q', 'Habit paused: no penalty or requirement', 'Привычка на паузе: без штрафов'));
   }
-  save(); renderGoals(); try { renderGoalsCalendar(); } catch (e) {}
+  save(); renderGoals();
 }
 
 // 🧊 Streak himoyasi: har oyda 2 tagacha o'tkazib yuborilgan kun streakni uzmaydi (hisobga qo'shilmaydi ham)
@@ -16030,7 +15756,7 @@ function goalMark(id, dateStr) {
     else if (after > before && st.from === after && after > 1) toast(st.icon + ' ' + after + ' ' + _cl('kun ketma-ket! Yangi bosqich', 'days in a row! New stage', 'дней подряд! Новый этап'));
     else toast(g.emoji + ' ' + t('goal_day_added_toast').replace('{coins}', r.coinAward));
   } else toast(t('goal_mark_removed_toast'));
-  save(); renderGoals(); try { renderGoalsCalendar(); } catch (e) {} try { render(); } catch (e) {}
+  save(); renderGoals(); try { render(); } catch (e) {}
 }
 
 function renderGoals() {
@@ -18179,6 +17905,8 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function updateThemeToggleUI() {
+  var pt = document.getElementById('pf-theme'); // profildagi tugma: bosilsa nimaga o'tishini yozadi
+  if (pt) pt.textContent = document.body.classList.contains('light') ? '🌙 ' + _cl('Tungi', 'Dark', 'Тёмная') : '☀️ ' + _cl("Yorug'", 'Light', 'Светлая');
   var sw = document.getElementById('theme-setting-switch');
   var knob = document.getElementById('theme-setting-knob');
   if (!sw || !knob) return;
@@ -18571,867 +18299,8 @@ function loadTheme() {
   } catch(e) {}
 }
 
-var _calYear  = new Date().getFullYear();
-var _calMonth = new Date().getMonth(); // 0-based
-var _calMYYear = _calYear; // Oy/Yil tanlash popover ichida vaqtincha ko'rsatiladigan yil
-
-// 🔗 Tasklar va Maqsadlar kalendarlari — alohida-alohida oy/yil holatiga (_calYear/_calMonth
-// va _gCalYear/_gCalMonth) ega bo'lsa ham, biri boshqa oyga o'tganda ikkinchisi ham ergashib
-// o'sha oyga o'tadi ("bitta navigatsiya" tuyg'usi uchun) — ularning render/ma'lumot mantig'i
-// mustaqil qoladi, faqat qaysi oy ko'rsatilayotgani moslashtiriladi.
-function _calSyncMonths(year, month, from) {
-  if (from !== 'tasks' && typeof _calYear !== 'undefined' && (_calYear !== year || _calMonth !== month)) {
-    _calYear = year; _calMonth = month;
-    if (typeof renderCalendar === 'function' && document.getElementById('cal-grid')) renderCalendar();
-  }
-  if (from !== 'goals' && typeof _gCalYear !== 'undefined' && (_gCalYear !== year || _gCalMonth !== month)) {
-    _gCalYear = year; _gCalMonth = month;
-    if (typeof renderGoalsCalendar === 'function' && document.getElementById('gcal-grid')) renderGoalsCalendar();
-  }
-}
-function calPrevMonth() {
-  _calMonth--;
-  if (_calMonth < 0) { _calMonth = 11; _calYear--; }
-  renderCalendar();
-  _calSyncMonths(_calYear, _calMonth, 'tasks');
-}
-function calNextMonth() {
-  _calMonth++;
-  if (_calMonth > 11) { _calMonth = 0; _calYear++; }
-  renderCalendar();
-  _calSyncMonths(_calYear, _calMonth, 'tasks');
-}
-// "Bugun" tugmasi — boshqa oylarga o'tib ketilgan bo'lsa, bir bosish
-// bilan joriy oy/yilga va bugungi kunga tezda qaytaradi.
-function calGoToday() {
-  var d = new Date();
-  _calYear = d.getFullYear();
-  _calMonth = d.getMonth();
-  renderCalendar();
-  _calSyncMonths(_calYear, _calMonth, 'tasks');
-}
-
-// Kalendar sarlavhasini ("Avgust 2026") bosganda ochiladigan Oy/Yil
-// tez-tanlash popover-modali.
-function openCalMonthYearModal() {
-  _calMYYear = _calYear;
-  renderCalMonthYearModal();
-  var ov = document.getElementById('cal-monthyear-modal-overlay');
-  if (ov) ov.classList.add('open');
-}
-function closeCalMonthYearModal() {
-  var ov = document.getElementById('cal-monthyear-modal-overlay');
-  if (ov) ov.classList.remove('open');
-}
-function calMYChangeYear(delta) {
-  _calMYYear += delta;
-  renderCalMonthYearModal();
-}
-function renderCalMonthYearModal() {
-  var yearEl = document.getElementById('cal-my-year');
-  if (yearEl) yearEl.textContent = _calMYYear;
-  var wrap = document.getElementById('cal-my-months');
-  if (!wrap) return;
-  var months = getMonthsFullArr();
-  var html = '';
-  for (var i = 0; i < months.length; i++) {
-    var isCurrent = (i === _calMonth && _calMYYear === _calYear);
-    html += '<button type="button" onclick="calMYSelectMonth(' + i + ')" style="padding:10px 4px;border-radius:var(--radius-sm);border:1px solid ' +
-      (isCurrent ? 'var(--accent)' : 'var(--border)') + ';background:' + (isCurrent ? 'color-mix(in srgb, var(--accent) 15%, transparent)' : 'var(--surface2)') +
-      ';color:var(--text);font-size:var(--fs-xs);cursor:pointer;font-family:\'DM Sans\',sans-serif">' + esc(months[i]) + '</button>';
-  }
-  wrap.innerHTML = html;
-}
-function calMYSelectMonth(idx) {
-  _calMonth = idx;
-  _calYear = _calMYYear;
-  renderCalendar();
-  _calSyncMonths(_calYear, _calMonth, 'tasks');
-  closeCalMonthYearModal();
-}
-
-function renderCalDayHeaders() {
-  var el = document.getElementById('cal-day-headers');
-  if (!el) return;
-  var shortDays = getShortDaysArr(); // 0=Yakshanba(Sun) ... 6=Shanba(Sat)
-  var mondayFirstOrder = [1,2,3,4,5,6,0]; // Dushanba(Mon) ... Yakshanba(Sun)
-  var html = '';
-  for (var i = 0; i < mondayFirstOrder.length; i++) {
-    var dow = mondayFirstOrder[i];
-    var isSunday = dow === 0;
-    html += '<div style="text-align:center;font-size:var(--fs-3xs);color:' +
-      (isSunday ? 'var(--accent)' : 'var(--text-dim)') + ';padding:3px 0">' + esc(shortDays[dow]) + '</div>';
-  }
-  el.innerHTML = html;
-}
-
-// Joriy oy uchun umumiy xulosa: bajarilgan foiz va yig'ilgan tanga.
-// Faqat bugungacha bo'lgan (kelajakdagi bo'lmagan) kunlar hisobga olinadi.
-function getMonthSummary(year, month) {
-  var daysInMonth = new Date(year, month + 1, 0).getDate();
-  var todayStr = today();
-  var totalDue = 0, totalDone = 0, totalCoins = 0;
-  for (var day = 1; day <= daysInMonth; day++) {
-    var dateStr = getDateStr(year, month, day);
-    if (dateStr > todayStr) continue;
-    var stats = getDayStats(dateStr);
-    totalDue += stats.due;
-    totalDone += stats.done;
-    totalCoins += getDayCoins(dateStr);
-  }
-  var pct = totalDue > 0 ? Math.round((totalDone / totalDue) * 100) : 0;
-  return { pct: pct, coins: totalCoins, due: totalDue, done: totalDone };
-}
-function renderCalMonthSummary() {
-  var el = document.getElementById('cal-month-summary');
-  if (!el) return;
-  var summary = getMonthSummary(_calYear, _calMonth);
-  if (summary.due === 0) { el.style.display = 'none'; var trendEl0 = document.getElementById('cal-month-trend'); if (trendEl0) trendEl0.style.display = 'none'; return; }
-  el.style.display = '';
-  var perfect = 0, active = 0, dim = new Date(_calYear, _calMonth + 1, 0).getDate();
-  for (var dd = 1; dd <= dim; dd++) {
-    var ds = getDateStr(_calYear, _calMonth, dd); if (ds > today()) break;
-    var st = getDayStats(ds); if (st.due > 0) { active++; if (st.done + st.skipped >= st.due) perfect++; }
-  }
-  el.className = 'calx-sum';
-  el.innerHTML = '<div><b>' + summary.pct + '%</b><span>✅ ' + esc(t('cal_summary_done')) + '</span></div>' +
-    '<div><b>' + (summary.coins > 0 ? '+' : '') + summary.coins + '</b><span>🪙 ' + esc(t('cal_summary_earned')) + '</span></div>' +
-    '<div><b>' + perfect + '/' + active + '</b><span>🌟 ' + _cl('mukammal kun', 'perfect days', 'идеальных дней') + '</span></div>';
-  renderCalMonthTrend(summary);
-}
-
-// 📈 O'tgan oyga nisbatan taqqoslash: joriy oyning bajarilish foizi oldingi oynikidan
-// yuqori/past/bir xilligini ko'rsatadi — foydalanuvchi tendensiyani darhol ko'radi.
-function renderCalMonthTrend(summary) {
-  var el = document.getElementById('cal-month-trend');
-  if (!el) return;
-  var pm = _calMonth - 1, py = _calYear;
-  if (pm < 0) { pm = 11; py--; }
-  var prevSummary = getMonthSummary(py, pm);
-  if (prevSummary.due === 0) { el.style.display = 'none'; return; }
-  var delta = summary.pct - prevSummary.pct;
-  var icon = delta > 0 ? '📈' : delta < 0 ? '📉' : '➡️';
-  var sign = delta > 0 ? '+' : '';
-  var color = delta > 0 ? 'var(--green, #34D399)' : delta < 0 ? 'var(--red, #F87171)' : 'var(--text-muted)';
-  el.style.display = '';
-  el.innerHTML = icon + ' ' + esc(_cl("O'tgan oyga nisbatan", 'vs last month', 'по сравнению с прошлым месяцем')) +
-    ': <b style="color:' + color + '">' + sign + delta + '%</b> <span style="opacity:0.7">(' + prevSummary.pct + '% → ' + summary.pct + '%)</span>';
-}
-
-// ⚠️ O'tkazib yuborilgan kunlar haqida eslatma: oxirgi 7 kun ichida to'liq
-// bajarilmagan (due>0 lekin done+skipped<due) kunlar bo'lsa, kalendar tepasida
-// kichik banner ko'rsatiladi. Bosilsa — eng so'nggi shunday kunga olib boradi.
-var _calMissedDays = [];
-function renderCalMissedBanner() {
-  var el = document.getElementById('cal-missed-banner');
-  if (!el) return;
-  var todayStr = today();
-  _calMissedDays = [];
-  for (var i = 1; i <= 7; i++) {
-    var ds = addDays(todayStr, -i);
-    if (isDateFrozen(ds) || isDateOffline(ds)) continue;
-    var st = getDayStats(ds);
-    if (st.due > 0 && (st.done + st.skipped) < st.due) _calMissedDays.push(ds);
-  }
-  if (!_calMissedDays.length) { el.style.display = 'none'; return; }
-  el.style.display = '';
-  var n = _calMissedDays.length;
-  el.innerHTML = '⚠️ ' + esc(_cl(
-    "Oxirgi 7 kunda " + n + (n === 1 ? ' kun' : ' kun') + " to'liq bajarilmagan — ko'rish uchun bosing",
-    n + ' of the last 7 days were not fully completed — tap to review',
-    'За последние 7 дней ' + n + ' дней не выполнены полностью — нажмите, чтобы посмотреть'
-  ));
-}
-// 🗂 Kalendarni bo'lim (kategoriya) bo'yicha filtrlash — faqat shu sessiyada amal qiladi
-// (bulutga yozilmaydi), Vazifalar sahifasidagi filtrdan mustaqil.
-var _calCatFilter = 'all';
-function renderCalCatFilter() {
-  var bar = document.getElementById('cal-cat-filter');
-  if (!bar) return;
-  ensureTaskCats();
-  var anyCat = (S.tasks || []).some(function (t) { return taskCatIds(t).length > 0; });
-  if (!anyCat) { bar.style.display = 'none'; bar.innerHTML = ''; _calCatFilter = 'all'; return; }
-  bar.style.display = 'flex';
-  var chip = function (key, label, color) {
-    return '<button type="button" class="tc-chip' + (_calCatFilter === key ? ' on' : '') + '" data-f="' + esc(key) + '"' + (color ? ' style="--tc:' + esc(color) + '"' : '') +
-      ' onclick="calSetCatFilter(\'' + esc(key) + '\')">' + label + '</button>';
-  };
-  var h = chip('all', _cl('Hammasi', 'All', 'Все'));
-  (S.taskCats || []).forEach(function (c) { h += chip(c.id, esc(taskCatLabel(c)), c.color); });
-  bar.innerHTML = h;
-}
-function calSetCatFilter(f) {
-  _calCatFilter = f || 'all';
-  renderCalendar();
-}
-function _calTaskPassesCatFilter(t) {
-  return _calCatFilter === 'all' || taskCatIds(t).indexOf(_calCatFilter) !== -1;
-}
-
-// 📊 Sana oralig'i bo'yicha umumiy statistika: ikkita kunni bosib, orasidagi
-// barcha kunlar uchun yig'indi (bajarilish %, tanga, mukammal kunlar) ko'rsatiladi.
-var _calRangeMode = false, _calRangeStart = null, _calRangeEnd = null;
-function calToggleRangeMode() {
-  _calRangeMode = !_calRangeMode;
-  _calRangeStart = null; _calRangeEnd = null;
-  renderCalendar();
-}
-function renderCalRangeToggle() {
-  var btn = document.getElementById('cal-range-toggle-btn');
-  if (!btn) return;
-  btn.textContent = _calRangeMode
-    ? '✕ ' + _cl('Oraliqni bekor qilish', 'Cancel range', 'Отменить диапазон')
-    : '📊 ' + _cl('Oraliq statistika', 'Range stats', 'Статистика за период');
-  btn.style.borderColor = _calRangeMode ? 'var(--accent)' : 'var(--border)';
-  btn.style.color = _calRangeMode ? 'var(--accent)' : 'var(--text-muted)';
-}
-function calRangeDayClick(ds) {
-  if (!_calRangeStart || _calRangeEnd) {
-    // Yangi oraliq boshlanadi (birinchi bosish, yoki avvalgi oraliq yakunlangandan keyingi bosish)
-    _calRangeStart = ds; _calRangeEnd = null;
-  } else if (ds < _calRangeStart) {
-    _calRangeEnd = _calRangeStart; _calRangeStart = ds;
-  } else {
-    _calRangeEnd = ds;
-  }
-  renderCalendar();
-}
-function renderCalRangeSummary() {
-  var el = document.getElementById('cal-range-summary');
-  if (!el) return;
-  if (!_calRangeMode || !_calRangeStart || !_calRangeEnd) { el.style.display = 'none'; return; }
-  var cur = _calRangeStart, due = 0, done = 0, skipped = 0, coins = 0, days = 0, perfect = 0, active = 0, guard = 0;
-  while (cur <= _calRangeEnd && guard < 400) {
-    var st = getDayStats(cur);
-    if (st.due > 0) { active++; due += st.due; done += st.done; skipped += st.skipped; if (st.done + st.skipped >= st.due) perfect++; }
-    coins += getDayCoins(cur);
-    days++; guard++;
-    cur = addDays(cur, 1);
-  }
-  var pct = due > 0 ? Math.round((done / due) * 100) : 0;
-  el.style.display = '';
-  el.innerHTML = '<b>' + esc(_calRangeStart) + ' → ' + esc(_calRangeEnd) + '</b> (' + days + ' ' + _cl('kun', 'days', 'дн.') + ')<br>' +
-    '✅ ' + pct + '% · 🪙 ' + (coins > 0 ? '+' : '') + coins + ' · 🌟 ' + perfect + '/' + active + ' ' + _cl('mukammal kun', 'perfect days', 'идеальных дней');
-}
-
-// ============================================================
-// 📆 YILLIK HEATMAP KO'RINISHI — GitHub "contribution graph"ga o'xshash,
-// bitta yilning barcha kunlarini kichik kataklar sifatida ko'rsatadi.
-// ============================================================
-var _calYearView = false, _calHeatmapYear = new Date().getFullYear();
-function calToggleYearView() {
-  _calYearView = !_calYearView;
-  if (_calYearView) { _calRangeMode = false; _calRangeStart = null; _calRangeEnd = null; _calHeatmapYear = _calYear; }
-  renderCalendar();
-}
-function calPrevYear() { _calHeatmapYear--; renderCalYearView(); }
-function calNextYear() { _calHeatmapYear++; renderCalYearView(); }
-function renderCalViewToggle() {
-  var btn = document.getElementById('cal-view-toggle-btn');
-  if (!btn) return;
-  btn.textContent = _calYearView
-    ? '🗓 ' + _cl('Oylik', 'Monthly', 'По месяцам')
-    : '📆 ' + _cl('Yillik', 'Yearly', 'По годам');
-  btn.style.borderColor = _calYearView ? 'var(--accent)' : 'var(--border)';
-  btn.style.color = _calYearView ? 'var(--accent)' : 'var(--text-muted)';
-  var rangeBtn = document.getElementById('cal-range-toggle-btn');
-  if (rangeBtn) rangeBtn.style.display = _calYearView ? 'none' : '';
-  var exportBtn = document.getElementById('cal-export-btn');
-  if (exportBtn) { exportBtn.style.display = _calYearView ? 'none' : ''; exportBtn.title = _cl('Oyni rasm sifatida yuklash/ulashish', 'Download/share this month as an image', 'Скачать/поделиться этим месяцем как изображением'); }
-}
-// Butun bir yil uchun har bir kunning statistikasi — getDayStats() ustiga qurilgan
-// (sodda, chunki faqat yil ko'rinishi ochilganda bir martagina chaqiriladi).
-function getYearDayStatsMap(year) {
-  var todayStr = today();
-  var map = {};
-  var d = new Date(year, 0, 1);
-  var end = new Date(year, 11, 31);
-  while (d <= end) {
-    var ds = getDateStr(d.getFullYear(), d.getMonth(), d.getDate());
-    map[ds] = (ds > todayStr) ? null : getDayStats(ds);
-    d.setDate(d.getDate() + 1);
-  }
-  return map;
-}
-function renderCalYearView() {
-  // Oylik ko'rinishga xos HAMMA narsa (banner/nav/oraliq/xulosa/trend/kunlar) bitta
-  // #cal-month-view-wrap ichida — shuni butunlay yashirib/ko'rsatib qo'yamiz. Har bir
-  // ichki elementni alohida yashirish ishonchsiz edi: ba'zilari (masalan .calx-sum
-  // klassi) o'z CSS qoidasida `display:grid !important` beradi, bu inline
-  // `style.display='none'`ni yutib yuborardi — wrapper darajasida yashirish bunday
-  // ichki o'ziga xosliklarga (specificity) bog'liq emas.
-  var wrap = document.getElementById('cal-month-view-wrap');
-  if (wrap) wrap.style.display = _calYearView ? 'none' : '';
-  var yearSection = document.getElementById('cal-year-section');
-  if (yearSection) yearSection.style.display = _calYearView ? '' : 'none';
-  if (!_calYearView) return;
-
-  var label = document.getElementById('cal-year-label');
-  if (label) label.textContent = String(_calHeatmapYear);
-
-  var map = getYearDayStatsMap(_calHeatmapYear);
-  var jan1 = new Date(_calHeatmapYear, 0, 1);
-  var startOffset = (jan1.getDay() === 0) ? 6 : jan1.getDay() - 1;
-  var gridStart = new Date(jan1); gridStart.setDate(jan1.getDate() - startOffset);
-  var dec31 = new Date(_calHeatmapYear, 11, 31);
-  var endOffsetRaw = (dec31.getDay() === 0) ? 6 : dec31.getDay() - 1;
-  var gridEnd = new Date(dec31); gridEnd.setDate(dec31.getDate() + (6 - endOffsetRaw));
-
-  var cells = [];
-  for (var d = new Date(gridStart); d <= gridEnd; d.setDate(d.getDate() + 1)) cells.push(new Date(d));
-  var weeks = Math.ceil(cells.length / 7);
-
-  var totalDue = 0, totalDone = 0, totalCoins = 0, perfect = 0, active = 0;
-  var monthLabels = '';
-  for (var m = 0; m < 12; m++) {
-    var firstOfMonth = new Date(_calHeatmapYear, m, 1);
-    var diffDays = Math.round((firstOfMonth - gridStart) / 86400000);
-    var col = Math.floor(diffDays / 7) + 1;
-    monthLabels += '<span style="grid-column:' + col + '" class="caly-mlabel">' + esc(getMonthsArr()[m]) + '</span>';
-  }
-
-  var cellsHtml = cells.map(function (dt) {
-    var ds = getDateStr(dt.getFullYear(), dt.getMonth(), dt.getDate());
-    var inYear = dt.getFullYear() === _calHeatmapYear;
-    var st = inYear ? map[ds] : undefined;
-    if (!inYear || st == null) return '<div class="caly-cell caly-empty"></div>';
-    var bg = 'var(--surface2)';
-    if (st.due > 0) {
-      active++; totalDue += st.due; totalDone += st.done;
-      if (st.done + st.skipped >= st.due) perfect++;
-      var pct = (st.done + st.skipped) / st.due;
-      bg = pct >= 1 ? '#34D399' : pct >= 0.5 ? '#F5A623' : pct > 0 ? 'rgba(248,113,113,0.7)' : '#F87171';
-    }
-    totalCoins += getDayCoins(ds);
-    var tip = ds + (st.due > 0 ? ' • ✅ ' + st.done + '/' + st.due : '');
-    return '<div class="caly-cell" style="background:' + bg + '" title="' + esc(tip) + '" onclick="calYearCellClick(\'' + ds + '\')"></div>';
-  }).join('');
-
-  var hm = document.getElementById('cal-year-heatmap');
-  if (hm) {
-    hm.innerHTML =
-      '<div class="caly-mrow" style="grid-template-columns:repeat(' + weeks + ',10px)">' + monthLabels + '</div>' +
-      '<div class="caly-grid" style="grid-template-columns:repeat(' + weeks + ',10px)">' + cellsHtml + '</div>';
-  }
-  var sumEl = document.getElementById('cal-year-summary');
-  if (sumEl) {
-    if (totalDue === 0) { sumEl.style.display = 'none'; }
-    else {
-      sumEl.style.display = '';
-      var pct2 = Math.round((totalDone / totalDue) * 100);
-      sumEl.innerHTML = '✅ ' + pct2 + '% · 🪙 ' + (totalCoins > 0 ? '+' : '') + totalCoins + ' · 🌟 ' + perfect + '/' + active + ' ' + esc(_cl('mukammal kun', 'perfect days', 'идеальных дней'));
-    }
-  }
-}
-function calYearCellClick(ds) {
-  var parts = ds.split('-');
-  _calYear = Number(parts[0]); _calMonth = Number(parts[1]) - 1;
-  _calYearView = false;
-  renderCalendar();
-  _calSyncMonths(_calYear, _calMonth, 'tasks');
-  showDayDetail(ds);
-}
-
-// 📤 Joriy oyni rasim (PNG) sifatida eksport qilish/ulashish — tashqi kutubxonasiz,
-// to'g'ridan-to'g'ri <canvas>ga qo'lda chiziladi (html2canvas kabi narsa shart emas).
-function _calCanvasRoundRect(ctx, x, y, w, h, r) {
-  if (typeof ctx.roundRect === 'function') { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); return; }
-  ctx.beginPath(); ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-function calExportMonthImage() {
-  var btn = document.getElementById('cal-export-btn');
-  try {
-    var W = 720, H = 880;
-    var canvas = document.createElement('canvas');
-    canvas.width = W; canvas.height = H;
-    var ctx = canvas.getContext('2d');
-
-    var bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#1b1530'); bg.addColorStop(1, '#0B0B12');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 36px Syne, Arial, sans-serif';
-    ctx.fillText('LevelUpDay', 44, 68);
-    ctx.fillStyle = '#C9B8FF';
-    ctx.font = '600 22px "DM Sans", Arial, sans-serif';
-    ctx.fillText(getMonthsFullArr()[_calMonth] + ' ' + _calYear, 44, 102);
-
-    var summary = getMonthSummary(_calYear, _calMonth);
-    var perfect = 0, active = 0, dim = new Date(_calYear, _calMonth + 1, 0).getDate();
-    for (var dd = 1; dd <= dim; dd++) {
-      var ds0 = getDateStr(_calYear, _calMonth, dd); if (ds0 > today()) break;
-      var st0 = getDayStats(ds0); if (st0.due > 0) { active++; if (st0.done + st0.skipped >= st0.due) perfect++; }
-    }
-    var stats = [
-      [summary.pct + '%', _cl('Bajarilgan', 'Completed', 'Выполнено'), '#34D399'],
-      [(summary.coins > 0 ? '+' : '') + summary.coins, _cl('Tanga', 'Coins', 'Монеты'), '#F5A623'],
-      [perfect + '/' + active, _cl('Mukammal kun', 'Perfect days', 'Идеальных дней'), '#7C5CFC']
-    ];
-    var statW = (W - 88) / 3;
-    stats.forEach(function (s, i) {
-      var x = 44 + i * statW;
-      ctx.fillStyle = s[2]; ctx.font = '700 32px Syne, Arial, sans-serif'; ctx.fillText(s[0], x, 170);
-      ctx.fillStyle = '#9a93ad'; ctx.font = '400 14px "DM Sans", Arial, sans-serif'; ctx.fillText(s[1], x, 192);
-    });
-
-    var daysInMonth = new Date(_calYear, _calMonth + 1, 0).getDate();
-    var firstDay = new Date(_calYear, _calMonth, 1).getDay();
-    var startOffset = (firstDay === 0) ? 6 : firstDay - 1;
-    var cell = 34, gap = 8, gridW = 7 * (cell + gap) - gap;
-    var gridX = (W - gridW) / 2, gridY = 234;
-    var wd = getShortDaysArr(), order = [1, 2, 3, 4, 5, 6, 0];
-    ctx.font = '600 11px "DM Sans", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#6b6480';
-    order.forEach(function (dow, i) { ctx.fillText(wd[dow], gridX + i * (cell + gap) + cell / 2, gridY - 8); });
-
-    var todayStr = today();
-    for (var day = 1; day <= daysInMonth; day++) {
-      var idx = startOffset + day - 1, col = idx % 7, row = Math.floor(idx / 7);
-      var ds = getDateStr(_calYear, _calMonth, day);
-      var isFuture = ds > todayStr;
-      var st = isFuture ? { due: 0, done: 0, skipped: 0 } : getDayStats(ds);
-      var cx = gridX + col * (cell + gap), cy = gridY + row * (cell + gap);
-      var bgc = '#232030';
-      if (!isFuture && st.due > 0) {
-        var pct = (st.done + st.skipped) / st.due;
-        bgc = pct >= 1 ? '#34D399' : pct >= 0.5 ? '#F5A623' : pct > 0 ? '#c2504f' : '#F87171';
-      }
-      ctx.fillStyle = bgc;
-      _calCanvasRoundRect(ctx, cx, cy, cell, cell, 9); ctx.fill();
-      ctx.fillStyle = isFuture ? '#514a66' : '#ffffff';
-      ctx.font = '600 13px "DM Sans", Arial, sans-serif';
-      ctx.fillText(String(day), cx + cell / 2, cy + cell / 2 + 5);
-    }
-    ctx.textAlign = 'left';
-
-    ctx.fillStyle = '#5a5470'; ctx.font = '400 13px "DM Sans", Arial, sans-serif';
-    ctx.fillText('levelupday.github.io/LevelUpDay', 44, H - 28);
-
-    canvas.toBlob(function (blob) {
-      if (!blob) { toast('⚠️ ' + _cl('Rasmni yaratib bo\'lmadi', 'Could not create the image', 'Не удалось создать изображение')); return; }
-      var filename = 'levelupday-' + _calYear + '-' + String(_calMonth + 1).padStart(2, '0') + '.png';
-      var file = (typeof File !== 'undefined') ? new File([blob], filename, { type: 'image/png' }) : null;
-      if (navigator.share && file && navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: 'LevelUpDay' }).catch(function () {});
-      } else {
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
-        toast('✅ ' + _cl('Rasm yuklandi', 'Image downloaded', 'Изображение скачано'));
-      }
-    }, 'image/png');
-  } catch (e) {
-    console.warn('[cal export]', e);
-    toast('⚠️ ' + _cl('Rasmni yaratib bo\'lmadi', 'Could not create the image', 'Не удалось создать изображение'));
-  } finally {
-    if (btn) try { SFX.click(); } catch (e2) {}
-  }
-}
-
-function calMissedBannerClick() {
-  if (!_calMissedDays.length) return;
-  var ds = _calMissedDays[_calMissedDays.length - 1]; // eng so'nggi (bugunga eng yaqin) o'tkazib yuborilgan kun
-  var parts = ds.split('-');
-  _calYear = Number(parts[0]); _calMonth = Number(parts[1]) - 1;
-  renderCalendar();
-  _calSyncMonths(_calYear, _calMonth, 'tasks');
-  showDayDetail(ds);
-}
-
 function getDateStr(y, m, d) {
   return y + '-' + String(m+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
-}
-
-// ⚡ Oylik keshlar: renderCalendar() har chaqirilganda (ya'ni har safar kalendar
-// chindan qayta chizilganda) joriy oy uchun BIR martalik to'liq hisoblab, shu yerga
-// yozadi — shu render ichida getMonthSummary/renderCalMonthSummary/kun-katakchalari
-// har biri alohida-alohida butun oy bo'yicha qayta hisoblab chiqmaydi (ilgari 3 marta
-// takrorlanardi). Kesh renderCalendar() har safar YANGIDAN tuziladi (hech qachon
-// saqlanib qolmaydi), shuning uchun eskirib qolish xavfi yo'q — boshqa oy/kontekst
-// uchun so'ralsa (kesh mos kelmasa), pastdagi funksiyalar avvalgidek to'g'ridan-to'g'ri
-// hisoblab beradi.
-var _dsCache = null, _dcCache = null;
-function _buildDayStatsCache(year, month) {
-  var daysInMonth = new Date(year, month + 1, 0).getDate();
-  var todayStr = today();
-  var due = {}, done = {}, skipped = {};
-  for (var day = 1; day <= daysInMonth; day++) {
-    var ds0 = getDateStr(year, month, day);
-    due[ds0] = 0; done[ds0] = 0; skipped[ds0] = 0;
-  }
-  S.tasks.forEach(function (t) {
-    if (!_calTaskPassesCatFilter(t)) return;
-    for (var day = 1; day <= daysInMonth; day++) {
-      var ds = getDateStr(year, month, day);
-      if (ds > todayStr) continue;
-      if (t.createdAt && ds < t.createdAt) continue;
-      var dow = new Date(ds + 'T00:00:00').getDay();
-      if (!calIsTaskDueOnDate(t, ds, dow)) continue;
-      due[ds]++;
-      if (ds === todayStr) {
-        if (t.done) done[ds]++;
-        else if (t.skipped) skipped[ds]++;
-      } else {
-        var doneOnDate = !!(S.taskDoneLog && S.taskDoneLog[t.id] && S.taskDoneLog[t.id].indexOf(ds) !== -1);
-        var skipOnDate = !!(S.taskSkipLog && S.taskSkipLog[t.id] && S.taskSkipLog[t.id].indexOf(ds) !== -1);
-        if (doneOnDate) done[ds]++;
-        else if (skipOnDate) skipped[ds]++;
-      }
-    }
-  });
-  _dsCache = { y: year, m: month, due: due, done: done, skipped: skipped };
-}
-function _buildDayCoinsCache(year, month) {
-  var daysInMonth = new Date(year, month + 1, 0).getDate();
-  var coins = {};
-  for (var day = 1; day <= daysInMonth; day++) coins[getDateStr(year, month, day)] = 0;
-  (S.tarix || []).forEach(function (item) { if (item && item.date && coins.hasOwnProperty(item.date)) coins[item.date] += (item.amount || 0); });
-  _dcCache = { y: year, m: month, coins: coins };
-}
-
-function getDayCoins(dateStr) {
-  if (_dcCache) {
-    var dp = dateStr.split('-'), y = Number(dp[0]), m = Number(dp[1]) - 1;
-    if (_dcCache.y === y && _dcCache.m === m && _dcCache.coins.hasOwnProperty(dateStr)) return _dcCache.coins[dateStr];
-  }
-  var tarix = S.tarix || [];
-  var net = 0;
-  tarix.forEach(function(item) {
-    if (item.date === dateStr) net += (item.amount || 0);
-  });
-  return net;
-}
-
-function getDayStats(dateStr) {
-  if (_dsCache) {
-    var dp = dateStr.split('-'), y = Number(dp[0]), m = Number(dp[1]) - 1;
-    if (_dsCache.y === y && _dsCache.m === m && _dsCache.due.hasOwnProperty(dateStr)) {
-      return { due: _dsCache.due[dateStr], done: _dsCache.done[dateStr], skipped: _dsCache.skipped[dateStr] };
-    }
-  }
-  var tdStr = today();
-  // Timezone-safe "today" string comparison already uses ISO string slice
-  var d = new Date(dateStr + 'T00:00:00');
-  var dow = d.getDay();
-  var due = 0, done = 0, skipped = 0;
-
-  S.tasks.forEach(function(t) {
-    if (!_calTaskPassesCatFilter(t)) return;
-    // Vazifa qo'shilguncha bo'lgan kunlarga ta'sir qilmasin
-    if (t.createdAt && dateStr < t.createdAt) return;
-
-    var doneOnDate = !!(S.taskDoneLog && S.taskDoneLog[t.id] && S.taskDoneLog[t.id].indexOf(dateStr) !== -1);
-    var skipOnDate = !!(S.taskSkipLog && S.taskSkipLog[t.id] && S.taskSkipLog[t.id].indexOf(dateStr) !== -1);
-
-    var isDue = calIsTaskDueOnDate(t, dateStr, dow);
-
-    if (!isDue) return;
-    due++;
-
-    // Today: use live state
-    if (dateStr === tdStr) {
-      if (t.done) done++;
-      else if (t.skipped) skipped++;
-    } else {
-      if (doneOnDate) done++;
-      else if (skipOnDate) skipped++;
-    }
-  });
-
-  return { due: due, done: done, skipped: skipped };
-}
-
-function renderCalendar() {
-  var label = document.getElementById('cal-month-label');
-  if (label) label.textContent = getMonthsFullArr()[_calMonth] + ' ' + _calYear;
-
-  renderCalCatFilter();
-  renderCalRangeToggle();
-  renderCalViewToggle();
-  _buildDayStatsCache(_calYear, _calMonth);
-  _buildDayCoinsCache(_calYear, _calMonth);
-
-  renderCalMissedBanner();
-  renderCalDayHeaders();
-  renderCalMonthSummary();
-  renderCalRangeSummary();
-  renderCalYearView();
-
-  var grid = document.getElementById('cal-grid');
-  if (!grid) return;
-  grid.innerHTML = '';
-
-  // Hide detail panel when re-rendering
-  var detail = document.getElementById('cal-detail');
-  if (detail) detail.style.display = 'none';
-
-  var firstDay = new Date(_calYear, _calMonth, 1).getDay(); // 0=Sun
-  // Convert Sunday=0 to Monday=0 system
-  var startOffset = (firstDay === 0) ? 6 : firstDay - 1;
-  var daysInMonth = new Date(_calYear, _calMonth + 1, 0).getDate();
-  var todayStr = today();
-
-  // Empty cells before first day
-  for (var i = 0; i < startOffset; i++) {
-    var empty = document.createElement('div');
-    empty.className = 'calx-pad';
-    grid.appendChild(empty);
-  }
-
-  for (var day = 1; day <= daysInMonth; day++) {
-    var dateStr = getDateStr(_calYear, _calMonth, day);
-    var isFuture = dateStr > todayStr;
-    var isToday  = dateStr === todayStr;
-
-    var stats = isFuture ? {due:0,done:0,skipped:0} : getDayStats(dateStr);
-
-    // Color logic
-    var bg, opacity = '1';
-    var isFrozenDay = !isFuture && isDateFrozen(dateStr);
-    var isOfflineDay = !isFuture && isDateOffline(dateStr);
-    if (isOfflineDay) {
-      bg = '#000000';
-    } else if (isFrozenDay) {
-      // ❄️ Muzlatilgan kun — na bajarilgan (yashil), na bajarilmagan (qizil),
-      // alohida ko'k rang bilan ko'rsatiladi.
-      bg = '#60A5FA';
-    } else if (isFuture) {
-      bg = 'transparent';
-      opacity = '0.35';
-    } else if (stats.due === 0) {
-      bg = 'var(--surface2)';
-      opacity = '0.5';
-    } else {
-      var pct = (stats.done + stats.skipped) / stats.due;
-      if (pct >= 1)        bg = '#34D399';
-      else if (pct >= 0.5) bg = '#F5A623';
-      else if (pct > 0)    bg = 'rgba(248,113,113,0.7)';
-      else                 bg = '#F87171';
-    }
-
-    var cell = document.createElement('div');
-    cell.dataset.date = dateStr;
-    // 🎨 Yumshoq ko'rinish: to'liq bo'yalgan katak o'rniga och fon + rangli chegara,
-    // pastida bajarilganlik chizig'i va kayfiyat emojisi
-    var solid = (bg && bg !== 'transparent' && bg !== 'var(--surface2)');
-    var donePct = (!isFuture && stats.due > 0) ? Math.round((stats.done + stats.skipped) / stats.due * 100) : 0;
-    var inRange = _calRangeMode && _calRangeStart && (_calRangeEnd ? (dateStr >= _calRangeStart && dateStr <= _calRangeEnd) : dateStr === _calRangeStart);
-    cell.className = 'calx-day' + (isFuture ? ' future' : '') + (isToday ? ' today' : '') + (!isFuture && stats.due === 0 && !isFrozenDay && !isOfflineDay ? ' empty' : '') + (donePct >= 100 && !isFrozenDay ? ' perfect' : '') + (inRange ? ' in-range' : '');
-    if (solid) cell.style.setProperty('--cc', bg);
-    cell.style.cursor = isFuture ? 'default' : 'pointer';
-
-    var dayNumEl = document.createElement('span');
-    dayNumEl.className = 'calx-num';
-    dayNumEl.textContent = day;
-    cell.appendChild(dayNumEl);
-
-    var dayCoins = !isFuture ? getDayCoins(dateStr) : 0;
-
-    if (!isFuture && !isFrozenDay && !isOfflineDay && stats.due > 0 && dayCoins !== 0) {
-      var miniEl = document.createElement('span');
-      miniEl.className = 'calx-coin' + (dayCoins < 0 ? ' neg' : '');
-      miniEl.textContent = dayCoins > 0 ? ('+' + dayCoins) : String(dayCoins);
-      cell.appendChild(miniEl);
-    }
-    if (isFrozenDay) { var fz = document.createElement('span'); fz.className = 'calx-coin'; fz.textContent = '❄️'; cell.appendChild(fz); }
-    if (!isFuture && stats.due > 0 && !isFrozenDay && !isOfflineDay) {
-      var bar = document.createElement('i'); bar.className = 'calx-bar'; bar.style.width = donePct + '%'; cell.appendChild(bar);
-    }
-    try { var _md = (S.moods || {})[dateStr]; if (_md && _md.emoji) { var me = document.createElement('span'); me.className = 'calx-mood'; me.textContent = _md.emoji; cell.appendChild(me); } } catch (e) {}
-
-    if (!isFuture) {
-      var coinTip = dayCoins > 0 ? ('🪙 +' + dayCoins) : dayCoins < 0 ? ('🪙 ' + dayCoins) : '🪙 0';
-      var moodTip = (_md && _md.emoji) ? ('  •  ' + _md.emoji + (_md.label ? ' ' + _md.label : '')) : '';
-      cell.title = isOfflineDay
-        ? '⚫ ' + t('offline_day_label')
-        : (isFrozenDay ? '❄️ ' + t('freeze_day_label') + '  •  ' : '') + coinTip + '  •  ✅ ' + stats.done + '/' + stats.due + moodTip;
-    }
-
-    // Streak dot
-    if (!isFuture && stats.due > 0 && stats.done === stats.due) {
-      var dot = document.createElement('div');
-      dot.style.cssText = 'position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:rgba(0,0,0,0.4)';
-      cell.appendChild(dot);
-    }
-
-    if (!isFuture) {
-      cell.tabIndex = 0;
-      cell.setAttribute('role', 'button');
-      var ariaParts = [dateStr];
-      if (isOfflineDay) ariaParts.push(t('offline_day_label'));
-      else if (isFrozenDay) ariaParts.push(t('freeze_day_label'));
-      else if (stats.due > 0) ariaParts.push(stats.done + '/' + stats.due);
-      if (!isOfflineDay) ariaParts.push(coinTip);
-      cell.setAttribute('aria-label', ariaParts.join(', '));
-
-      cell.addEventListener('click', function(e) {
-        var ds = e.currentTarget.dataset.date;
-        if (_calRangeMode) { calRangeDayClick(ds); return; }
-        showDayDetail(ds);
-        // Highlight selected
-        grid.querySelectorAll('[data-date]').forEach(function(c) {
-          c.style.outline = '';
-        });
-        e.currentTarget.style.outline = '2px solid var(--accent)';
-        e.currentTarget.style.outlineOffset = '2px';
-      });
-      cell.addEventListener('mouseenter', function(e) { if(!e.currentTarget.style.outline) e.currentTarget.style.transform='scale(1.12)'; });
-      cell.addEventListener('mouseleave', function(e) { e.currentTarget.style.transform=''; });
-      cell.addEventListener('keydown', function(e) {
-        var dayCells = Array.prototype.slice.call(grid.querySelectorAll('[data-date]'));
-        var idx = dayCells.indexOf(e.currentTarget);
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          e.currentTarget.click();
-        } else if (e.key === 'ArrowRight') {
-          e.preventDefault(); if (dayCells[idx + 1]) dayCells[idx + 1].focus();
-        } else if (e.key === 'ArrowLeft') {
-          e.preventDefault(); if (dayCells[idx - 1]) dayCells[idx - 1].focus();
-        } else if (e.key === 'ArrowDown') {
-          e.preventDefault(); if (dayCells[idx + 7]) dayCells[idx + 7].focus();
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault(); if (dayCells[idx - 7]) dayCells[idx - 7].focus();
-        }
-      });
-    }
-
-    grid.appendChild(cell);
-  }
-}
-
-
-function toggleCalDetail() {
-  var body  = document.getElementById('cal-detail-body');
-  var arrow = document.getElementById('cal-detail-arrow');
-  if (!body) return;
-  var isOpen = body.style.display !== 'none';
-  body.style.display  = isOpen ? 'none' : '';
-  if (arrow) arrow.style.transform = isOpen ? '' : 'rotate(90deg)';
-}
-function renderDayDetailContent(dateStr) {
-  var detail = document.getElementById('cal-detail');
-  var title  = document.getElementById('cal-detail-title');
-  var list   = document.getElementById('cal-detail-list');
-  if (!detail || !title || !list) return;
-
-  // Timezone-safe: use T00:00:00 so the date doesn't shift
-  var d = new Date(dateStr + 'T00:00:00');
-  var dayName = getDaysArr()[d.getDay()];
-  title.textContent = dayName + ', ' + d.getDate() + ' ' + getMonthsArr()[d.getMonth()] + ' ' + d.getFullYear();
-
-  var dow = d.getDay();
-  var tdStr = today();
-  var isToday = dateStr === tdStr;
-  var html = '';
-  var anyTask = false;
-  var totalCount = 0;
-  var doneCount = 0;
-
-  try {
-  (S.tasks || []).forEach(function(tsk) {
-    // Vazifa qo'shilguncha bo'lgan kunlarga ta'sir qilmasin
-    if (tsk.createdAt && dateStr < tsk.createdAt) return;
-
-    var doneOnDate = !!(S.taskDoneLog && S.taskDoneLog[tsk.id] && S.taskDoneLog[tsk.id].indexOf(dateStr) !== -1);
-    var skipOnDate = !!(S.taskSkipLog && S.taskSkipLog[tsk.id] && S.taskSkipLog[tsk.id].indexOf(dateStr) !== -1);
-    // Kalendar orqali shu sana uchun qo'lda belgilangan (bosilgan) vazifalar —
-    // ptichka olib tashlansa ham ro'yxatdan g'oyib bo'lmasligi uchun saqlanadi.
-    var pinnedOnDate = !!(S.calPinnedDates && S.calPinnedDates[tsk.id] && S.calPinnedDates[tsk.id].indexOf(dateStr) !== -1);
-
-    var isDue = calIsTaskDueOnDate(tsk, dateStr, dow);
-    if (!isDue && pinnedOnDate) isDue = true;
-
-    if (!isDue) return;
-    anyTask = true;
-
-    var done, skipped;
-    if (isToday) {
-      done    = tsk.done;
-      skipped = tsk.skipped;
-    } else {
-      done    = doneOnDate;
-      skipped = skipOnDate;
-    }
-
-    totalCount++;
-    if (done) doneCount++;
-
-    var icon  = done ? '✅' : skipped ? '⏭️' : '⬜';
-    var color = done ? '#34D399' : skipped ? '#F5A623' : 'var(--text-dim)';
-    var coins = done ? '+' + tsk.coins + ' 🪙' : '';
-
-    var diffRgb = tsk.diff === 4 ? '167,139,250' : tsk.diff === 3 ? '248,113,113' : tsk.diff === 2 ? '245,166,35' : tsk.diff === 0 ? '240,238,248' : '52,211,153';
-    var rowBg = 'rgba(' + diffRgb + ',0.12)';
-    var rowBorder = 'rgba(' + diffRgb + ',0.3)';
-
-    // Sub-tasklari bo'lsa — task nomini bosganda pastda ro'yxati ochiladi/yopiladi
-    // (▸/▾ va bajarilgan/jami hisoblagich bilan birga).
-    var subs = ensureSubtasks(tsk);
-    var hasSubs = subs.length > 0;
-    var subsDoneCount = subs.filter(function(s){ return subtaskDoneOnDate(tsk.id, s.id, dateStr); }).length;
-    var nameHtml = hasSubs
-      ? '<span id="cal-subtask-indicator-' + tsk.id + '" style="display:inline-block;width:12px;color:var(--text-dim)">' + (expandedCalSubtaskTasks.has(tsk.id)?'▾':'▸') + '</span>' +
-        esc(tsk.name) +
-        '<span style="margin-left:6px;font-size:var(--fs-3xs);color:var(--text-dim)">(' + subsDoneCount + '/' + subs.length + ')</span>'
-      : esc(tsk.name);
-    var nameStyle = hasSubs
-      ? 'flex:1;font-size:var(--fs-sm);color:var(--text);cursor:pointer'
-      : 'flex:1;font-size:var(--fs-sm);color:var(--text)';
-    var nameOnclick = hasSubs ? ' onclick="toggleCalSubtaskExpand(' + tsk.id + ',event)"' : '';
-
-    html +=
-      '<div id="calrow-' + tsk.id + '" style="display:flex;flex-direction:column;gap:8px;padding:9px 12px;background:' + rowBg + ';border:1px solid ' + rowBorder + ';border-radius:var(--radius-sm)">' +
-        '<div style="display:flex;align-items:center;gap:10px">' +
-          '<button id="calicon-' + tsk.id + '" onclick="calToggleTaskDone(' + tsk.id + ',\'' + dateStr + '\')" title="' + _cl("Bajarilgan/bajarilmagan deb belgilash", "Mark as done / not done", "Отметить как выполнено / не выполнено") + '" ' +
-            'style="background:none;border:none;padding:0;margin:0;cursor:pointer;font-size:var(--fs-md);flex-shrink:0;line-height:1">' + icon + '</button>' +
-          '<span style="' + nameStyle + '"' + nameOnclick + '>' + nameHtml + '</span>' +
-          '<span id="calcoin-' + tsk.id + '" style="font-size:var(--fs-xs);color:#F5A623;font-weight:600">' + coins + '</span>' +
-        '</div>' +
-        (hasSubs ? '<div class="subtask-wrap" id="cal-subtask-wrap-' + tsk.id + '" style="display:' + (expandedCalSubtaskTasks.has(tsk.id)?'block':'none') + '" onclick="event.stopPropagation()">' + renderSubtasksHtml(tsk, 'cal-', dateStr) + '</div>' : '') +
-      '</div>';
-  });
-  } catch (e) {
-    console.error('showDayDetail xatosi:', e);
-    html = '<div style="color:#F87171;font-size:var(--fs-xs);text-align:center;padding:12px">' + _cl("Xatolik yuz berdi, konsolni tekshiring.", "Something went wrong, check the console.", "Произошла ошибка, проверьте консоль.") + '</div>';
-  }
-
-  if (!anyTask && !html) {
-    html = '<div style="color:var(--text-dim);font-size:var(--fs-sm);text-align:center;padding:12px">' + _cl("Bu kunda vazifa yo‘q edi", "There were no tasks on this day", "В этот день задач не было") + '</div>';
-  }
-  if (isDateOffline(dateStr)) {
-    html = '<div style="display:flex;align-items:center;gap:8px;padding:9px 12px;margin-bottom:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.2);border-radius:var(--radius-sm);font-size:var(--fs-xs);color:#ffffff;font-weight:600">⚫ ' + t('offline_day_label') + '</div>' + html;
-  } else if (isDateFrozen(dateStr)) {
-    html = '<div style="display:flex;align-items:center;gap:8px;padding:9px 12px;margin-bottom:8px;background:rgba(96,165,250,0.12);border:1px solid rgba(96,165,250,0.35);border-radius:var(--radius-sm);font-size:var(--fs-xs);color:#60A5FA;font-weight:600">❄️ ' + t('freeze_day_label') + '</div>' + html;
-  }
-
-  list.innerHTML = html;
-
-  var bulkEl = document.getElementById('cal-detail-bulk');
-  if (bulkEl) {
-    var canBulk = anyTask && totalCount > 1 && !isDateFrozen(dateStr);
-    if (!canBulk) { bulkEl.style.display = 'none'; bulkEl.innerHTML = ''; }
-    else {
-      bulkEl.style.display = 'flex';
-      var bh = '';
-      if (doneCount < totalCount) bh += '<button type="button" onclick="calBulkMarkDay(\'' + dateStr + '\',true)" style="flex:1;padding:7px;border-radius:var(--radius-sm);border:1px solid rgba(52,211,153,0.35);background:rgba(52,211,153,0.1);color:#34D399;font-size:var(--fs-2xs);font-weight:600;cursor:pointer;font-family:\'DM Sans\',sans-serif">✅ ' + esc(_cl("Hammasini belgilash", "Mark all done", "Отметить все")) + '</button>';
-      if (doneCount > 0) bh += '<button type="button" onclick="calBulkMarkDay(\'' + dateStr + '\',false)" style="flex:1;padding:7px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface2);color:var(--text-muted);font-size:var(--fs-2xs);font-weight:600;cursor:pointer;font-family:\'DM Sans\',sans-serif">↩️ ' + esc(_cl("Hammasini bekor qilish", "Unmark all", "Снять все отметки")) + '</button>';
-      bulkEl.innerHTML = bh;
-    }
-  }
-
-  var progressEl = document.getElementById('cal-detail-progress');
-  if (progressEl) {
-    if (anyTask) {
-      progressEl.textContent = doneCount + '/' + totalCount;
-      progressEl.style.color = doneCount === totalCount ? '#34D399' : 'var(--text-dim)';
-    } else {
-      progressEl.textContent = '';
-    }
-  }
 }
 
 // Shu kunning barcha takrorlanuvchi vazifalari bajarilgan (yoki o'tkazilgan)mi — streak bilan bir xil qoida
@@ -19483,33 +18352,8 @@ function calBulkMarkDay(dateStr, markDone) {
     // Har ikkala "Internal" funksiya ham o'z ichida save()/render()ni chaqiradi
     if (isToday) toggleTaskInternal(x.id); else calToggleTaskDoneInternal(x.id, dateStr);
   });
-  renderCalendar();
-  showDayDetail(dateStr);
   toast((markDone ? '✅ ' : '↩️ ') + toToggle.length + ' ' + _cl('ta vazifa yangilandi', 'tasks updated', 'задач обновлено'));
 }
-
-function showDayDetail(dateStr) {
-  var detail = document.getElementById('cal-detail');
-  if (!detail) return;
-
-  renderDayDetailContent(dateStr);
-
-  // Agar xuddi shu kun qayta bosilsa — yopamiz
-  var arrow = document.getElementById('cal-detail-arrow');
-  var body  = document.getElementById('cal-detail-body');
-  var alreadyOpen = detail.dataset.openDate === dateStr && body && body.style.display !== 'none';
-  detail.style.display = '';
-  detail.dataset.openDate = dateStr;
-  if (body) body.style.display = alreadyOpen ? 'none' : '';
-  if (arrow) arrow.style.transform = alreadyOpen ? '' : 'rotate(90deg)';
-
-  if (!alreadyOpen) {
-    setTimeout(function () {
-      try { detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
-    }, 50);
-  }
-}
-
 
 function calToggleTaskDone(id, dateStr) {
   var tk = S.tasks.find(function(x){ return x.id === id; });
@@ -19519,8 +18363,6 @@ function calToggleTaskDone(id, dateStr) {
   if (dateStr === tdStr) {
     // Bugungi kun — mavjud toggleTask() streak/XP/coin mantig'ini to'g'ri boshqaradi
     toggleTask(id);
-    renderCalendar();
-    showDayDetail(dateStr);
     return;
   }
 
@@ -19668,8 +18510,6 @@ function calToggleTaskDoneInternal(id, dateStr) {
 
   save();
   render();
-  renderCalendar();
-  showDayDetail(dateStr);
   renderStats();
   renderBadges();
 }
@@ -23123,9 +21963,9 @@ function getOnboardingTourSteps() {
     { tab: 'hub',     target: nav('hub'),        placement: 'bottom', icon: '🚀', title: 'Hub',
       desc: _cl("Pomodoro, Reyting, Do'stlar, Chest, Spin, Boss janglari va Do'kon — hammasi shu yerda.", 'Pomodoro, Leaderboard, Friends, Chest, Spin, Boss fights and the Shop all live here.', 'Помодоро, Рейтинг, Друзья, Сундук, Спин, Боссы и Магазин — всё здесь.'),
       advanced: _cl("Do'stingizni taklif qilsangiz (🎁 Taklif qil) — ikkalangiz ham 💎 olasiz.", 'Invite a friend (🎁 Invite) and you both get 💎.', 'Пригласите друга (🎁 Пригласить) — оба получите 💎.') },
-    // 7. Profil — statistika, kalendar, sozlamalar
+    // 7. Profil — statistika, yutuqlar, sozlamalar
     { tab: 'profile', target: '#level-badge', placement: 'bottom', icon: '👤', title: _cl('Profil', 'Profile', 'Профиль'),
-      desc: _cl('Statistika, kalendar, kayfiyat kundaligi, yutuqlar va sozlamalar.', 'Stats, calendar, mood journal, achievements and settings.', 'Статистика, календарь, дневник настроения, достижения и настройки.'),
+      desc: _cl('Statistika, kayfiyat kundaligi, yutuqlar va sozlamalar.', 'Stats, mood journal, achievements and settings.', 'Статистика, дневник настроения, достижения и настройки.'),
       advanced: _cl("Akkaunt bilan kirsangiz ma'lumotlaringiz bulutda saqlanadi va boshqa qurilmada ham ochiladi.", 'Sign in and your data is saved to the cloud and opens on other devices too.', 'Войдите в аккаунт — данные сохранятся в облаке и откроются на других устройствах.') },
     // 8. Do'stlar — sarlavhadagi tugma
     { tab: 'tasks',   target: '#header-friends-btn', placement: 'bottom', icon: '👥', title: t('onb_step_friends_title'), desc: t('onb_step_friends_desc'), advanced: t('onb_step_friends_advanced') }
@@ -27614,6 +26454,7 @@ try {
 
     var data = pomoStatsBuildSeries(pomoStatsState.range);
     pomoStatsPoints = [];
+    card.classList.toggle('is-empty', !data.activities.length); // seans yo'q — bo'sh grafik joy egallamaydi
 
     if (!data.activities.length) {
       canvas.style.display = 'none';
@@ -30717,7 +29558,6 @@ var _cloudRetryPull = function(uid, onDone) {
     try { applyLanguage(); } catch (e) {}
     try { updateHeaderUserTitle(); renderProfile(); } catch (e) {}
     try { render(); } catch (e) {}
-    try { _refreshCalendarIfVisible(); } catch (e) {}
     try { startRealtimeSync(); } catch (e) {}
     try { scheduleAppStateSync(true); } catch (e) {}
     _cloudToast('✅ ' + _cl('Bulut bilan ulandi — ma\'lumotlaringiz tiklandi', 'Connected to the cloud — your data is restored', 'Связь с облаком восстановлена — данные загружены'));
@@ -30742,7 +29582,7 @@ var _cloudRetryBoot = function(uid) {
     if (!as.ok) { _cloudRetryBoot(uid); return; }
     _cloudRetryBootN = 0;
     window._cloudPullDone = true;
-    if (as.applied) { try { applyLanguage(); render(); _refreshCalendarIfVisible(); } catch (e) {} }
+    if (as.applied) { try { applyLanguage(); render(); } catch (e) {} }
     try { await _cloudRefreshTodos(); } catch (e) {}
     try { scheduleCloudSync(true); scheduleTodosCloudSync(true); scheduleAppStateSync(true); } catch (e) {}
   }, delay);
@@ -30948,13 +29788,13 @@ var _cloudBootInner = async function(session, isOAuthReturn) {
     // Holat boshqa akkaunt/mehmonniki — bulutdan to'liq tiklaymiz, yozishdan oldin
     var full = null; try { full = await cloudPullAll(S.cloudUserId); } catch (e) {}
     if (!full || !full.ok) { _cloudPullFailToast(); _cloudRetryPull(S.cloudUserId); return; }
-    try { applyLanguage(); render(); _refreshCalendarIfVisible(); } catch (e) {}
+    try { applyLanguage(); render(); } catch (e) {}
   }
   window._cloudPullDone = !!as.ok;
   startRealtimeSync();
   if (!as.ok) { _cloudRetryBoot(S.cloudUserId); return; }
   if (as.ok) {
-    if (as.applied) { try { applyLanguage(); render(); _refreshCalendarIfVisible(); } catch (e) {} }
+    if (as.applied) { try { applyLanguage(); render(); } catch (e) {} }
     var _prQ = _cloudGo(supabase.from('profiles').select('coins,season_coins').eq('id', S.cloudUserId).maybeSingle());
     try { await _cloudTodosIfChanged(); } catch (e) {}
     try { if (fixInvalidNick()) { save(); updateHeaderUserTitle(); renderProfile(); scheduleCloudSync(true); } } catch (e) {}
@@ -31284,22 +30124,7 @@ function _profileEchoSeen(p) {
 var _rtRenderTimer = null;
 function _rtRenderSoon() {
   if (_rtRenderTimer) clearTimeout(_rtRenderTimer);
-  _rtRenderTimer = setTimeout(function () { _rtRenderTimer = null; try { render(); } catch (e) {} try { _refreshCalendarIfVisible(); } catch (e) {} }, 250);
-}
-// 📅 Profildagi kalendar (va maqsadlar kalendari) umumiy render()ga kirmaydi — faqat
-// showTab('profile') yoki kalendarning o'z kun-toggle tugmasi uning qayta chizilishiga
-// sabab bo'ladi. Shu sabab: agar ilova Profil bo'limi ochiq paytida (masalan, mahalliy
-// keshdan darhol ko'rsatilgan, keyin bulutdan yangiroq tarix kelgan) fon sinxronizatsiyasi
-// S.taskDoneLog/S.tarix/S.tasks'ni yangilasa, kalendar eski ko'rinishda qolib ketardi —
-// foydalanuvchi buni faqat kalendardagi biror kunni qo'lda bosib "tuzatardi". Shu funksiya
-// har qanday fon-yangilanishdan keyin chaqiriladi va, faqat Profil bo'limi ochiq bo'lsa,
-// kalendarni ham qayta chizadi.
-function _refreshCalendarIfVisible() {
-  try {
-    if (document.documentElement.getAttribute('data-tab') !== 'profile') return;
-    if (typeof renderCalendar === 'function' && document.getElementById('cal-grid')) renderCalendar();
-    if (typeof renderGoalsCalendar === 'function' && document.getElementById('gcal-grid')) renderGoalsCalendar();
-  } catch (e) {}
+  _rtRenderTimer = setTimeout(function () { _rtRenderTimer = null; try { render(); } catch (e) {} }, 250);
 }
 // Bulutda bor deb bilingan task id'lari (qurilmada saqlanadi) — boshqa qurilmada o'chirilgan
 // vazifa bu yerda qolib, qaytadan yuklanib "tirilib" ketmasligi uchun.
@@ -31349,7 +30174,6 @@ var _cloudRefreshTodos = async function() {
       try { ensureFullTaskOrder(); } catch (e) {}
       try { writeLocalTasks(S.tasks); } catch (e) {}
       try { render(); } catch (e) {}
-      try { _refreshCalendarIfVisible(); } catch (e) {}
     }
     return changed;
   } catch (e) { return false; } finally { _cloudTodosBusy = false; }
@@ -31369,7 +30193,6 @@ function _cloudRefreshAppState(showToast) {
     if (r && r.applied) {
       try { applyLanguage(); } catch (e) {}
       try { render(); } catch (e) {}
-      try { _refreshCalendarIfVisible(); } catch (e) {}
       try { if (typeof renderTimeline === 'function') renderTimeline(); } catch (e) {}
       if (showToast) { try { toast(t('realtime_updated_toast')); } catch (e) {} }
     }

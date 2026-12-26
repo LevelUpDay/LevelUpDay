@@ -802,31 +802,14 @@ body.light .x-hb-dl .x-in { color-scheme: light; }
 /* 📅 Kalendarlar — telefon ekranlari uchun tuzatishlar (desktop o'zgarmaydi) */
 /* Sensorli ekranda "hover" yopishib qoladi: bosilgan katak scale(1.12) bo'lib qo'shnilarini yopardi */
 @media (hover: none) {
-  #cal-grid > [data-date], #gcal-grid > [data-date], #goal-cal-grid > [data-date],
-  .calx-day:not(.future):hover, .moodx-day:hover:not(.fut) { transform: none !important; }
+  #goal-cal-grid > [data-date],
+  .moodx-day:hover:not(.fut) { transform: none !important; }
 }
 @media (max-width: 600px) {
   /* Oy navigatsiyasi: kattaroq bosish maydoni (≥38px) */
-  #calendar-section > div:nth-child(2) > button, #goals-calendar-section > div:nth-child(2) > button,
   #goal-cal-modal-box > div:nth-of-type(2) > button, #tt-filter-panel > div:first-child > button,
-  #cal-monthyear-modal-overlay .modal > div:first-child > button,
   .mood-nav-btn, .pomo-cal-nav-btn { width: 38px !important; height: 38px !important; }
-  #cal-today-btn, #gcal-today-btn { padding: 3px 12px !important; margin-top: 1px; border-radius: 999px !important; }
-  #cal-month-label, #gcal-month-label, #goal-cal-month-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-
-  /* Asosiy kalendar katagi: emoji/tanga/chiziq bir-birini bosmasin */
-  #cal-grid, #cal-day-headers, #gcal-grid, #gcal-day-headers { gap: 4px !important; }
-  .calx-day, #cal-grid > .calx-pad { height: 44px !important; }
-  .calx-day { border-radius: 10px; gap: 2px; }
-  .calx-num { font-size: 12px; }
-  .calx-coin { font-size: 9px; }
-  .calx-mood { top: 2px; right: 2px; font-size: 9px; }
-  .calx-day > div { display: none; } /* streak nuqtasi — pastki chiziq bilan ustma-ust tushardi */
-  #cal-detail-title, #gcal-detail-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #cal-detail-header, #gcal-detail-header { gap: 8px; min-height: 40px; }
-
-  /* Maqsadlar kalendari: 7px "0/1" yozuvi o'qib bo'lmasdi */
-  #gcal-grid > [data-date] > span + span { font-size: 9px !important; }
+  #goal-cal-month-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
   /* Kayfiyat kalendari: kun raqami emojini bosib qolardi */
   .moodx-day.has .moodx-n { top: 2px; left: 4px; font-size: 8px; }
@@ -1707,6 +1690,4 @@ html.layout-mobile .ib4-bulk { bottom: calc(92px + env(safe-area-inset-bottom));
 @media (prefers-reduced-motion: reduce) { .gl-hbar i, .gl-chk, .gl-v { transition: none; } }
 
 /* 🏆 Telefon: "mening o'rnim" paneli pastki menyu ostida qolmasin */
-/* 📅 Tor telefonda taqvim kartasi ichidagi qatorlar sig'may chiqib ketmasin */
-@media (max-width: 420px) { #calendar-section > div, #goals-calendar-section > div { flex-wrap: wrap; min-width: 0; } }
 .lu-later { padding: 60px 16px; text-align: center; color: var(--text-muted); font-size: 14px; }
