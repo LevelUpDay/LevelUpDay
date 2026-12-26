@@ -22,6 +22,17 @@ async function open(o) {
 }
 const done = async (p) => { assert.deepStrictEqual(p.errs, []); await p.context().close(); };
 const TESTS = {
+  async 'kun qatori: yonidagi joy bo\'sh turmaydi (2/4 — tezkor tugmalar, 3 — qidiruv), tor ekranda chiqib ketmaydi'() {
+    for (const lay of [2, 3, 4]) {
+      const p = await open({ w: 1366 }), g = (f, a) => p.evaluate(f, a);
+      await g((l) => { S.simple = { on: 0 }; S.tasks = [{ id: 1, name: 'V', diff: 1, coins: 2, repeat: 'daily', done: false, createdAt: addDays(today(), -3), subtasks: [] }]; LUSimple.tick(); LULayout2.set(l); save(); render(); showTab('tasks'); }, lay); await p.waitForTimeout(700);
+      const see = () => g((l) => { const b = (s) => document.querySelector(s).getBoundingClientRect(), d = b('#day-bar'), x = b(l === 3 ? '.search-wrap' : '#x-today'); return [x.left >= d.right && x.top < d.bottom && x.bottom > d.top, document.documentElement.scrollWidth <= innerWidth]; }, lay);
+      assert.deepStrictEqual(await see(), [true, true], 'dizayn ' + lay); await p.setViewportSize({ width: 1110, height: 800 }); await p.waitForTimeout(400); assert((await see())[1], 'tor, dizayn ' + lay); await p.screenshot({ path: process.env.SHOT ? process.env.SHOT + lay + '.png' : undefined });
+      await p.setViewportSize({ width: 820, height: 1000 }); await p.waitForTimeout(500); assert.deepStrictEqual(await g(() => { const r = document.getElementById('header-coins-pill').getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [!!t && !!t.closest('#header-coins-pill'), document.documentElement.scrollWidth <= innerWidth]; }), [true, true], 'planshet, dizayn ' + lay);
+      await p.setViewportSize({ width: 1366, height: 860 }); await p.waitForTimeout(400);
+      await g(() => { S.tasks[0].createdAt = today(); S.oncePast = []; S.taskDoneLog = {}; render(); }); assert(!await p.isVisible('#day-bar')); assert(await p.isVisible(lay === 3 ? '.search-wrap' : '#x-today')); await done(p);
+    }
+  },
   async 'o\'tgan kun: bajarildi/bajarilmadi, streak, jarima va XP qaytadi; bekor qilinsa hammasi joyiga keladi'() {
     for (const o of [{ w: 390, touch: 1 }, { w: 1366 }]) {
       const p = await open(o), g = (f, a) => p.evaluate(f, a);

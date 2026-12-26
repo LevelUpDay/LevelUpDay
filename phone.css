@@ -43,7 +43,7 @@ html[data-lay="4"] #ph-ring .p { stroke: #FFB92E; } html[data-lay="3"] #ph-ring 
 html.layout-mobile #view-tasks:not([style*="none"]) { display: block !important; }
 html.layout-mobile #view-tasks > :is(#daily-section, #once-section, #future-section) { padding: 0; border: 0; border-radius: 0; background: none; }
 html.layout-mobile #view-tasks > * + :is(#daily-section, #once-section, #future-section) { margin-top: 14px; }
-html.layout-mobile #view-tasks > #x-today { margin: 0 -10px 10px; padding: 0 10px; } html.layout-mobile .x-tchip { min-height: 38px; box-shadow: none; }
+html.layout-mobile #day-top > #x-today { margin: 0 -10px 10px; padding: 0 10px; } html.layout-mobile .x-tchip { min-height: 38px; box-shadow: none; }
 #view-tasks > #ph-row { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0 0 12px !important; }
 #ph-find { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text-muted); cursor: pointer; }
 #ph-find svg { width: 19px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; } html.ph-find #ph-find { background: var(--accent); border-color: var(--accent); color: #fff; }

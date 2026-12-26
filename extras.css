@@ -420,6 +420,7 @@ html.layout-mobile body:has(#pomo-modal-overlay.open) #x-bnav { display: none; }
 /* 📱 Telefon qulayligi: gorizontal "qimirlash"ning oldini olish, katta bosish maydonlari */
 html.layout-mobile, html.layout-mobile body { overflow-x: hidden; max-width: 100%; }
 html.layout-mobile .wrapper { overflow-x: clip; }
+@media (min-width: 680px) { html.layout-mobile .wrapper { overflow-x: visible; } html.layout-mobile body { overflow-x: clip; } } /* planshet: tepa panel butun enda, wrapper uni kesmasin */
 html.layout-mobile .check-btn { min-width: 30px; min-height: 30px; }
 html.layout-mobile input, html.layout-mobile select, html.layout-mobile textarea { font-size: 16px; } /* iOS avtomatik zoom qilmasin */
 
