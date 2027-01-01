@@ -38,7 +38,7 @@ h2{font-size:20px;margin:44px 0 8px}ol{margin:0;padding-left:22px}li{margin:6px 
 </main>
 <script>
 (function(){
-  var R='https://github.com/LevelUpDay/LevelUpDay/releases/latest/download/',ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1);
+  var R='downloads/app/',ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1);
   var os=ios?'':/Android/.test(ua)?'and':/Windows/.test(ua)?'win':/Mac OS/.test(ua)?'mac':/Linux|CrOS/.test(ua)?'linux':'';
   var F={and:'LevelUpDay.apk',win:'LevelUpDay-Setup.exe',arm:'LevelUpDay-Mac-arm64.dmg',x64:'LevelUpDay-Mac-x64.dmg',app:'LevelUpDay.AppImage',deb:'LevelUpDay.deb'};
   var T={
@@ -49,13 +49,24 @@ h2{font-size:20px;margin:44px 0 8px}ol{margin:0;padding-left:22px}li{margin:6px 
     ru:{h:'Приложение LevelUpDay',l:'Напоминания приходят, даже когда браузер закрыт. Войдите в аккаунт, и задачи будут одинаковы на телефоне и компьютере. Бесплатно.',get:'Скачать для {os}',phone:'На iPhone и iPad: откройте сайт в Safari, нажмите «Поделиться», затем «На экран „Домой“».',other:'Все файлы',win:'Windows 10 и 11',mac:'macOS 13 и новее',lin:'Большинство систем Linux',arm:'Чип Apple (M1 и новее)',x64:'Intel',how:'Первый запуск',
       and:'Android 8 и новее, 6 виджетов',s:{and:["Откройте скачанный файл LevelUpDay.apk.", "Если телефон спросит, разрешите браузеру устанавливать приложения. Он спрашивает, потому что файл не из Play Маркета."],win:['Откройте скачанный файл.','Если Windows покажет окно SmartScreen, нажмите «Подробнее», затем «Выполнить в любом случае». Приложение пока не подписано сертификатом Microsoft, поэтому система спрашивает.'],mac:['Откройте файл и перетащите LevelUpDay в папку «Программы».','Откройте приложение. Если Mac его заблокирует, зайдите в Системные настройки → Конфиденциальность и безопасность и нажмите «Всё равно открыть». Приложение пока не подписано сертификатом Apple, поэтому система спрашивает.'],linux:['Ubuntu, Debian, Mint: откройте файл .deb и установите его.','Другие системы: в свойствах файла AppImage разрешите запуск как программы и откройте его.']}}
   },N={and:'Android',win:'Windows',mac:'Mac',linux:'Linux'};
-  function u(k){return (k==='and'?'downloads/':R)+F[k]}
+  function u(k){return k==='and'?'downloads/'+F[k]:R+F[k]+'.1" data-k="'+k}
   function a(k,t){return '<a href="'+u(k)+'">'+t+'</a>'}
   function set(l){var t=T[l];document.documentElement.lang=l;document.title=t.h;
-    document.getElementById('v').innerHTML='<h1>'+t.h+'</h1><p class="lead">'+t.l+'</p>'+(os?'<a class="btn" href="'+u({and:'and',win:'win',mac:'arm',linux:'app'}[os])+'">'+t.get.replace('{os}',N[os])+'</a>'+(os==='mac'?'<p class="sub">'+t.arm+'. '+t.x64+': <a style="color:inherit" href="'+R+F.x64+'">LevelUpDay-Mac-x64.dmg</a></p>':''):'<p class="sub">'+t.phone+'</p>')+
+    document.getElementById('v').innerHTML='<h1>'+t.h+'</h1><p class="lead">'+t.l+'</p>'+(os?'<a class="btn" href="'+u({and:'and',win:'win',mac:'arm',linux:'app'}[os])+'">'+t.get.replace('{os}',N[os])+'</a>'+(os==='mac'?'<p class="sub">'+t.arm+'. '+t.x64+': <a style="color:inherit" href="'+u('x64')+'">LevelUpDay-Mac-x64.dmg</a></p>':''):'<p class="sub">'+t.phone+'</p>')+
       '<section aria-label="'+t.other+'"><div class="os"><div><b>Android</b><small>'+t.and+'</small></div><p>'+a('and','.apk')+'</p></div><div class="os"><div><b>Windows</b><small>'+t.win+'</small></div><p>'+a('win','.exe')+'</p></div><div class="os"><div><b>Mac</b><small>'+t.mac+'</small></div><p>'+a('arm',t.arm)+a('x64',t.x64)+'</p></div><div class="os"><div><b>Linux</b><small>'+t.lin+'</small></div><p>'+a('app','AppImage')+a('deb','.deb')+'</p></div></section>'+
       (os?[os]:[]).map(function(k){return '<h2>'+t.how+(os?'':': '+N[k])+'</h2><ol>'+t.s[k].map(function(x){return '<li>'+x.replace(/&/g,'&amp;')+'</li>'}).join('')+'</ol>'}).join('');
     document.querySelectorAll('[data-s]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.s===l)})}
+  // Kompyuter ilovasi 2 bo'lakda turadi (GitHub bitta faylga 100 MB gacha ruxsat beradi): tools/split-app.sh bo'ladi, brauzer shu yerda qayta yig'adi
+  var E={uz:'Yuklanmadi. Qayta bosing',en:'Download failed. Tap to retry',ru:'Не загрузилось. Нажмите ещё раз'},busy=0;
+  document.addEventListener('click',function(e){
+    var x=e.target.closest&&e.target.closest('a[data-k]');if(!x)return;e.preventDefault();if(busy)return;busy=1;
+    var n=F[x.dataset.k],old=x.dataset.t||(x.dataset.t=x.textContent),got=0,out=[],size=0;
+    function part(i){return fetch(R+n+'.'+i,{cache:'no-cache'}).then(function(q){if(!q.ok)throw 0;var d=q.body.getReader();return (function go(){return d.read().then(function(c){if(c.done)return;out.push(c.value);got+=c.value.length;x.textContent=Math.floor(got/size*100)+'%';return go()})})()})}
+    x.textContent='0%';
+    fetch(R+'sizes.json',{cache:'no-cache'}).then(function(q){return q.json()}).then(function(j){size=j[n];return part(1)}).then(function(){return part(2)}).then(function(){
+      if(got!==size)throw 0;var l=document.createElement('a'),b=URL.createObjectURL(new Blob(out,{type:'application/octet-stream'}));
+      l.href=b;l.download=n;document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(b)},60000);x.textContent=old
+    }).catch(function(){x.textContent=E[document.documentElement.lang]}).then(function(){busy=0})});
   document.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){set(b.dataset.s)}});
   var q=(/[?&]l=(uz|en|ru)/.exec(location.search)||[])[1],m=null,n=(navigator.languages||[navigator.language||'']).join(' ').toLowerCase();
   try{m=(/"language":"(uz|en|ru)"/.exec(localStorage.getItem('todolist_app_state')||'')||[])[1]}catch(e){}
