@@ -1,0 +1,6 @@
+# GitHub Pages'da robots.txt faqat domen ildizida ishlaydi: o'z domenimizga o'tgach kuchga kiradi (o'shanda Sitemap manzilini almashtiring)
+User-agent: *
+Allow: /
+Disallow: /downloads/
+
+Sitemap: https://levelupday.github.io/LevelUpDay/sitemap.xml

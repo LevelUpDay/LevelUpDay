@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LevelUpDay for Android, Windows, Mac and Linux</title>
+<meta name="description" content="Download the LevelUpDay app for Android, Windows, macOS and Linux. Free.">
+<link rel="canonical" href="https://levelupday.github.io/LevelUpDay/download.html">
+<link rel="icon" type="image/svg+xml" href="icons/logo.svg">
+<style>
+@font-face{font-family:'LD Unbounded';src:url(vendor/fonts/unbounded-latin-wght-normal.woff2) format('woff2');font-weight:200 900;font-display:swap}
+@font-face{font-family:'LD Unbounded';src:url(vendor/fonts/unbounded-cyrillic-wght-normal.woff2) format('woff2');font-weight:200 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'LD Onest';src:url(vendor/fonts/onest-latin-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'LD Onest';src:url(vendor/fonts/onest-cyrillic-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+:root{--bg:#fff;--tx:#3B2A1E;--mu:#77604E;--ln:#E9DDCF;--ac:#80552F;--on:#fff;--so:#F7F0E7}
+@media (prefers-color-scheme:dark){:root{--bg:#1B1511;--tx:#F5EBDF;--mu:#C0AB98;--ln:#3A2E25;--ac:#E3C39C;--on:#2A1D13;--so:#261E18}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.6 'LD Onest',system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 20px 72px}
+nav{display:flex;align-items:center;justify-content:space-between;gap:16px}
+nav>a{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--tx);font-weight:700;text-decoration:none}nav img{width:32px;height:32px}
+nav button{min-width:44px;min-height:44px;border:0;background:none;color:var(--mu);font:inherit;font-size:15px;cursor:pointer}nav button[aria-pressed=true]{color:var(--tx);font-weight:700}
+h1{font:700 clamp(28px,6vw,44px)/1.15 'LD Unbounded',sans-serif;letter-spacing:-.03em;margin:52px 0 12px;text-wrap:balance}
+.lead{margin:0 0 30px;color:var(--mu);max-width:54ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:12px 28px;border-radius:16px;background:var(--ac);color:var(--on);font-weight:700;text-decoration:none}
+.sub{margin:12px 0 0;color:var(--mu);font-size:15px}
+section{margin-top:44px;border-top:1px solid var(--ln)}
+.os{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;padding:18px 0;border-bottom:1px solid var(--ln)}
+.os b{display:block;font-size:18px}.os small{color:var(--mu);font-size:15px}.os p{margin:0;display:flex;gap:8px;flex-wrap:wrap}
+.os a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid var(--ln);border-radius:12px;color:var(--tx);font-weight:600;text-decoration:none}.os a:hover{background:var(--so)}
+h2{font-size:20px;margin:44px 0 8px}ol{margin:0;padding-left:22px}li{margin:6px 0}
+[hidden]{display:none!important}:focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:6px}
+</style>
+</head>
+<body><main>
+<nav><a href="./"><img src="icons/logo.svg" alt="">LevelUpDay</a><div><button type="button" data-s="uz">Oʻz</button><button type="button" data-s="en">En</button><button type="button" data-s="ru">Ру</button></div></nav>
+<div id="v"></div>
+</main>
+<script>
+(function(){
+  var R='https://github.com/LevelUpDay/LevelUpDay/releases/latest/download/',ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1);
+  var os=ios?'':/Android/.test(ua)?'and':/Windows/.test(ua)?'win':/Mac OS/.test(ua)?'mac':/Linux|CrOS/.test(ua)?'linux':'';
+  var F={and:'LevelUpDay.apk',win:'LevelUpDay-Setup.exe',arm:'LevelUpDay-Mac-arm64.dmg',x64:'LevelUpDay-Mac-x64.dmg',app:'LevelUpDay.AppImage',deb:'LevelUpDay.deb'};
+  var T={
+    uz:{h:'LevelUpDay ilovasi',l:'Eslatmalar brauzer yopiq boʻlsa ham keladi. Akkauntga kirsangiz, vazifalaringiz telefon va kompyuterda bir xil boʻladi. Bepul.',get:'{os} uchun yuklab olish',phone:'iPhone va iPad uchun: Safari’da saytni oching, «Ulashish», keyin «Bosh ekranga qoʻshish» ni bosing.',other:'Hammasi',win:'Windows 10 va 11',mac:'macOS 13 va undan yangi',lin:'Koʻpchilik Linux tizimlari',arm:'Apple chip (M1 va yangi)',x64:'Intel',how:'Birinchi ochish',
+      and:'Android 8 va undan yangi, 6 ta vidjet bilan',s:{and:["Yuklangan LevelUpDay.apk faylini oching.", "Telefon ruxsat soʻrasa, brauzerga «Shu manbadan oʻrnatish» ni yoqing. Fayl Play Market’dan emas, shuning uchun soʻraydi."],win:['Yuklangan faylni oching.','Windows «SmartScreen» oynasini koʻrsatsa, «More info», keyin «Run anyway» ni bosing. Ilova hali Microsoft sertifikati bilan imzolanmagan, shuning uchun soʻraydi.'],mac:['Faylni oching va LevelUpDay belgisini Applications papkasiga torting.','Ilovani oching. Mac uni toʻxtatsa, System Settings → Privacy & Security ga kiring va «Open Anyway» ni bosing. Ilova hali Apple sertifikati bilan imzolanmagan, shuning uchun soʻraydi.'],linux:['Ubuntu, Debian, Mint: .deb faylni oching va oʻrnating.','Boshqa tizimlar: AppImage faylining xossalarida «dastur sifatida ishga tushirish» ruxsatini yoqing va oching.']}},
+    en:{h:'The LevelUpDay app',l:'Reminders arrive even when your browser is closed. Sign in, and your tasks are the same on your phone and computer. Free.',get:'Download for {os}',phone:'On iPhone and iPad: open the site in Safari, tap Share, then “Add to Home Screen”.',other:'All downloads',win:'Windows 10 and 11',mac:'macOS 13 or newer',lin:'Most Linux systems',arm:'Apple chip (M1 or newer)',x64:'Intel',how:'Opening it the first time',
+      and:'Android 8 or newer, with 6 widgets',s:{and:["Open the LevelUpDay.apk file you downloaded.", "If your phone asks, allow your browser to install apps. It asks because the file does not come from the Play Store."],win:['Open the file you downloaded.','If Windows shows a SmartScreen window, choose “More info”, then “Run anyway”. It asks because the app is not signed with a Microsoft certificate yet.'],mac:['Open the file and drag LevelUpDay into Applications.','Open the app. If your Mac blocks it, go to System Settings → Privacy & Security and choose “Open Anyway”. It asks because the app is not signed with an Apple certificate yet.'],linux:['Ubuntu, Debian, Mint: open the .deb file and install it.','Other systems: allow the AppImage file to run as a program in its properties, then open it.']}},
+    ru:{h:'Приложение LevelUpDay',l:'Напоминания приходят, даже когда браузер закрыт. Войдите в аккаунт, и задачи будут одинаковы на телефоне и компьютере. Бесплатно.',get:'Скачать для {os}',phone:'На iPhone и iPad: откройте сайт в Safari, нажмите «Поделиться», затем «На экран „Домой“».',other:'Все файлы',win:'Windows 10 и 11',mac:'macOS 13 и новее',lin:'Большинство систем Linux',arm:'Чип Apple (M1 и новее)',x64:'Intel',how:'Первый запуск',
+      and:'Android 8 и новее, 6 виджетов',s:{and:["Откройте скачанный файл LevelUpDay.apk.", "Если телефон спросит, разрешите браузеру устанавливать приложения. Он спрашивает, потому что файл не из Play Маркета."],win:['Откройте скачанный файл.','Если Windows покажет окно SmartScreen, нажмите «Подробнее», затем «Выполнить в любом случае». Приложение пока не подписано сертификатом Microsoft, поэтому система спрашивает.'],mac:['Откройте файл и перетащите LevelUpDay в папку «Программы».','Откройте приложение. Если Mac его заблокирует, зайдите в Системные настройки → Конфиденциальность и безопасность и нажмите «Всё равно открыть». Приложение пока не подписано сертификатом Apple, поэтому система спрашивает.'],linux:['Ubuntu, Debian, Mint: откройте файл .deb и установите его.','Другие системы: в свойствах файла AppImage разрешите запуск как программы и откройте его.']}}
+  },N={and:'Android',win:'Windows',mac:'Mac',linux:'Linux'};
+  function u(k){return (k==='and'?'downloads/':R)+F[k]}
+  function a(k,t){return '<a href="'+u(k)+'">'+t+'</a>'}
+  function set(l){var t=T[l];document.documentElement.lang=l;document.title=t.h;
+    document.getElementById('v').innerHTML='<h1>'+t.h+'</h1><p class="lead">'+t.l+'</p>'+(os?'<a class="btn" href="'+u({and:'and',win:'win',mac:'arm',linux:'app'}[os])+'">'+t.get.replace('{os}',N[os])+'</a>'+(os==='mac'?'<p class="sub">'+t.arm+'. '+t.x64+': <a style="color:inherit" href="'+R+F.x64+'">LevelUpDay-Mac-x64.dmg</a></p>':''):'<p class="sub">'+t.phone+'</p>')+
+      '<section aria-label="'+t.other+'"><div class="os"><div><b>Android</b><small>'+t.and+'</small></div><p>'+a('and','.apk')+'</p></div><div class="os"><div><b>Windows</b><small>'+t.win+'</small></div><p>'+a('win','.exe')+'</p></div><div class="os"><div><b>Mac</b><small>'+t.mac+'</small></div><p>'+a('arm',t.arm)+a('x64',t.x64)+'</p></div><div class="os"><div><b>Linux</b><small>'+t.lin+'</small></div><p>'+a('app','AppImage')+a('deb','.deb')+'</p></div></section>'+
+      (os?[os]:[]).map(function(k){return '<h2>'+t.how+(os?'':': '+N[k])+'</h2><ol>'+t.s[k].map(function(x){return '<li>'+x.replace(/&/g,'&amp;')+'</li>'}).join('')+'</ol>'}).join('');
+    document.querySelectorAll('[data-s]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.s===l)})}
+  document.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){set(b.dataset.s)}});
+  var q=(/[?&]l=(uz|en|ru)/.exec(location.search)||[])[1],m=null,n=(navigator.languages||[navigator.language||'']).join(' ').toLowerCase();
+  try{m=(/"language":"(uz|en|ru)"/.exec(localStorage.getItem('todolist_app_state')||'')||[])[1]}catch(e){}
+  set(q||m||(/(^| )uz/.test(n)?'uz':/(^| )ru/.test(n)?'ru':'en'));
+})();
+</script>
+</body>
+</html>

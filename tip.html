@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choy-chaqa · LevelUpDay</title>
+<meta name="description" content="LevelUpDay: loyihaga ixtiyoriy yordam / leave a tip.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="icons/logo.svg">
+<style>
+:root{--bg:#F5EDE2;--surface:#fff;--surface2:#F8F2E9;--text:#2B1D12;--text-muted:#6B5647;--border:#E2D3C0;--accent:#80522D;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#17110D;--surface:#211913;--surface2:#2B211A;--text:#F5EBDF;--text-muted:#BCA999;--border:#41342A;--accent:#D8AB80;--on-accent:#24170D}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main{width:100%;max-width:420px;padding:22px 18px;border:1px solid var(--border);border-radius:22px;background:var(--surface)}
+header{display:flex;align-items:center;gap:10px;margin-bottom:10px}header img{width:32px;height:32px;border-radius:8px}header b{flex:1}header button{min-width:40px;min-height:40px;border:0;background:none;color:var(--text-muted);font:inherit;font-size:14px;cursor:pointer}header button[aria-pressed=true]{color:var(--text);font-weight:700;text-decoration:underline;text-underline-offset:5px}
+h1{margin:0 0 6px;font-size:24px;text-align:center}.lead{margin:0 0 16px;color:var(--text-muted);text-align:center;font-size:15px}.back{display:block;margin-top:18px;color:var(--text-muted);text-align:center;font-size:14px}
+#ts{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 18px;border-radius:12px;background:var(--text);color:var(--bg);opacity:0;pointer-events:none;transition:opacity .15s}#ts.on{opacity:1}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main><header><img src="icons/logo.svg" alt=""><b>LevelUpDay</b><button type="button" data-l="uz">UZ</button><button type="button" data-l="en">EN</button><button type="button" data-l="ru">RU</button></header>
+<h1 id="h"></h1><p class="lead" id="p"></p><div id="box"></div><a class="back" id="back" href="./"></a></main><div id="ts" role="status"></div>
+<script src="min/tip.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, d = null, st = 'load', t = 0;
+  var l = (/[?&]l=(uz|en|ru)\b/.exec(location.search) || [])[1] || (/^(uz|ru)/.exec(navigator.language) || ['en'])[0];
+  function L(u, e, r) { return l === 'ru' ? r : l === 'en' ? e : u; }
+  function toast(m) { $('ts').textContent = m; $('ts').className = 'on'; clearTimeout(t); t = setTimeout(function () { $('ts').className = ''; }, 2500); }
+  function draw() {
+    document.documentElement.lang = l; $('h').textContent = '🍵 ' + L('Choy-chaqa', 'Leave a tip', 'На чай'); document.title = L('Choy-chaqa', 'Leave a tip', 'На чай') + ' · LevelUpDay';
+    $('p').textContent = L('LevelUpDay bepul. Foydasi tekkan bo\'lsa, xohlagan miqdorda yordam bering. Bu ixtiyoriy.', 'LevelUpDay is free. If it helps you, tip any amount you like. It is optional.', 'LevelUpDay бесплатный. Если он вам помог, поддержите любой суммой. Это по желанию.');
+    $('back').textContent = L('LevelUpDay\'ni ochish', 'Open LevelUpDay', 'Открыть LevelUpDay');
+    document.querySelectorAll('[data-l]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.l === l); });
+    if (LUTip.has(d)) LUTip.render($('box'), d, { lang: l, page: location.origin + location.pathname, qr: 'qrcode.js', toast: toast });
+    else $('box').innerHTML = '<p class="lead">' + (st === 'load' ? '…' : st === 'err' ? L('Internetni tekshirib, sahifani yangilang.', 'Check your connection and reload the page.', 'Проверьте интернет и обновите страницу.') : L('Hozircha choy-chaqa qabul qilinmaydi.', 'Tips are not open yet.', 'Пока чаевые не принимаются.')) + '</p>';
+  }
+  document.querySelectorAll('[data-l]').forEach(function (b) { b.onclick = function () { l = b.dataset.l; draw(); }; });
+  draw();
+  fetch('https://zzcvpenkevxlurgpjltz.supabase.co/rest/v1/app_config?key=eq.donate&select=value', { headers: { apikey: 'sb_publishable_KbjJQoICYY8BoIqeBw_OKQ_xTTk_yu8' } })
+    .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { d = j[0] && j[0].value; if (d) d.links = d.link ? [{ n: L('Havola orqali yuborish', 'Send via link', 'Отправить по ссылке'), u: d.link }] : []; st = 'ok'; draw(); }).catch(function () { st = 'err'; draw(); });
+})();
+</script>
+</body>
+</html>
